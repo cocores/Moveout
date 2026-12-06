@@ -1,0 +1,165 @@
+// Photo pipeline: capture -> downscale -> burn-in timestamp/address stamp -> SHA-256 fingerprint -> IndexedDB.
+import { useEffect, useState } from 'react';
+import { uid } from './templates';
+
+const DB_NAME = 'deposit-shield';
+const STORE = 'photos';
+let dbPromise;
+
+function db() {
+  if (!dbPromise) {
+    dbPromise = new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: 'id' });
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  return dbPromise;
+}
+
+async function tx(mode, fn) {
+  const d = await db();
+  return new Promise((resolve, reject) => {
+    const t = d.transaction(STORE, mode);
+    const out = fn(t.objectStore(STORE));
+    t.oncomplete = () => resolve(out?.result);
+    t.onerror = () => reject(t.error);
+  });
+}
+
+const cache = new Map();
+const listeners = new Map();
+
+export async function putPhoto(record) {
+  await tx('readwrite', (s) => s.put(record));
+  cache.set(record.id, record);
+  (listeners.get(record.id) || []).forEach((fn) => fn(record));
+}
+
+export async function getPhoto(id) {
+  if (cache.has(id)) return cache.get(id);
+  const rec = await tx('readonly', (s) => s.get(id));
+  if (rec) cache.set(id, rec);
+  return rec;
+}
+
+export async function deletePhoto(id) {
+  cache.delete(id);
+  await tx('readwrite', (s) => s.delete(id));
+}
+
+export async function clearPhotos() {
+  cache.clear();
+  await tx('readwrite', (s) => s.clear());
+}
+
+export function usePhoto(id) {
+  const [rec, setRec] = useState(() => (id ? cache.get(id) : null));
+  useEffect(() => {
+    if (!id) return;
+    let live = true;
+    getPhoto(id).then((r) => live && setRec(r || null));
+    const fn = (r) => live && setRec(r);
+    listeners.set(id, [...(listeners.get(id) || []), fn]);
+    return () => {
+      live = false;
+      listeners.set(id, (listeners.get(id) || []).filter((f) => f !== fn));
+    };
+  }, [id]);
+  return rec;
+}
+
+export async function sha256(text) {
+  try {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  } catch {
+    // Non-secure context fallback (FNV-1a, 64-bit-ish). Clearly labeled weaker.
+    let h1 = 0x811c9dc5, h2 = 0x01000193;
+    for (let i = 0; i < text.length; i++) {
+      h1 = Math.imul(h1 ^ text.charCodeAt(i), 16777619);
+      h2 = Math.imul(h2 ^ text.charCodeAt(i), 2246822519);
+    }
+    return 'fnv-' + (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
+  }
+}
+
+export const shortHash = (h) => (h ? h.replace(/^fnv-/, '').slice(0, 12).toUpperCase() : '');
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+function readFile(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+
+/**
+ * Draws a source (image or canvas) into a stamped JPEG.
+ * The stamp (date, exact time, address, label, photo ID) is burned into the pixels so it
+ * cannot be separated from the photo; the SHA-256 of the final JPEG is recorded alongside.
+ */
+export async function stampAndStore(source, { address, label, ts = Date.now(), kind = 'photo' }) {
+  const MAX = 1280;
+  const sw = source.naturalWidth || source.width;
+  const sh = source.naturalHeight || source.height;
+  const scale = Math.min(1, MAX / Math.max(sw, sh));
+  const w = Math.round(sw * scale);
+  const h = Math.round(sh * scale);
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(source, 0, 0, w, h);
+
+  const id = uid('ph');
+  const d = new Date(ts);
+  const dateStr = d.toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: '2-digit' });
+  const timeStr = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
+
+  const fs = Math.max(14, Math.round(w / 42));
+  const pad = Math.round(fs * 0.6);
+  const lines = [`${dateStr}  •  ${timeStr}`, address || '', `${label || ''}  •  ID ${id.slice(3, 10).toUpperCase()}`].filter(Boolean);
+  const boxH = lines.length * fs * 1.3 + pad * 2;
+  ctx.fillStyle = 'rgba(2,6,23,0.72)';
+  ctx.fillRect(0, h - boxH, w, boxH);
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(0, h - boxH, Math.max(4, fs / 4), boxH);
+  ctx.textBaseline = 'top';
+  lines.forEach((line, i) => {
+    ctx.font = `${i === 0 ? '700' : '500'} ${fs}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    ctx.fillStyle = i === 0 ? '#facc15' : '#f8fafc';
+    ctx.fillText(line, pad + fs / 3, h - boxH + pad + i * fs * 1.3, w - pad * 2);
+  });
+  // Corner badge
+  ctx.font = `800 ${Math.round(fs * 0.85)}px system-ui, sans-serif`;
+  const badge = 'DEPOSIT SHIELD';
+  const bw = ctx.measureText(badge).width + pad * 2;
+  ctx.fillStyle = 'rgba(2,6,23,0.72)';
+  ctx.fillRect(w - bw - pad, pad, bw, fs * 1.5);
+  ctx.fillStyle = '#facc15';
+  ctx.fillText(badge, w - bw, pad + fs * 0.3);
+
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+  const hash = await sha256(dataUrl);
+  const record = { id, dataUrl, ts, hash, address: address || '', label: label || '', kind };
+  await putPhoto(record);
+  return { id, ts, hash };
+}
+
+export async function captureFromFile(file, meta) {
+  const src = await readFile(file);
+  const img = await loadImage(src);
+  return stampAndStore(img, meta);
+}

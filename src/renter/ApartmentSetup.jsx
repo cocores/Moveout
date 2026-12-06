@@ -1,0 +1,78 @@
+import { useState } from 'react';
+import { ArrowRight, Save } from 'lucide-react';
+import { go, useStore } from '../lib/store';
+import { Btn, Field, Screen } from '../components/ui';
+import { buildRenterRooms, todayISO, uid } from '../lib/templates';
+
+export default function ApartmentSetup({ apt }) {
+  const { update } = useStore();
+  const [f, setF] = useState(
+    apt
+      ? { address: apt.address, unit: apt.unit, landlordEmail: apt.landlordEmail, leaseStart: apt.leaseStart, deposit: String(apt.deposit), tenantName: apt.tenantName || '', landlordName: apt.landlordName || '' }
+      : { address: '', unit: '', landlordEmail: '', leaseStart: todayISO(), deposit: '', tenantName: '', landlordName: '' }
+  );
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const valid = f.address.trim() && f.unit.trim() && f.leaseStart && f.deposit !== '';
+
+  const save = () => {
+    const fullAddress = `${f.address.trim().split(',')[0]}, Apt ${f.unit.trim()}${f.address.includes(',') ? ',' + f.address.split(',').slice(1).join(',') : ''}`;
+    const fields = {
+      address: f.address.trim(),
+      unit: f.unit.trim(),
+      fullAddress,
+      landlordEmail: f.landlordEmail.trim(),
+      landlordName: f.landlordName.trim(),
+      tenantName: f.tenantName.trim(),
+      leaseStart: f.leaseStart,
+      deposit: Number(f.deposit) || 0,
+    };
+    if (apt) {
+      update((s) => Object.assign(s.renter.apartments.find((a) => a.id === apt.id), fields));
+      go(`renter/${apt.id}`);
+      return;
+    }
+    const id = uid('apt');
+    update((s) =>
+      s.renter.apartments.unshift({
+        id,
+        nickname: `Apt ${fields.unit} - Move-In Day`,
+        ...fields,
+        createdAt: Date.now(),
+        rooms: buildRenterRooms(),
+        moveIn: { completedAt: null, sentAt: null, durationSec: null },
+        moveOut: { date: '', forwardingAddress: '', shots: {}, completedAt: null, sentAt: null, acknowledged: {} },
+        disputes: [],
+      })
+    );
+    go(`renter/${id}/movein`);
+  };
+
+  return (
+    <Screen
+      title={apt ? 'Edit Apartment' : 'Quick Apartment Setup'}
+      back={apt ? `renter/${apt.id}` : 'renter'}
+      footer={
+        <Btn big className="flex-1" disabled={!valid} onClick={save} icon={apt ? Save : ArrowRight}>
+          {apt ? 'Save' : 'Start Move-In Walkthrough'}
+        </Btn>
+      }
+    >
+      <form className="space-y-4" onSubmit={(e) => (e.preventDefault(), valid && save())}>
+        <Field label="Apartment address" placeholder="418 Linden Ave, Portland, OR 97214" value={f.address} onChange={set('address')} autoComplete="street-address" required />
+        <Field label="Unit #" placeholder="4B" value={f.unit} onChange={set('unit')} required />
+        <Field label="Landlord / management email" type="email" inputMode="email" placeholder="leasing@example.com" value={f.landlordEmail} onChange={set('landlordEmail')} hint="Your report is emailed here to create a dated paper trail." />
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Lease start date" type="date" value={f.leaseStart} onChange={set('leaseStart')} required />
+          <Field label="Security deposit ($)" type="number" inputMode="decimal" min="0" placeholder="1500" value={f.deposit} onChange={set('deposit')} required />
+        </div>
+        <details className="rounded-xl border border-slate-800 p-3">
+          <summary className="min-h-10 cursor-pointer font-semibold text-slate-300">Optional: names for the report</summary>
+          <div className="mt-3 space-y-3">
+            <Field label="Your name" value={f.tenantName} onChange={set('tenantName')} autoComplete="name" />
+            <Field label="Landlord / company name" value={f.landlordName} onChange={set('landlordName')} />
+          </div>
+        </details>
+      </form>
+    </Screen>
+  );
+}
