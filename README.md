@@ -25,7 +25,7 @@ On first load the app creates sample data, and photos are generated on the fly:
 - Renter: **"Apt 4B - Move-In Day"** with 5 flagged pre-existing issues and time-stamped photos.
 - Landlord: **Willow Court #12** (occupied, signed move-in baseline with 15 photos, ready for move-out) and **Harbor Lofts #3** (studio, waiting for its move-in baseline).
 
-Use "Reset to sample data" on the home screen to start over.
+Use "Reset to sample data" under **Backup and proof** to start over.
 
 ## Run
 ```bash
