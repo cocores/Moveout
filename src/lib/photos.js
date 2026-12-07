@@ -49,6 +49,11 @@ export async function deletePhoto(id) {
   await tx('readwrite', (s) => s.delete(id));
 }
 
+export async function getAllPhotos() {
+  const all = await tx('readonly', (s) => s.getAll());
+  return all || [];
+}
+
 export async function clearPhotos() {
   cache.clear();
   await tx('readwrite', (s) => s.clear());
@@ -85,6 +90,20 @@ export async function sha256(text) {
   }
 }
 
+export function dataUrlBytes(dataUrl) {
+  const bin = atob(dataUrl.slice(dataUrl.indexOf(',') + 1));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/** SHA-256 of the JPEG file bytes, so it matches `sha256sum photo.jpg` on any computer. */
+export async function sha256File(dataUrl) {
+  if (!crypto?.subtle) return sha256(dataUrl);
+  const buf = await crypto.subtle.digest('SHA-256', dataUrlBytes(dataUrl));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 export const shortHash = (h) => (h ? h.replace(/^fnv-/, '').slice(0, 12).toUpperCase() : '');
 
 function loadImage(src) {
@@ -110,7 +129,7 @@ function readFile(file) {
  * The stamp (date, exact time, address, label, photo ID) is burned into the pixels so it
  * cannot be separated from the photo; the SHA-256 of the final JPEG is recorded alongside.
  */
-export async function stampAndStore(source, { address, label, ts = Date.now(), kind = 'photo' }) {
+export async function stampAndStore(source, { address, label, ts = Date.now(), kind = 'photo', origin = 'camera', takenAt = null }) {
   const MAX = 1280;
   const sw = source.naturalWidth || source.width;
   const sh = source.naturalHeight || source.height;
@@ -131,7 +150,16 @@ export async function stampAndStore(source, { address, label, ts = Date.now(), k
   const fs = Math.max(13, Math.round(w / 48));
   const pad = Math.round(fs * 0.9);
   const lh = fs * 1.35;
-  const lines = [`${dateStr}  ${timeStr}`, address || '', `${label || ''} · ${id.slice(3, 10).toUpperCase()}`].filter(Boolean);
+  const imported = origin === 'imported';
+  const takenStr = takenAt
+    ? new Date(takenAt).toLocaleString('en-US', { year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+    : 'unknown date';
+  const lines = [
+    imported ? `ADDED ${dateStr}  ${timeStr}` : `${dateStr}  ${timeStr}`,
+    imported ? `IMPORTED PHOTO · originally taken ${takenStr}` : '',
+    address || '',
+    `${label || ''} · ${id.slice(3, 10).toUpperCase()}`,
+  ].filter(Boolean);
   const boxH = lines.length * lh + pad * 1.6;
   const grad = ctx.createLinearGradient(0, h - boxH - pad * 2, 0, h);
   grad.addColorStop(0, 'rgba(0,0,0,0)');
@@ -147,7 +175,7 @@ export async function stampAndStore(source, { address, label, ts = Date.now(), k
   });
   // Corner mark
   ctx.font = `600 ${Math.round(fs * 0.8)}px ui-sans-serif, system-ui, sans-serif`;
-  const badge = 'Deposit Shield · verified capture';
+  const badge = imported ? 'Deposit Shield · imported photo' : 'Deposit Shield · live capture';
   const bw = ctx.measureText(badge).width + fs * 1.4;
   const bh = fs * 1.7;
   ctx.fillStyle = 'rgba(0,0,0,0.5)';
@@ -159,10 +187,11 @@ export async function stampAndStore(source, { address, label, ts = Date.now(), k
   ctx.fillText(badge, w - bw - pad * 0.7 + fs * 0.7, pad * 0.7 + bh / 2);
 
   const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
-  const hash = await sha256(dataUrl);
-  const record = { id, dataUrl, ts, hash, address: address || '', label: label || '', kind };
+  const hash = await sha256File(dataUrl);
+  const record = { id, dataUrl, ts, hash, hashOf: 'jpeg', address: address || '', label: label || '', kind, origin, takenAt };
   await putPhoto(record);
-  return { id, ts, hash };
+  window.dispatchEvent(new Event('ds:photo-added'));
+  return { id, ts, hash, origin };
 }
 
 export async function captureFromFile(file, meta) {
@@ -170,3 +199,5 @@ export async function captureFromFile(file, meta) {
   const img = await loadImage(src);
   return stampAndStore(img, meta);
 }
+
+export { readFile, loadImage };

@@ -55,7 +55,12 @@ export function StoreProvider({ children }) {
     setState(s);
   }, []);
 
-  return <Ctx.Provider value={{ state, update, savedAt, saveError, resetDemo }}>{children}</Ctx.Provider>;
+  const replaceState = useCallback((next) => {
+    seeding.current = true;
+    setState(next);
+  }, []);
+
+  return <Ctx.Provider value={{ state, update, savedAt, saveError, resetDemo, replaceState }}>{children}</Ctx.Provider>;
 }
 
 export const useStore = () => useContext(Ctx);

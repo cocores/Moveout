@@ -357,6 +357,7 @@ export async function buildSeed() {
   return {
     version: 1,
     role: null,
+    settings: { timestamping: true, lastBackupAt: null },
     renter: { apartments: [renterApt] },
     landlord: { units, priceBook: DEFAULT_PRICE_BOOK, company: 'Willow & Harbor Property Co.' },
   };

@@ -36,3 +36,6 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.7); }
   .avoid-break { break-inside: avoid; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Off-screen PDF rendering: flat letter-width pages */
+.pdf-render .report-page { box-shadow: none !important; margin: 0 !important; padding: 0 !important; max-width: none !important; border-radius: 0 !important; }

@@ -1,6 +1,9 @@
-import { Building2, ChevronRight, KeyRound, Loader2, RotateCcw } from 'lucide-react';
+import { useEffect } from 'react';
+import { Building2, ChevronRight, KeyRound, Loader2, ShieldCheck } from 'lucide-react';
 import { useStore, useRoute, go } from './lib/store';
-import { Btn, Logo, SaveBadge } from './components/ui';
+import { Badge, Btn, Logo, SaveBadge } from './components/ui';
+import Settings from './Settings';
+import { setTimestampingEnabled, startAnchoring } from './lib/anchor';
 import RenterHome from './renter/RenterHome';
 import ApartmentSetup from './renter/ApartmentSetup';
 import ApartmentDashboard from './renter/ApartmentDashboard';
@@ -46,7 +49,9 @@ function ModeRow({ icon: Icon, title, desc, meta, onClick }) {
 }
 
 function Home() {
-  const { state, resetDemo } = useStore();
+  const { state } = useStore();
+  const lastBackup = state.settings?.lastBackupAt;
+  const backupDue = !lastBackup || Date.now() - lastBackup > 7 * 864e5;
   const apt = state.renter.apartments.length;
   const units = state.landlord.units.length;
   return (
@@ -84,21 +89,23 @@ function Home() {
             <dd className="mt-0.5 text-zinc-200">SHA-256 per photo</dd>
           </div>
           <div>
-            <dt className="text-zinc-500">Private</dt>
-            <dd className="mt-0.5 text-zinc-200">Stays on device</dd>
+            <dt className="text-zinc-500">Anchored</dt>
+            <dd className="mt-0.5 text-zinc-200">Bitcoin timestamp</dd>
           </div>
         </dl>
 
-        <div className="mt-10 flex items-center justify-between border-t border-white/[0.06] pt-4">
+        <div className="mt-8 overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
+          <ModeRow
+            icon={ShieldCheck}
+            title="Backup and proof"
+            desc={lastBackup ? 'Save a backup, check timestamps.' : 'Photos live only on this phone. Save a backup.'}
+            meta={backupDue ? <Badge tone="issue">Backup due</Badge> : ''}
+            onClick={() => go('settings')}
+          />
+        </div>
+
+        <div className="mt-6 px-1">
           <SaveBadge />
-          <button
-            onClick={() => {
-              if (confirm('Erase all data on this device and reload the sample apartments?')) resetDemo();
-            }}
-            className="inline-flex min-h-12 items-center gap-1.5 text-sm text-zinc-500 active:text-zinc-300"
-          >
-            <RotateCcw size={14} /> Reset sample data
-          </button>
         </div>
       </div>
     </div>
@@ -108,6 +115,24 @@ function Home() {
 export default function App() {
   const { state } = useStore();
   const r = useRoute();
+  const ready = !!state;
+  const timestamping = state?.settings?.timestamping !== false;
+
+  useEffect(() => {
+    setTimestampingEnabled(timestamping);
+  }, [timestamping]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const stop = startAnchoring();
+    // Ask the browser not to evict photos once the user has started capturing evidence.
+    const protect = () => navigator.storage?.persist?.().catch(() => {});
+    window.addEventListener('ds:photo-added', protect, { once: true });
+    return () => {
+      stop();
+      window.removeEventListener('ds:photo-added', protect);
+    };
+  }, [ready]);
 
   if (!state)
     return (
@@ -120,6 +145,7 @@ export default function App() {
 
   const [mode, a, b, c] = r;
   if (!mode) return <Home />;
+  if (mode === 'settings') return <Settings />;
 
   if (mode === 'renter') {
     if (!a) return <RenterHome />;

@@ -1,14 +1,33 @@
 import { useEffect, useState } from 'react';
-import { Check, Download, Mail, Printer, Share } from 'lucide-react';
+import { BadgeCheck, Check, Clock, FileDown, Loader2, Mail, Printer, Share } from 'lucide-react';
 import { Screen, Btn, cx } from './ui';
-import { mailto, printReport, shareOrDownload } from '../lib/exporter';
+import { mailto, printReport, shareOrDownloadFile, slug } from '../lib/exporter';
 import { sha256, shortHash, usePhoto } from '../lib/photos';
 import { fmtStamp } from '../lib/templates';
+import { proofStatus } from '../lib/proof';
 
-/** Screen wrapper for printable reports: toolbar on screen, plain paper pages when printed. */
+/** Screen wrapper for reports: real PDF export (share sheet or download), print, and an email draft. */
 export function ReportScreen({ title, heading, subtitle, back, reportId, email, emailSubject, emailBody, children, extraActions }) {
   const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
   const canShareFiles = typeof navigator !== 'undefined' && !!navigator.canShare;
+
+  const exportPdf = async () => {
+    setBusy(true);
+    setMsg('');
+    try {
+      const { buildPdf } = await import('../lib/pdf');
+      const blob = await buildPdf(reportId, { title });
+      const file = new File([blob], `${slug(title)}.pdf`, { type: 'application/pdf' });
+      const r = await shareOrDownloadFile(file, title);
+      setMsg(r === 'downloaded' ? `PDF saved (${Math.max(1, Math.round(file.size / 1024))} KB). Attach it to your email.` : r === 'shared' ? 'PDF shared.' : '');
+    } catch (e) {
+      setMsg(`Couldn’t build the PDF: ${e?.message || e}. Try Print → Save as PDF instead.`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <Screen
       title={heading || title}
@@ -17,24 +36,16 @@ export function ReportScreen({ title, heading, subtitle, back, reportId, email, 
       wide
       footer={
         <>
-          <Btn className="flex-1" icon={Printer} onClick={printReport}>
-            Save PDF
+          <Btn className="flex-1" icon={busy ? Loader2 : canShareFiles ? Share : FileDown} onClick={exportPdf} disabled={busy} aria-busy={busy}>
+            {busy ? 'Building PDF…' : canShareFiles ? 'Share PDF' : 'Download PDF'}
           </Btn>
-          <Btn
-            variant="secondary"
-            className="flex-1"
-            icon={canShareFiles ? Share : Download}
-            onClick={async () => {
-              const r = await shareOrDownload(reportId, title);
-              setMsg(r === 'downloaded' ? 'Packet downloaded. Attach it to your email.' : r === 'shared' ? 'Shared.' : '');
-            }}
-          >
-            {canShareFiles ? 'Share' : 'Download'}
+          <Btn variant="secondary" className="w-14 shrink-0 px-0" onClick={printReport} aria-label="Print">
+            <Printer size={18} />
           </Btn>
           {email !== undefined && (
             <a
               href={mailto(email, emailSubject, emailBody)}
-              aria-label="Email"
+              aria-label="Email draft"
               className="inline-flex min-h-12 w-14 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-zinc-100 ring-1 ring-inset ring-white/10 active:bg-zinc-800"
             >
               <Mail size={18} />
@@ -46,12 +57,13 @@ export function ReportScreen({ title, heading, subtitle, back, reportId, email, 
       <div className="no-print mb-6 space-y-3">
         {extraActions}
         {msg && (
-          <p className="flex items-center gap-2 text-sm text-emerald-300">
-            <Check size={16} /> {msg}
+          <p className="flex items-start gap-2 text-sm text-emerald-300" role="status">
+            <Check size={16} className="mt-0.5 shrink-0" /> {msg}
           </p>
         )}
         <p className="text-xs leading-relaxed text-zinc-500">
-          Save PDF opens the print dialog — choose “Save as PDF”. Share creates a single file with every photo embedded.
+          {canShareFiles ? 'Share PDF opens your share sheet — pick Mail to send it as an attachment.' : 'Download the PDF, then attach it to the email draft.'} The email
+          button opens a pre-written message.
         </p>
       </div>
       <div id={reportId} className="report-root">
@@ -111,6 +123,7 @@ export function KV({ rows }) {
 
 export function ReportPhoto({ id, label, className = '' }) {
   const rec = usePhoto(id);
+  const st = proofStatus(rec);
   return (
     <figure className={cx('avoid-break', className)}>
       {rec ? <img src={rec.dataUrl} alt={label || rec.label} className="block w-full rounded-[3px]" /> : <div className="aspect-[4/3] rounded-[3px] bg-zinc-100" />}
@@ -119,6 +132,13 @@ export function ReportPhoto({ id, label, className = '' }) {
           {label && <div className="font-medium text-zinc-800">{label}</div>}
           <span className="font-mono">{fmtStamp(rec.ts)}</span>
           <span className="font-mono text-zinc-400"> · {shortHash(rec.hash)}</span>
+          {st?.imported && <div className="font-medium text-amber-700">{st.source}</div>}
+          {st && (
+            <div className={cx('flex items-center gap-1', st.anchor.tone === 'good' ? 'text-emerald-700' : 'text-zinc-400')}>
+              {st.anchor.tone === 'good' ? <BadgeCheck size={10} /> : <Clock size={10} />}
+              {st.anchor.short}
+            </div>
+          )}
         </figcaption>
       )}
     </figure>
@@ -143,8 +163,11 @@ export function Fingerprint({ value, generatedAt }) {
   return (
     <footer className="avoid-break mt-10 border-t border-zinc-200 pt-4 text-[10px] leading-relaxed text-zinc-500">
       <div className="mb-1 font-medium text-zinc-700">Integrity record</div>
-      Generated {fmtStamp(generatedAt)} with Deposit Shield. Each photo’s date, time and address are written into the image itself; the short code beside
-      each photo is the start of its SHA-256 fingerprint, which changes if the image is edited. Report fingerprint:
+      Generated {fmtStamp(generatedAt)} with Deposit Shield. Each photo’s date, time and address are written into the image itself, and the short code beside
+      each photo is the start of the SHA-256 fingerprint of the image file, which changes if the image is edited. Each fingerprint is also independently
+      timestamped through the public OpenTimestamps service and anchored in the Bitcoin blockchain, which proves the photo existed no later than that time
+      without relying on this phone’s clock. Original photos and their .ots proof files are available on request and can be checked with the free
+      OpenTimestamps verifier. Photos marked “imported” were chosen from the photo library rather than taken live. Report fingerprint:
       <div className="mt-1 break-all font-mono text-zinc-800">{value || 'computing…'}</div>
     </footer>
   );

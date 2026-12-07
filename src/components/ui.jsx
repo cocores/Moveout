@@ -1,7 +1,11 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { ChevronLeft, Loader2, Mic, Square, X } from 'lucide-react';
+import { ChevronLeft, Download, FileCheck2, Loader2, Mic, Square, X } from 'lucide-react';
 import { useStore } from '../lib/store';
-import { captureFromFile, shortHash, usePhoto } from '../lib/photos';
+import { captureFromFile, dataUrlBytes, shortHash, usePhoto } from '../lib/photos';
+import { otsFile } from '../lib/ots';
+import { proofStatus } from '../lib/proof';
+import { downloadFile } from '../lib/exporter';
+import { inspectCapture } from '../lib/exif';
 import { fmtStamp } from '../lib/templates';
 
 export const cx = (...c) => c.filter(Boolean).join(' ');
@@ -320,6 +324,10 @@ export function Photo({ id, className, onClick, imgClass }) {
 export function Lightbox({ id, onClose }) {
   const rec = usePhoto(id);
   if (!id) return null;
+  const st = proofStatus(rec);
+  const base = rec ? `${(rec.label || 'photo').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase()}-${rec.id.slice(3, 10)}` : '';
+  const savePhoto = () => downloadFile(new File([dataUrlBytes(rec.dataUrl)], `${base}.jpg`, { type: 'image/jpeg' }));
+  const saveProof = () => downloadFile(new File([otsFile(rec.ots)], `${base}.jpg.ots`, { type: 'application/octet-stream' }));
   return (
     <div className="fade-in fixed inset-0 z-[60] flex flex-col bg-black no-print" onClick={onClose}>
       <div className="flex justify-end p-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
@@ -327,11 +335,28 @@ export function Lightbox({ id, onClose }) {
           <X size={20} />
         </IconButton>
       </div>
-      <div className="flex flex-1 items-center justify-center p-2">{rec && <img src={rec.dataUrl} alt="" className="max-h-full max-w-full rounded-lg" />}</div>
+      <div className="flex min-h-0 flex-1 items-center justify-center p-2">{rec && <img src={rec.dataUrl} alt="" className="max-h-full max-w-full rounded-lg" />}</div>
       {rec && (
-        <div className="space-y-0.5 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] font-mono text-[11px] text-zinc-400">
-          <div>{fmtStamp(rec.ts)}</div>
-          <div className="break-all text-zinc-500">sha256 {rec.hash}</div>
+        <div className="space-y-3 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
+          <div className="space-y-1 text-[13px]">
+            <div className="flex items-center gap-2 text-zinc-200">
+              <Dot tone={st.imported ? 'issue' : 'good'} />
+              {st.source || 'Photo'} · {fmtStamp(rec.ts)}
+            </div>
+            <div className="flex items-center gap-2 text-zinc-400">
+              <Dot tone={st.anchor.tone} />
+              {st.anchor.long}
+            </div>
+            <div className="break-all pl-3.5 font-mono text-[11px] text-zinc-500">sha256 {rec.hashOf === 'jpeg' ? rec.hash : rec.fileHash || rec.hash}</div>
+          </div>
+          <div className="flex gap-2">
+            <Btn variant="secondary" className="flex-1" icon={Download} onClick={savePhoto}>
+              Original photo
+            </Btn>
+            <Btn variant="secondary" className="flex-1" icon={FileCheck2} onClick={saveProof} disabled={!rec.ots}>
+              Proof (.ots)
+            </Btn>
+          </div>
         </div>
       )}
     </div>
@@ -363,8 +388,18 @@ export const CameraInput = forwardRef(function CameraInput({ meta, onCaptured, m
           try {
             const out = [];
             const m = typeof meta === 'function' ? meta() : meta;
-            for (const f of files) out.push(await captureFromFile(f, { ...m, ts: Date.now() }));
-            onCaptured(out);
+            for (const f of files) {
+              const info = await inspectCapture(f);
+              if (info.origin === 'imported') {
+                const when = new Date(info.takenAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+                const ok = confirm(
+                  `This photo was taken ${when}, not just now.\n\nIt will be stamped and labeled as an imported photo, which carries less weight as proof. For the strongest evidence, take a new photo with the camera.\n\nAdd it anyway?`
+                );
+                if (!ok) continue;
+              }
+              out.push(await captureFromFile(f, { ...m, ts: Date.now(), origin: info.origin, takenAt: info.takenAt }));
+            }
+            if (out.length) onCaptured(out);
           } catch (err) {
             alert('Could not read that photo: ' + (err?.message || err));
           } finally {
