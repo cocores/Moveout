@@ -37,6 +37,15 @@ export async function putPhoto(record) {
   (listeners.get(record.id) || []).forEach((fn) => fn(record));
 }
 
+/** Merge fields into the latest stored record, so concurrent writers (timestamping, markup) don't overwrite each other. */
+export async function patchPhoto(id, fields) {
+  const cur = await tx('readonly', (s) => s.get(id));
+  if (!cur) return null;
+  const next = { ...cur, ...fields };
+  await putPhoto(next);
+  return next;
+}
+
 export async function getPhoto(id) {
   if (cache.has(id)) return cache.get(id);
   const rec = await tx('readonly', (s) => s.get(id));

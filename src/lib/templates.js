@@ -83,6 +83,77 @@ export const RENTER_ROOMS = [
   },
 ];
 
+// Extra rooms a renter can add. Standard rooms can be added again (e.g. a second bedroom).
+export const RENTER_EXTRA_ROOMS = [
+  {
+    key: 'dining',
+    name: 'Dining Room',
+    items: [
+      { name: 'Walls — nail holes & scuffs', trap: true },
+      { name: 'Floor — scratches & stains', trap: true },
+      { name: 'Light fixture', trap: false },
+    ],
+  },
+  {
+    key: 'hall',
+    name: 'Hallway / Closets',
+    items: [
+      { name: 'Walls & scuffs', trap: true },
+      { name: 'Closet doors & shelves', trap: false },
+      { name: 'Flooring', trap: false },
+    ],
+  },
+  {
+    key: 'laundry',
+    name: 'Laundry',
+    items: [
+      { name: 'Washer & dryer', trap: true, tip: 'Run both briefly. Note any leaks or error codes.' },
+      { name: 'Dryer vent & lint trap', trap: false },
+      { name: 'Floor under machines', trap: true },
+    ],
+  },
+  {
+    key: 'patio',
+    name: 'Patio / Balcony',
+    items: [
+      { name: 'Decking or concrete stains', trap: true },
+      { name: 'Railings', trap: false },
+      { name: 'Sliding door & track', trap: true, tip: 'Bent tracks and torn screens are often charged.' },
+    ],
+  },
+  {
+    key: 'garage',
+    name: 'Garage / Parking',
+    items: [
+      { name: 'Oil stains on floor', trap: true, tip: 'Old oil stains are often billed to the next tenant.' },
+      { name: 'Garage door & remote', trap: true },
+      { name: 'Walls & shelving', trap: false },
+    ],
+  },
+];
+
+export const newRenterItem = (name, trap = false, tip = '') => ({
+  id: uid('item'),
+  name,
+  trap: !!trap,
+  tip,
+  status: null,
+  tags: [],
+  note: '',
+  photos: [],
+  markedAt: null,
+});
+
+export function renterRoomFromPreset(key, name) {
+  const def = [...RENTER_ROOMS, ...RENTER_EXTRA_ROOMS].find((r) => r.key === key);
+  return {
+    id: uid('room'),
+    key: key || 'custom',
+    name: name || def?.name || 'New room',
+    items: (def?.items || []).map((it) => newRenterItem(it.name, it.trap, it.tip || '')),
+  };
+}
+
 export const RENTER_TAGS = [
   'Pre-Existing Scratch/Dent',
   'Stain/Wear',
@@ -105,52 +176,47 @@ export const EXIT_SHOTS = [
   { key: 'keys', label: 'Keys returned on the counter' },
 ];
 
+// Items: status null | 'good' | 'issue'; photos hold {id, ts, hash} metadata.
 export function buildRenterRooms() {
-  return RENTER_ROOMS.map((r) => ({
-    id: uid('room'),
-    key: r.key,
-    name: r.name,
-    icon: r.icon,
-    items: r.items.map((it) => ({
-      id: uid('item'),
-      name: it.name,
-      trap: !!it.trap,
-      tip: it.tip || '',
-      status: null, // 'good' | 'issue'
-      tags: [],
-      note: '',
-      photos: [], // photo meta {id, ts, hash}
-      markedAt: null,
-    })),
-  }));
+  return RENTER_ROOMS.map((r) => renterRoomFromPreset(r.key));
 }
 
 /* ------------------------------------------------------------------ */
 /* Landlord inspection                                                 */
 /* ------------------------------------------------------------------ */
 
+// life: useful life in years for depreciation (null = not depreciated, e.g. keys, cleaning).
 export const DEFAULT_PRICE_BOOK = [
-  { id: 'pb_fob', label: 'Missing Key Fob', cost: 75 },
-  { id: 'pb_key', label: 'Missing Key / Lock Rekey', cost: 125 },
-  { id: 'pb_remote', label: 'Missing Garage / Gate Remote', cost: 65 },
-  { id: 'pb_wall', label: 'Wall Patch & Paint', cost: 150 },
-  { id: 'pb_paint_room', label: 'Full Room Repaint', cost: 350 },
-  { id: 'pb_carpet_clean', label: 'Carpet Deep Clean (per room)', cost: 120 },
-  { id: 'pb_carpet_replace', label: 'Carpet Replacement (per room)', cost: 650 },
-  { id: 'pb_floor_repair', label: 'Hard Floor Repair', cost: 225 },
-  { id: 'pb_blinds', label: 'Replace Blinds (per window)', cost: 45 },
-  { id: 'pb_counter', label: 'Countertop Repair / Refinish', cost: 300 },
-  { id: 'pb_appliance', label: 'Appliance Repair Service Call', cost: 180 },
-  { id: 'pb_oven_rack', label: 'Replace Oven Rack', cost: 40 },
-  { id: 'pb_fridge_shelf', label: 'Replace Fridge Shelf / Drawer', cost: 60 },
-  { id: 'pb_fixture', label: 'Bathroom Fixture Replacement', cost: 140 },
-  { id: 'pb_regrout', label: 'Re-grout / Re-caulk Tub', cost: 175 },
-  { id: 'pb_mirror', label: 'Replace Mirror / Cabinet', cost: 120 },
-  { id: 'pb_door', label: 'Door Repair / Replace', cost: 275 },
-  { id: 'pb_screen', label: 'Replace Window Screen', cost: 35 },
-  { id: 'pb_clean', label: 'Cleaning Fee (per room)', cost: 85 },
-  { id: 'pb_trash', label: 'Trash / Junk Removal', cost: 200 },
+  { id: 'pb_fob', label: 'Missing Key Fob', cost: 75, life: null },
+  { id: 'pb_key', label: 'Missing Key / Lock Rekey', cost: 125, life: null },
+  { id: 'pb_remote', label: 'Missing Garage / Gate Remote', cost: 65, life: null },
+  { id: 'pb_wall', label: 'Wall Patch & Paint', cost: 150, life: 4 },
+  { id: 'pb_paint_room', label: 'Full Room Repaint', cost: 350, life: 4 },
+  { id: 'pb_carpet_clean', label: 'Carpet Deep Clean (per room)', cost: 120, life: null },
+  { id: 'pb_carpet_replace', label: 'Carpet Replacement (per room)', cost: 650, life: 8 },
+  { id: 'pb_floor_repair', label: 'Hard Floor Repair', cost: 225, life: 15 },
+  { id: 'pb_blinds', label: 'Replace Blinds (per window)', cost: 45, life: 5 },
+  { id: 'pb_counter', label: 'Countertop Repair / Refinish', cost: 300, life: 15 },
+  { id: 'pb_appliance', label: 'Appliance Repair Service Call', cost: 180, life: 10 },
+  { id: 'pb_oven_rack', label: 'Replace Oven Rack', cost: 40, life: 10 },
+  { id: 'pb_fridge_shelf', label: 'Replace Fridge Shelf / Drawer', cost: 60, life: 10 },
+  { id: 'pb_fixture', label: 'Bathroom Fixture Replacement', cost: 140, life: 10 },
+  { id: 'pb_regrout', label: 'Re-grout / Re-caulk Tub', cost: 175, life: 10 },
+  { id: 'pb_mirror', label: 'Replace Mirror / Cabinet', cost: 120, life: 15 },
+  { id: 'pb_door', label: 'Door Repair / Replace', cost: 275, life: 20 },
+  { id: 'pb_screen', label: 'Replace Window Screen', cost: 35, life: 5 },
+  { id: 'pb_clean', label: 'Cleaning Fee (per room)', cost: 85, life: null },
+  { id: 'pb_trash', label: 'Trash / Junk Removal', cost: 200, life: null },
 ];
+
+export const DEFAULT_LIFE = Object.fromEntries(DEFAULT_PRICE_BOOK.map((p) => [p.id, p.life]));
+/** Useful life for a price-book entry, falling back to defaults for books saved before depreciation existed. */
+export const lifeOf = (p) => (p ? (p.life !== undefined ? p.life : DEFAULT_LIFE[p.id] ?? null) : null);
+/** Prorated charge: full cost × remaining life. Age and life in years. */
+export function depreciate(full, age, life) {
+  if (!life || age == null || age === '') return full;
+  return Math.round(full * Math.max(0, 1 - Number(age) / life) * 100) / 100;
+}
 
 export const LANDLORD_TAGS = [
   'Beyond Normal Wear & Tear',
@@ -161,7 +227,7 @@ export const LANDLORD_TAGS = [
 ];
 
 // item: [name, damagedPriceId, missingPriceId]
-const LL_ROOMS = {
+export const LL_ROOMS = {
   entry: {
     name: 'Entry & Keys',
     items: [
@@ -222,7 +288,72 @@ const LL_ROOMS = {
       ['Flooring', 'pb_floor_repair', 'pb_floor_repair'],
     ],
   },
+  dining: {
+    name: 'Dining Room',
+    extra: true,
+    items: [
+      ['Walls / Paint', 'pb_wall', 'pb_wall'],
+      ['Flooring', 'pb_floor_repair', 'pb_floor_repair'],
+      ['Light Fixture', 'pb_fixture', 'pb_fixture'],
+    ],
+  },
+  hall: {
+    name: 'Hallway / Closets',
+    extra: true,
+    items: [
+      ['Walls / Paint', 'pb_wall', 'pb_wall'],
+      ['Closet Doors', 'pb_door', 'pb_door'],
+      ['Flooring', 'pb_carpet_clean', 'pb_carpet_replace'],
+    ],
+  },
+  laundry: {
+    name: 'Laundry',
+    extra: true,
+    items: [
+      ['Washer & Dryer', 'pb_appliance', 'pb_appliance'],
+      ['Flooring', 'pb_floor_repair', 'pb_floor_repair'],
+      ['Cabinets / Shelving', 'pb_door', 'pb_door'],
+    ],
+  },
+  patio: {
+    name: 'Patio / Balcony',
+    extra: true,
+    items: [
+      ['Decking / Surface', 'pb_floor_repair', 'pb_floor_repair'],
+      ['Sliding Door & Screen', 'pb_door', 'pb_screen'],
+      ['Railings', 'pb_fixture', 'pb_fixture'],
+    ],
+  },
+  garage: {
+    name: 'Garage / Parking',
+    extra: true,
+    items: [
+      ['Floor (oil stains)', 'pb_clean', 'pb_clean'],
+      ['Garage Door & Remote', 'pb_door', 'pb_remote'],
+      ['Walls', 'pb_wall', 'pb_wall'],
+    ],
+  },
 };
+
+export const newLandlordItem = (name, dmg = 'pb_wall', miss = dmg) => ({
+  id: uid('item'),
+  name,
+  priceDamaged: dmg,
+  priceMissing: miss,
+  moveIn: { photos: [], note: '' },
+  moveOut: { status: null, tags: [], photos: [], note: '', priceId: null, cost: 0, at: null },
+});
+
+export function landlordRoomFromPreset(key, nameOverride) {
+  const def = LL_ROOMS[key];
+  return {
+    id: uid('room'),
+    key: key || 'custom',
+    name: nameOverride || def?.name || 'New room',
+    roomOk: false,
+    items: (def?.items || []).map(([name, dmg, miss]) => newLandlordItem(name, dmg, miss)),
+  };
+}
 
 export const UNIT_TEMPLATES = {
   studio: { label: 'Studio', rooms: [['entry'], ['studio'], ['kitchen'], ['bathroom']] },
@@ -243,23 +374,7 @@ export const UNIT_TEMPLATES = {
 
 export function buildLandlordRooms(templateKey) {
   const t = UNIT_TEMPLATES[templateKey] || UNIT_TEMPLATES['1br1ba'];
-  return t.rooms.map(([key, nameOverride]) => {
-    const def = LL_ROOMS[key];
-    return {
-      id: uid('room'),
-      key,
-      name: nameOverride || def.name,
-      roomOk: false,
-      items: def.items.map(([name, dmg, miss]) => ({
-        id: uid('item'),
-        name,
-        priceDamaged: dmg,
-        priceMissing: miss,
-        moveIn: { photos: [], note: '' },
-        moveOut: { status: null, tags: [], photos: [], note: '', priceId: null, cost: 0, at: null },
-      })),
-    };
-  });
+  return t.rooms.map(([key, nameOverride]) => landlordRoomFromPreset(key, nameOverride));
 }
 
 /* ------------------------------------------------------------------ */

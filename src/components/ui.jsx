@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { ChevronLeft, Download, FileCheck2, Loader2, Mic, Square, X } from 'lucide-react';
+import { ChevronLeft, Download, FileCheck2, Loader2, Mic, PenLine, Square, X } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { captureFromFile, dataUrlBytes, shortHash, usePhoto } from '../lib/photos';
 import { otsFile } from '../lib/ots';
@@ -7,6 +7,7 @@ import { proofStatus } from '../lib/proof';
 import { downloadFile } from '../lib/exporter';
 import { inspectCapture } from '../lib/exif';
 import { fmtStamp } from '../lib/templates';
+import { MarkupEditor, MarkupOverlay } from './Markup';
 
 export const cx = (...c) => c.filter(Boolean).join(' ');
 
@@ -311,7 +312,10 @@ export function Photo({ id, className, onClick, imgClass }) {
   return (
     <figure className={cx('overflow-hidden rounded-xl bg-zinc-800 ring-1 ring-inset ring-white/[0.06]', onClick && 'cursor-zoom-in', className)} onClick={onClick}>
       {rec ? (
-        <img src={rec.dataUrl} alt={rec.label || 'Inspection photo'} className={cx('block h-full w-full object-cover', imgClass)} />
+        <div className="relative h-full w-full">
+          <img src={rec.dataUrl} alt={rec.label || 'Inspection photo'} className={cx('block h-full w-full object-cover', imgClass)} />
+          <MarkupOverlay markup={rec.markup} fit="slice" />
+        </div>
       ) : (
         <div className="grid h-full min-h-12 w-full place-items-center text-zinc-600">
           <Loader2 size={16} className="animate-spin" />
@@ -323,7 +327,9 @@ export function Photo({ id, className, onClick, imgClass }) {
 
 export function Lightbox({ id, onClose }) {
   const rec = usePhoto(id);
+  const [editing, setEditing] = useState(false);
   if (!id) return null;
+  if (editing) return <MarkupEditor id={id} onClose={() => setEditing(false)} />;
   const st = proofStatus(rec);
   const base = rec ? `${(rec.label || 'photo').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase()}-${rec.id.slice(3, 10)}` : '';
   const savePhoto = () => downloadFile(new File([dataUrlBytes(rec.dataUrl)], `${base}.jpg`, { type: 'image/jpeg' }));
@@ -335,7 +341,13 @@ export function Lightbox({ id, onClose }) {
           <X size={20} />
         </IconButton>
       </div>
-      <div className="flex min-h-0 flex-1 items-center justify-center p-2">{rec && <img src={rec.dataUrl} alt="" className="max-h-full max-w-full rounded-lg" />}</div>
+      <div className="flex min-h-0 flex-1 items-center justify-center p-2">{rec && (
+          <div className="relative max-h-full max-w-full">
+            <img src={rec.dataUrl} alt="" className="block max-h-[calc(100dvh-260px)] max-w-full rounded-lg" />
+            <MarkupOverlay markup={rec.markup} fit="meet" />
+          </div>
+        )}
+      </div>
       {rec && (
         <div className="space-y-3 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
           <div className="space-y-1 text-[13px]">
@@ -350,11 +362,14 @@ export function Lightbox({ id, onClose }) {
             <div className="break-all pl-3.5 font-mono text-[11px] text-zinc-500">sha256 {rec.hashOf === 'jpeg' ? rec.hash : rec.fileHash || rec.hash}</div>
           </div>
           <div className="flex gap-2">
+            <Btn variant="secondary" className="flex-1" icon={PenLine} onClick={() => setEditing(true)}>
+              {rec.markup?.shapes?.length ? 'Edit markup' : 'Mark up'}
+            </Btn>
             <Btn variant="secondary" className="flex-1" icon={Download} onClick={savePhoto}>
-              Original photo
+              Original
             </Btn>
             <Btn variant="secondary" className="flex-1" icon={FileCheck2} onClick={saveProof} disabled={!rec.ots}>
-              Proof (.ots)
+              Proof
             </Btn>
           </div>
         </div>

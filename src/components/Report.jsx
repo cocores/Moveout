@@ -5,6 +5,7 @@ import { mailto, printReport, shareOrDownloadFile, slug } from '../lib/exporter'
 import { sha256, shortHash, usePhoto } from '../lib/photos';
 import { fmtStamp } from '../lib/templates';
 import { proofStatus } from '../lib/proof';
+import { MarkupOverlay } from './Markup';
 
 /** Screen wrapper for reports: real PDF export (share sheet or download), print, and an email draft. */
 export function ReportScreen({ title, heading, subtitle, back, reportId, email, emailSubject, emailBody, children, extraActions }) {
@@ -126,13 +127,21 @@ export function ReportPhoto({ id, label, className = '' }) {
   const st = proofStatus(rec);
   return (
     <figure className={cx('avoid-break', className)}>
-      {rec ? <img src={rec.dataUrl} alt={label || rec.label} className="block w-full rounded-[3px]" /> : <div className="aspect-[4/3] rounded-[3px] bg-zinc-100" />}
+      {rec ? (
+        <div className="relative">
+          <img src={rec.dataUrl} alt={label || rec.label} className="block w-full rounded-[3px]" />
+          <MarkupOverlay markup={rec.markup} fit="meet" />
+        </div>
+      ) : (
+        <div className="aspect-[4/3] rounded-[3px] bg-zinc-100" />
+      )}
       {rec && (
         <figcaption className="mt-1.5 text-[10px] leading-snug text-zinc-500">
           {label && <div className="font-medium text-zinc-800">{label}</div>}
           <span className="font-mono">{fmtStamp(rec.ts)}</span>
           <span className="font-mono text-zinc-400"> · {shortHash(rec.hash)}</span>
           {st?.imported && <div className="font-medium text-amber-700">{st.source}</div>}
+          {rec.markup?.shapes?.length > 0 && <div className="text-zinc-500">Red markup added afterwards; fingerprint is of the unmarked original.</div>}
           {st && (
             <div className={cx('flex items-center gap-1', st.anchor.tone === 'good' ? 'text-emerald-700' : 'text-zinc-400')}>
               {st.anchor.tone === 'good' ? <BadgeCheck size={10} /> : <Clock size={10} />}

@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Pencil, Trash2 } from 'lucide-react';
+import { Check, ChevronRight, LayoutList, Pencil, Trash2 } from 'lucide-react';
 import { go, renterStats, useStore } from '../lib/store';
 import { IconButton, Progress, Screen, cx } from '../components/ui';
 import { fmtDate, fmtStamp, money } from '../lib/templates';
@@ -118,9 +118,14 @@ export default function ApartmentDashboard({ apt }) {
         ))}
       </div>
 
-      <button onClick={remove} className="mt-6 inline-flex min-h-12 items-center gap-2 text-sm text-zinc-500 active:text-red-400">
+      <div className="mt-6 flex flex-wrap gap-x-6">
+        <button onClick={() => go(`renter/${apt.id}/rooms`)} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200">
+          <LayoutList size={15} /> Edit rooms and items
+        </button>
+      <button onClick={remove} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-500 active:text-red-400">
         <Trash2 size={15} /> Delete apartment
       </button>
+      </div>
     </Screen>
   );
 }

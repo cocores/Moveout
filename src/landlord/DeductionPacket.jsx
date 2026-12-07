@@ -24,9 +24,11 @@ export default function DeductionPacket({ unit }) {
   const fp = useFingerprint({
     unit: unit.address,
     deposit,
-    items: ls.deductions.map((d) => [d.room, d.name, d.moveOut.status, d.moveOut.tags, d.moveOut.cost, d.moveIn.photos.map((p) => p.hash), d.moveOut.photos.map((p) => p.hash)]),
+    items: ls.deductions.map((d) => [d.room, d.name, d.moveOut.status, d.moveOut.tags, d.moveOut.cost, d.moveOut.fullCost, d.moveOut.age, d.moveOut.life, d.moveIn.photos.map((p) => p.hash), d.moveOut.photos.map((p) => p.hash)]),
   });
 
+  const isDepreciated = (mo) => mo.life && mo.age != null && mo.age !== '' && Number(mo.fullCost) !== Number(mo.cost);
+  const anyDepreciated = ls.deductions.some((d) => isDepreciated(d.moveOut));
   const label = (d) => book.find((p) => p.id === d.moveOut.priceId)?.label || 'Custom charge';
   const title = `Security Deposit Disposition — ${unit.name}`;
 
@@ -180,7 +182,14 @@ ${company}`;
                     {d.moveOut.tags.filter((t) => t !== 'Missing Item').length ? ` — ${d.moveOut.tags.filter((t) => t !== 'Missing Item').join(', ')}` : ''}
                     {d.moveOut.note && <div className="mt-0.5 text-zinc-500">{d.moveOut.note}</div>}
                   </td>
-                  <td className="py-2.5 pr-3 text-zinc-700">{label(d)}</td>
+                  <td className="py-2.5 pr-3 text-zinc-700">
+                    {label(d)}
+                    {isDepreciated(d.moveOut) && (
+                      <div className="mt-0.5 text-zinc-500">
+                        {money(d.moveOut.fullCost)} new · {d.moveOut.age} of {d.moveOut.life} yr useful life used
+                      </div>
+                    )}
+                  </td>
                   <td className="tabular py-2.5 text-right font-medium text-zinc-900">{money(d.moveOut.cost)}</td>
                 </tr>
               ))}
@@ -198,7 +207,9 @@ ${company}`;
 
         <p className="mt-8 max-w-[68ch] text-[12px] text-zinc-600">
           Deductions are limited to damage beyond normal wear and tear, missing items, and cleaning needed to return the unit to its move-in condition as recorded in
-          the signed move-in inspection. Time-stamped move-in and move-out photographs for each deduction follow.{' '}
+          the signed move-in inspection.{' '}
+          {anyDepreciated && 'Where an item had already been in service, its charge is prorated for the useful life remaining, so the tenant pays only for the value lost. '}
+          Time-stamped move-in and move-out photographs for each deduction follow.{' '}
           {refund
             ? `The net refund of ${money(ls.net)} will be ${unit.moveOut.forwardingAddress ? 'mailed to the forwarding address above' : 'sent to the tenant'} on or before ${fmtDate(deadline)}.`
             : `The tenant owes a balance of ${money(-ls.net)}, payable within 30 days.`}

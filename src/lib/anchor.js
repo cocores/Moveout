@@ -1,7 +1,7 @@
 // Background job: independently timestamps every photo fingerprint with OpenTimestamps when online,
 // then periodically checks whether each proof has been anchored in a Bitcoin block.
 import { fromHex, stamp, upgrade } from './ots';
-import { getAllPhotos, putPhoto, sha256File } from './photos';
+import { getAllPhotos, patchPhoto, sha256File } from './photos';
 
 const UPGRADE_AFTER_MS = 60 * 60 * 1000; // calendars usually anchor within a few hours
 const RECHECK_EVERY_MS = 30 * 60 * 1000;
@@ -18,13 +18,13 @@ async function processOne(rec, force, tally) {
     if (!rec.ots) {
       const fileHash = rec.hashOf === 'jpeg' ? rec.hash : rec.fileHash || (await sha256File(rec.dataUrl));
       const ots = await stamp(fromHex(fileHash));
-      await putPhoto({ ...rec, fileHash, ots });
+      await patchPhoto(rec.id, { fileHash, ots });
       tally.stamped++;
     } else if (rec.ots.status === 'pending') {
       const due = Date.now() - rec.ots.submittedAt > UPGRADE_AFTER_MS && Date.now() - (rec.ots.lastCheck || 0) > RECHECK_EVERY_MS;
       if (!due && !force) return;
       const ots = await upgrade(rec.ots);
-      await putPhoto({ ...rec, ots });
+      await patchPhoto(rec.id, { ots });
       if (ots.status === 'confirmed') tally.confirmed++;
     }
   } catch {

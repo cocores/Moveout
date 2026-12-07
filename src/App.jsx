@@ -11,6 +11,7 @@ import MoveInWalkthrough from './renter/MoveInWalkthrough';
 import MoveOutMode from './renter/MoveOutMode';
 import ConditionReport from './renter/ConditionReport';
 import DisputeGenerator from './renter/DisputeGenerator';
+import RenterRooms from './renter/RoomsEditor';
 import LandlordHome from './landlord/LandlordHome';
 import UnitSetup from './landlord/UnitSetup';
 import PriceBook from './landlord/PriceBook';
@@ -18,6 +19,8 @@ import UnitDashboard from './landlord/UnitDashboard';
 import MoveInBaseline from './landlord/MoveInBaseline';
 import MoveOutWalkthrough from './landlord/MoveOutWalkthrough';
 import DeductionPacket from './landlord/DeductionPacket';
+import LandlordRooms from './landlord/RoomsEditor';
+import MoveInReport from './landlord/MoveInReport';
 
 function NotFound() {
   return (
@@ -157,6 +160,7 @@ export default function App() {
     if (b === 'movein') return <MoveInWalkthrough apt={apt} />;
     if (b === 'moveout') return <MoveOutMode apt={apt} />;
     if (b === 'report') return <ConditionReport apt={apt} kind={c === 'moveout' ? 'moveout' : 'movein'} />;
+    if (b === 'rooms') return <RenterRooms apt={apt} />;
     if (b === 'dispute') return <DisputeGenerator apt={apt} itemId={c} />;
   }
 
@@ -171,6 +175,8 @@ export default function App() {
     if (b === 'baseline') return <MoveInBaseline unit={unit} />;
     if (b === 'moveout') return <MoveOutWalkthrough unit={unit} />;
     if (b === 'packet') return <DeductionPacket unit={unit} />;
+    if (b === 'rooms') return <LandlordRooms unit={unit} />;
+    if (b === 'report') return <MoveInReport unit={unit} />;
   }
 
   return <NotFound />;

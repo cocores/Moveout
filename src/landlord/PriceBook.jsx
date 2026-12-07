@@ -1,7 +1,7 @@
 import { Plus, RotateCcw, X } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { IconButton, Screen } from '../components/ui';
-import { DEFAULT_PRICE_BOOK, uid } from '../lib/templates';
+import { DEFAULT_PRICE_BOOK, lifeOf, uid } from '../lib/templates';
 
 export default function PriceBook() {
   const { state, update } = useStore();
@@ -17,7 +17,7 @@ export default function PriceBook() {
         <IconButton
           label="Add price"
           onClick={() => {
-            update((s) => s.landlord.priceBook.push({ id: uid('pb'), label: 'New repair item', cost: 0 }));
+            update((s) => s.landlord.priceBook.push({ id: uid('pb'), label: 'New repair item', cost: 0, life: null }));
             setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 50);
           }}
         >
@@ -26,7 +26,9 @@ export default function PriceBook() {
       }
     >
       <p className="mb-6 text-sm leading-relaxed text-zinc-400">
-        Marking an item damaged or missing during move-out fills in its cost from this list. Changes apply to new deductions only.
+        Marking an item damaged or missing during move-out fills in its cost from this list. Changes apply to new deductions only. “Life” is the useful
+        life in years: a charge is reduced for the age of what was damaged, as most courts expect. Leave it blank for keys, cleaning and other non-wearing
+        charges.
       </p>
       <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
         {book.map((p) => (
@@ -48,6 +50,19 @@ export default function PriceBook() {
                 className="tabular w-full bg-transparent px-1 text-right text-[15px] font-medium text-zinc-50 focus:outline-none"
                 aria-label={`${p.label} cost`}
               />
+            </div>
+            <div className="flex h-12 w-[4.5rem] items-center rounded-lg px-1 focus-within:bg-white/[0.04]">
+              <input
+                type="number"
+                inputMode="numeric"
+                min="1"
+                placeholder="—"
+                value={lifeOf(p) ?? ''}
+                onChange={(e) => edit(p.id, 'life', e.target.value === '' ? null : Number(e.target.value))}
+                className="tabular w-full bg-transparent text-right text-[15px] text-zinc-300 placeholder:text-zinc-600 focus:outline-none"
+                aria-label={`${p.label} useful life in years`}
+              />
+              <span className="pl-1 text-xs text-zinc-500">yr</span>
             </div>
             <IconButton label={`Delete ${p.label}`} className="text-zinc-600" onClick={() => update((s) => (s.landlord.priceBook = s.landlord.priceBook.filter((x) => x.id !== p.id)))}>
               <X size={16} />

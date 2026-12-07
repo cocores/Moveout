@@ -2,11 +2,26 @@ import { useEffect, useRef, useState } from 'react';
 import { Camera, Check, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
 import { go, landlordStats, useStore } from '../lib/store';
 import { BottomSheet, Btn, CameraInput, Chip, Lightbox, Photo, Progress, Screen, Segmented, Timer, VoiceNote, cx } from '../components/ui';
-import { LANDLORD_TAGS, fmtStamp, money } from '../lib/templates';
+import { LANDLORD_TAGS, depreciate, fmtStamp, lifeOf, money } from '../lib/templates';
 import { deletePhoto } from '../lib/photos';
 import { useUnit } from './hooks';
 
-const EMPTY_OUT = { status: null, tags: [], photos: [], note: '', priceId: null, cost: 0, at: null };
+const EMPTY_OUT = { status: null, tags: [], photos: [], note: '', priceId: null, cost: 0, fullCost: 0, age: null, life: null, at: null };
+
+/** Set the charge from a price-book entry, keeping any age already entered, and prorate for depreciation. */
+function applyPrice(mo, p) {
+  mo.priceId = p ? p.id : null;
+  if (p) {
+    mo.fullCost = Number(p.cost) || 0;
+    mo.life = lifeOf(p);
+  }
+  recalc(mo);
+}
+function recalc(mo) {
+  const full = mo.fullCost === undefined ? Number(mo.cost) || 0 : mo.fullCost;
+  mo.fullCost = full;
+  mo.cost = full === '' ? '' : depreciate(Number(full) || 0, mo.life ? mo.age : null, mo.life);
+}
 
 export default function MoveOutWalkthrough({ unit }) {
   const { state } = useStore();
@@ -69,10 +84,9 @@ export default function MoveOutWalkthrough({ unit }) {
         ...it.moveOut,
         status,
         tags: it.moveOut.status === status ? it.moveOut.tags : status === 'missing' ? ['Missing Item'] : [],
-        priceId: keepPrice ? it.moveOut.priceId : priceId,
-        cost: keepPrice ? it.moveOut.cost : p ? Number(p.cost) || 0 : 0,
         at: Date.now(),
       };
+      if (!keepPrice) applyPrice(it.moveOut, p);
       u.rooms.find((r) => r.id === room.id).roomOk = false;
     });
     setBaseIdx(0);
@@ -88,10 +102,7 @@ export default function MoveOutWalkthrough({ unit }) {
         // 1-tap tag auto-selects the matching Price Book entry
         const pid = t === 'Trash/Cleaning Required' ? 'pb_clean' : t === 'Missing Item' ? it.priceMissing : it.priceDamaged;
         const p = book.find((x) => x.id === pid);
-        if (p) {
-          it.moveOut.priceId = p.id;
-          it.moveOut.cost = Number(p.cost) || 0;
-        }
+        if (p) applyPrice(it.moveOut, p);
         if (t === 'Missing Item') it.moveOut.status = 'missing';
       }
     });
@@ -335,9 +346,9 @@ export default function MoveOutWalkthrough({ unit }) {
                   onChange={(e) =>
                     upd((u) => {
                       const it = findItem(u, sRoom.id, sItem.id);
-                      it.moveOut.priceId = e.target.value || null;
                       const p = priceOf(e.target.value);
-                      if (p) it.moveOut.cost = Number(p.cost) || 0;
+                      if (p) applyPrice(it.moveOut, p);
+                      else it.moveOut.priceId = null;
                     })
                   }
                   className="h-12 w-full border-b border-white/[0.06] bg-transparent px-3.5 text-[15px] text-zinc-100 focus:outline-none"
@@ -350,21 +361,87 @@ export default function MoveOutWalkthrough({ unit }) {
                     </option>
                   ))}
                 </select>
-                <label className="flex h-14 items-center px-3.5">
-                  <span className="flex-1 text-sm text-zinc-500">Amount</span>
-                  <span className="text-xl text-zinc-500">$</span>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min="0"
-                    value={sItem.moveOut.cost}
-                    onChange={(e) => upd((u) => (findItem(u, sRoom.id, sItem.id).moveOut.cost = e.target.value === '' ? '' : Number(e.target.value)))}
-                    className="tabular w-28 bg-transparent text-right text-2xl font-semibold tracking-tight text-zinc-50 focus:outline-none"
-                    aria-label="Deduction amount"
-                  />
-                </label>
+                {(() => {
+                  const mo = sItem.moveOut;
+                  const full = mo.fullCost === undefined ? mo.cost : mo.fullCost;
+                  const set = (k, v) =>
+                    upd((u) => {
+                      const m = findItem(u, sRoom.id, sItem.id).moveOut;
+                      if (m.fullCost === undefined) m.fullCost = Number(m.cost) || 0;
+                      m[k] = v;
+                      recalc(m);
+                    });
+                  const num = (v) => (v === '' ? '' : Number(v));
+                  const depreciated = mo.life && mo.age !== null && mo.age !== '' && mo.age !== undefined;
+                  return (
+                    <>
+                      <label className="flex h-14 items-center border-b border-white/[0.06] px-3.5">
+                        <span className="flex-1 text-sm text-zinc-500">{depreciated ? 'Full replacement cost' : 'Amount'}</span>
+                        <span className={depreciated ? 'text-zinc-500' : 'text-xl text-zinc-500'}>$</span>
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          min="0"
+                          value={full}
+                          onChange={(e) => set('fullCost', num(e.target.value))}
+                          className={cx(
+                            'tabular w-28 bg-transparent text-right tracking-tight focus:outline-none',
+                            depreciated ? 'text-[15px] text-zinc-300' : 'text-2xl font-semibold text-zinc-50'
+                          )}
+                          aria-label={depreciated ? 'Full replacement cost' : 'Deduction amount'}
+                        />
+                      </label>
+                      <div className="grid grid-cols-2 divide-x divide-white/[0.06]">
+                        <label className="flex h-12 items-center px-3.5">
+                          <span className="flex-1 text-sm text-zinc-500">Age</span>
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            min="0"
+                            step="0.5"
+                            placeholder="—"
+                            value={mo.age ?? ''}
+                            onChange={(e) => set('age', e.target.value === '' ? null : Number(e.target.value))}
+                            className="tabular w-14 bg-transparent text-right text-[15px] text-zinc-100 placeholder:text-zinc-600 focus:outline-none"
+                            aria-label="Age of the item in years"
+                          />
+                          <span className="pl-1 text-xs text-zinc-500">yr</span>
+                        </label>
+                        <label className="flex h-12 items-center px-3.5">
+                          <span className="flex-1 text-sm text-zinc-500">Useful life</span>
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min="1"
+                            placeholder="—"
+                            value={mo.life ?? ''}
+                            onChange={(e) => set('life', e.target.value === '' ? null : Number(e.target.value))}
+                            className="tabular w-14 bg-transparent text-right text-[15px] text-zinc-100 placeholder:text-zinc-600 focus:outline-none"
+                            aria-label="Useful life in years"
+                          />
+                          <span className="pl-1 text-xs text-zinc-500">yr</span>
+                        </label>
+                      </div>
+                      {depreciated && (
+                        <div className="flex h-14 items-center border-t border-white/[0.06] px-3.5">
+                          <span className="flex-1 text-sm text-zinc-500">
+                            Charged · {Math.max(0, Math.round((1 - mo.age / mo.life) * 100))}% of life left
+                          </span>
+                          <span className="tabular text-2xl font-semibold tracking-tight text-zinc-50">{money(mo.cost)}</span>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
             </div>
+
+            {sItem.moveOut.life ? (
+              <p className="-mt-3 text-xs leading-relaxed text-zinc-500">
+                Enter how old the {sItem.name.toLowerCase()} was. Charging a tenant full price for something near the end of its life is the most common reason
+                deductions are reduced.
+              </p>
+            ) : null}
 
             <div>
               <div className="mb-2 text-[13px] font-medium text-zinc-400">Note</div>

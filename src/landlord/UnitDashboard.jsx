@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { Check, ChevronRight, FileText, LayoutList, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { go, landlordStats, useStore } from '../lib/store';
 import { Badge, Group, IconButton, Row, Screen, cx } from '../components/ui';
 import { UNIT_TEMPLATES, addDays, fmtDate, fmtStamp, money } from '../lib/templates';
@@ -99,6 +99,16 @@ export default function UnitDashboard({ unit }) {
           done={!!unit.moveInSignoff}
           onClick={() => go(`landlord/${unit.id}/baseline`)}
         />
+        {unit.moveInSignoff && (
+          <Row onClick={() => go(`landlord/${unit.id}/report`)} className="py-3 pl-[3.75rem]">
+            <FileText size={16} className="shrink-0 text-zinc-400" />
+            <div className="min-w-0 flex-1">
+              <div className="text-sm">Move-in report</div>
+              <div className="text-xs text-zinc-500">{unit.moveInReportSentAt ? `Sent ${fmtStamp(unit.moveInReportSentAt)}` : 'Send the tenant a signed copy'}</div>
+            </div>
+            <ChevronRight size={18} className="shrink-0 text-zinc-600" />
+          </Row>
+        )}
         <Action
           n={2}
           title="Move-out walkthrough"
@@ -118,7 +128,10 @@ export default function UnitDashboard({ unit }) {
         />
       </Group>
 
-      <div className="flex flex-wrap gap-6">
+      <div className="flex flex-wrap gap-x-6">
+        <button onClick={() => go(`landlord/${unit.id}/rooms`)} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200">
+          <LayoutList size={14} /> Edit rooms and items
+        </button>
         {unit.moveOut.startedAt && (
           <button onClick={resetMoveOut} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-500 active:text-zinc-300">
             <RotateCcw size={14} /> Reset move-out
