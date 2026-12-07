@@ -16,6 +16,10 @@ A mobile-first app for move-in and move-out inspections, with two modes:
 
 Pick the state when setting up a unit or apartment (it's guessed from the address). The app uses that state's return deadline (business days where the statute counts them), and the deduction packet, move-out report and dispute letter cite the statute and the penalty for wrongful withholding. The table in `src/lib/stateLaws.js` covers all 50 states and DC as of December 2026. States where sources disagreed are flagged to check. This is a starting point, not legal advice: cities and leases can add rules.
 
+## Resources
+
+A Resources section for renters and for landlords, opened from Home, either mode's home screen, or any apartment or unit (which pre-selects its state). For the chosen state it shows the deposit deadline and penalty, the small-claims court and its limit, and links to the official landlord-tenant guide, small-claims self-help and legal aid (`src/lib/stateResources.js`). Links that loaded when checked open directly; links whose sites blocked automated checks open a search limited to that site. It also has guides (getting a deposit back, charges that don't hold up, meeting the return deadline, documenting deductions, wear and tear vs. damage, useful-life reference) and letter templates filled in from the apartment or unit: a deposit demand letter for renters and a pre-move-out walkthrough invitation for landlords.
+
 ## Inspection tools
 
 - **Custom rooms and items**: "Edit rooms and items" on any apartment or unit. Rename, reorder, add presets (laundry, patio, garage, dining, hallway, extra bedrooms) or your own rooms.

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { BookOpen, Check, ChevronDown, Copy, ExternalLink, FileText, Gavel, HandHelping, Landmark, Mail, Scale, Search } from 'lucide-react';
+import { BookOpen, Check, ChevronDown, Copy, ExternalLink, FileText, Gavel, HandHelping, Mail, Scale, Search } from 'lucide-react';
 import { go, renterStats, useStore } from './lib/store';
 import { Group, Screen, Segmented, cx } from './components/ui';
 import { StateRuleCard, StateSelect } from './components/StateRule';
@@ -36,6 +36,15 @@ function LinkRow({ icon: Icon, title, desc, href, searchFallback }) {
       {searchFallback ? <Search size={16} className="shrink-0 text-zinc-600" /> : <ExternalLink size={16} className="shrink-0 text-zinc-600" />}
     </a>
   );
+}
+
+/** Direct link when the page was confirmed to load; a site-limited search when it wasn't; a plain search when there's nothing. */
+function ResLink({ res, kind, icon, title, query }) {
+  const url = res?.[`${kind}Url`];
+  const unverified = res?.[`${kind}Unverified`];
+  if (url) return <LinkRow icon={icon} title={title} href={url} />;
+  if (unverified) return <LinkRow icon={icon} title={title} desc={host(unverified)} href={search(`site:${host(unverified)} ${title}`)} searchFallback />;
+  return <LinkRow icon={icon} title={title} desc="Web search" href={search(query)} searchFallback />;
 }
 
 function Guide({ g, open, onToggle, children }) {
@@ -212,6 +221,7 @@ export default function Resources({ role: roleParam, stateParam, contextId }) {
                 </div>
                 <div className="text-sm leading-snug text-zinc-500">
                   {res.claimsNote || (role === 'renter' ? 'Enough for most deposit disputes. You don’t need a lawyer.' : 'Where most deposit disputes are heard.')}
+                  {res.verify ? ' Confirm the current limit with the court.' : ''}
                 </div>
               </div>
             </div>
@@ -219,30 +229,27 @@ export default function Resources({ role: roleParam, stateParam, contextId }) {
 
           <Group title={`Official ${name} resources`}>
             <div className="divide-y divide-white/[0.06]">
-              {res?.guideUrl && <LinkRow icon={BookOpen} title={res.guideTitle || `${name} tenant and landlord guide`} href={res.guideUrl} />}
+              <ResLink
+                res={res}
+                kind="guide"
+                icon={BookOpen}
+                title={res?.guideTitle || `${name} landlord-tenant guide`}
+                query={`${name} attorney general landlord tenant security deposit guide`}
+              />
               <LinkRow icon={Scale} title="Read the statute" desc={law.statute} href={search(`${law.statute} security deposit`)} searchFallback />
-              {res?.claimsUrl ? (
-                <LinkRow icon={Gavel} title={`${res.claimsCourt || 'Small claims'} self-help`} href={res.claimsUrl} />
-              ) : (
-                <LinkRow icon={Gavel} title="Small claims court" desc={`How to file in ${name}`} href={search(`${name} small claims court how to file official`)} searchFallback />
-              )}
-              {role === 'renter' &&
-                (res?.legalAidUrl ? (
-                  <LinkRow icon={HandHelping} title="Free legal help" href={res.legalAidUrl} />
-                ) : (
-                  <LinkRow icon={HandHelping} title="Free legal help" desc={`Legal aid in ${name}`} href={search(`${name} legal aid tenant`)} searchFallback />
-                ))}
-              {!res?.guideUrl && (
-                <LinkRow
-                  icon={Landmark}
-                  title={`${name} attorney general`}
-                  desc="Landlord-tenant guide"
-                  href={search(`${name} attorney general landlord tenant security deposit guide`)}
-                  searchFallback
-                />
-              )}
+              <ResLink
+                res={res}
+                kind="claims"
+                icon={Gavel}
+                title="How to file in small claims"
+                query={`${name} small claims court how to file`}
+              />
+              {role === 'renter' && <ResLink res={res} kind="legalAid" icon={HandHelping} title="Free legal help" query={`${name} legal aid tenant`} />}
             </div>
           </Group>
+          <p className="-mt-4 mb-6 px-1 text-xs leading-relaxed text-zinc-500">
+            Links marked with a magnifier open a web search, because the official page couldn’t be confirmed automatically.
+          </p>
         </>
       ) : (
         <p className="mb-6 rounded-2xl bg-zinc-900/70 p-4 text-sm leading-relaxed text-zinc-400 ring-1 ring-inset ring-white/[0.06]">

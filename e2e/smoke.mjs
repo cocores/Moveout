@@ -191,6 +191,9 @@ try {
     await p.click('button:has-text("Landlords")');
     await p.selectOption('select', 'AZ');
     await p.waitForSelector('text=14 business days');
+    await p.selectOption('select', 'TX');
+    await p.waitForSelector('text=Justice Court – Small Claims Case: up to $20,000');
+    assert.equal(await p.locator('a[href^="https://www.texasattorneygeneral.gov/"]').count(), 1);
   });
 
   await step('home lists upcoming deadlines', async () => {
