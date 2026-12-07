@@ -1,6 +1,6 @@
-import { Building2, ChevronRight, KeyRound, Loader2, RotateCcw, ShieldCheck } from 'lucide-react';
+import { Building2, ChevronRight, KeyRound, Loader2, RotateCcw } from 'lucide-react';
 import { useStore, useRoute, go } from './lib/store';
-import { SaveBadge } from './components/ui';
+import { Btn, Logo, SaveBadge } from './components/ui';
 import RenterHome from './renter/RenterHome';
 import ApartmentSetup from './renter/ApartmentSetup';
 import ApartmentDashboard from './renter/ApartmentDashboard';
@@ -18,14 +18,30 @@ import DeductionPacket from './landlord/DeductionPacket';
 
 function NotFound() {
   return (
-    <div className="grid min-h-dvh place-items-center bg-slate-950 p-6 text-center text-white">
+    <div className="grid min-h-dvh place-items-center bg-zinc-950 p-6 text-center text-zinc-100">
       <div>
-        <p className="mb-4 text-lg font-bold">That page doesn’t exist (it may have been deleted).</p>
-        <button className="min-h-12 rounded-2xl bg-yellow-400 px-6 font-bold text-slate-950" onClick={() => go('')}>
-          Go home
-        </button>
+        <p className="mb-5 text-zinc-400">This page doesn’t exist. It may have been deleted.</p>
+        <Btn onClick={() => go('')}>Go home</Btn>
       </div>
     </div>
+  );
+}
+
+function ModeRow({ icon: Icon, title, desc, meta, onClick }) {
+  return (
+    <button onClick={onClick} className="group flex w-full items-center gap-4 px-4 py-4 text-left transition active:bg-white/[0.04]">
+      <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-zinc-200 ring-1 ring-inset ring-white/[0.06]">
+        <Icon size={20} strokeWidth={1.75} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="text-[15px] font-medium tracking-tight">{title}</div>
+        <div className="text-sm leading-snug text-zinc-500">{desc}</div>
+      </div>
+      <div className="flex items-center gap-2 text-sm text-zinc-500">
+        <span className="tabular">{meta}</span>
+        <ChevronRight size={18} className="text-zinc-600" />
+      </div>
+    </button>
   );
 }
 
@@ -34,59 +50,54 @@ function Home() {
   const apt = state.renter.apartments.length;
   const units = state.landlord.units.length;
   return (
-    <div className="min-h-dvh bg-slate-950 px-4 pb-12 pt-[max(2rem,env(safe-area-inset-top))] text-white">
+    <div className="min-h-dvh bg-zinc-950 px-5 pb-12 pt-[max(1.25rem,env(safe-area-inset-top))] text-zinc-100">
       <div className="mx-auto max-w-xl">
-        <div className="mb-8 flex items-center gap-3">
-          <div className="grid h-14 w-14 place-items-center rounded-2xl bg-yellow-400 text-slate-950">
-            <ShieldCheck size={34} strokeWidth={2.5} />
+        <div className="flex h-12 items-center gap-2.5">
+          <Logo size={24} />
+          <span className="text-[15px] font-semibold tracking-tight">Deposit Shield</span>
+        </div>
+
+        <div className="pb-10 pt-14">
+          <h1 className="text-[34px] font-semibold leading-[1.08] tracking-[-0.03em]">
+            Proof of condition,
+            <br />
+            <span className="text-zinc-500">in under a minute.</span>
+          </h1>
+          <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-zinc-400">
+            Time-stamped move-in and move-out inspections that hold up when a security deposit is on the line.
+          </p>
+        </div>
+
+        <div className="mb-2 px-1 text-[13px] font-medium text-zinc-500">Continue as</div>
+        <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
+          <ModeRow icon={KeyRound} title="Renter" desc="Document what was already there." meta={apt} onClick={() => go('renter')} />
+          <ModeRow icon={Building2} title="Landlord" desc="Inspect units and itemize deductions." meta={units} onClick={() => go('landlord')} />
+        </div>
+
+        <dl className="mt-10 grid grid-cols-3 gap-4 border-t border-white/[0.06] pt-6 text-sm">
+          <div>
+            <dt className="text-zinc-500">Stamped</dt>
+            <dd className="mt-0.5 text-zinc-200">Date, time, address</dd>
           </div>
           <div>
-            <h1 className="text-3xl font-black tracking-tight">Deposit Shield</h1>
-            <p className="text-sm text-slate-400">Time-stamped move-in / move-out proof in under 60 seconds.</p>
+            <dt className="text-zinc-500">Fingerprinted</dt>
+            <dd className="mt-0.5 text-zinc-200">SHA-256 per photo</dd>
           </div>
-        </div>
-
-        <p className="mb-3 text-sm font-bold uppercase tracking-wider text-slate-400">I am a…</p>
-        <div className="space-y-3">
-          <button
-            onClick={() => go('renter')}
-            className="flex w-full items-center gap-4 rounded-3xl border-2 border-yellow-400 bg-yellow-400/10 p-5 text-left active:bg-yellow-400/20"
-          >
-            <KeyRound className="shrink-0 text-yellow-400" size={40} />
-            <div className="flex-1">
-              <div className="text-xl font-extrabold">Renter / Tenant</div>
-              <div className="text-sm text-slate-300">Prove damage was already there. Protect your deposit.</div>
-              <div className="mt-1 text-xs font-semibold text-yellow-300">{apt} apartment{apt === 1 ? '' : 's'} saved</div>
-            </div>
-            <ChevronRight className="text-slate-400" />
-          </button>
-          <button
-            onClick={() => go('landlord')}
-            className="flex w-full items-center gap-4 rounded-3xl border-2 border-sky-400 bg-sky-400/10 p-5 text-left active:bg-sky-400/20"
-          >
-            <Building2 className="shrink-0 text-sky-400" size={40} />
-            <div className="flex-1">
-              <div className="text-xl font-extrabold">Landlord / Property Manager</div>
-              <div className="text-sm text-slate-300">Side-by-side inspections + automatic deduction packet.</div>
-              <div className="mt-1 text-xs font-semibold text-sky-300">{units} unit{units === 1 ? '' : 's'} saved</div>
-            </div>
-            <ChevronRight className="text-slate-400" />
-          </button>
-        </div>
-
-        <div className="mt-10 space-y-3 rounded-2xl border border-slate-800 p-4 text-sm text-slate-400">
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-slate-300">Works offline</span>
-            <SaveBadge />
+          <div>
+            <dt className="text-zinc-500">Private</dt>
+            <dd className="mt-0.5 text-zinc-200">Stays on device</dd>
           </div>
-          <p>Everything — including photos — is saved on this device only. Nothing is uploaded until you choose to share a packet.</p>
+        </dl>
+
+        <div className="mt-10 flex items-center justify-between border-t border-white/[0.06] pt-4">
+          <SaveBadge />
           <button
             onClick={() => {
-              if (confirm('Erase ALL data on this device and reload the sample apartments?')) resetDemo();
+              if (confirm('Erase all data on this device and reload the sample apartments?')) resetDemo();
             }}
-            className="inline-flex min-h-12 items-center gap-2 rounded-xl px-2 font-semibold text-slate-300 active:bg-slate-800"
+            className="inline-flex min-h-12 items-center gap-1.5 text-sm text-zinc-500 active:text-zinc-300"
           >
-            <RotateCcw size={18} /> Reset to sample data
+            <RotateCcw size={14} /> Reset sample data
           </button>
         </div>
       </div>
@@ -100,9 +111,9 @@ export default function App() {
 
   if (!state)
     return (
-      <div className="grid min-h-dvh place-items-center bg-slate-950 text-white">
-        <div className="flex items-center gap-3 font-bold">
-          <Loader2 className="animate-spin text-yellow-400" /> Preparing sample apartments…
+      <div className="grid min-h-dvh place-items-center bg-zinc-950 text-zinc-400">
+        <div className="flex items-center gap-3 text-sm">
+          <Loader2 size={16} className="animate-spin" /> Preparing sample data…
         </div>
       </div>
     );

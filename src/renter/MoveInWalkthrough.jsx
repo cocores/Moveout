@@ -1,20 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bath, BedDouble, Blinds, CookingPot, DoorOpen, Home as HomeIcon, Sofa } from 'lucide-react';
-import { AlertTriangle, Camera, Check, ChevronLeft, ChevronRight, FileText, Sparkles, Trash2, X } from 'lucide-react';
+import { Camera, Check, ChevronLeft, ChevronRight, CircleAlert, Plus, X } from 'lucide-react';
 import { go } from '../lib/store';
 import { useApt } from './hooks';
-import { BottomSheet, Btn, CameraInput, Chip, Lightbox, Photo, Screen, Timer, VoiceNote, cx } from '../components/ui';
+import { BottomSheet, Btn, CameraInput, Chip, Lightbox, Photo, Progress, Screen, Segmented, Timer, VoiceNote, cx } from '../components/ui';
 import { RENTER_TAGS } from '../lib/templates';
 import { deletePhoto } from '../lib/photos';
 
 const MAX_PHOTOS = 3;
-const ROOM_ICONS = { DoorOpen, Sofa, CookingPot, BedDouble, Bath, Blinds };
 
 export default function MoveInWalkthrough({ apt }) {
   const upd = useApt(apt.id);
   const scroller = useRef(null);
   const camera = useRef(null);
-  const target = useRef(null); // {roomId, itemId}
+  const target = useRef(null); // {roomId, itemId, label}
   const [idx, setIdx] = useState(0);
   const [sheet, setSheet] = useState(null); // {roomId, itemId}
   const [lightbox, setLightbox] = useState(null);
@@ -23,6 +21,10 @@ export default function MoveInWalkthrough({ apt }) {
   useEffect(() => {
     if (!apt.moveIn.startedAt && !apt.moveIn.completedAt) upd((a) => (a.moveIn.startedAt = Date.now()));
   }, [apt.moveIn.startedAt, apt.moveIn.completedAt, upd]);
+
+  useEffect(() => {
+    document.getElementById(`tab-${idx}`)?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }, [idx]);
 
   const scrollTo = (i) => {
     const el = scroller.current;
@@ -54,7 +56,7 @@ export default function MoveInWalkthrough({ apt }) {
     });
     target.current = { roomId: room.id, itemId: item.id, label: `${room.name} — ${item.name}` };
     setSheet({ roomId: room.id, itemId: item.id });
-    // Open the camera immediately (must be inside the tap handler for mobile browsers).
+    // Open the camera immediately (must happen inside the tap handler on mobile browsers).
     if (item.photos.length < MAX_PHOTOS) camera.current?.open();
   };
 
@@ -88,22 +90,22 @@ export default function MoveInWalkthrough({ apt }) {
 
   return (
     <Screen
-      title="Move-In Walkthrough"
-      subtitle={`${apt.fullAddress} · ${done}/${allItems.length} checked`}
+      title="Move-in walkthrough"
+      subtitle={`${done} of ${allItems.length} checked`}
       back={`renter/${apt.id}`}
       right={<Timer startedAt={apt.moveIn.startedAt} stoppedAt={apt.moveIn.completedAt} />}
       footer={
         <>
-          <Btn variant="ghost" className="w-16" onClick={() => scrollTo(Math.max(0, idx - 1))} disabled={idx === 0} aria-label="Previous room">
-            <ChevronLeft size={28} />
+          <Btn variant="secondary" className="w-14 shrink-0 px-0" onClick={() => scrollTo(Math.max(0, idx - 1))} disabled={idx === 0} aria-label="Previous room">
+            <ChevronLeft size={20} />
           </Btn>
           {last ? (
-            <Btn big className="flex-1" icon={FileText} onClick={finish}>
-              {unchecked ? `Finish (${unchecked} unchecked)` : 'Finish & Create Report'}
+            <Btn className="flex-1" onClick={finish}>
+              {unchecked ? `Finish · ${unchecked} unchecked` : 'Finish and create report'}
             </Btn>
           ) : (
-            <Btn big className="flex-1" onClick={() => scrollTo(idx + 1)}>
-              Next: {apt.rooms[idx + 1]?.name} <ChevronRight />
+            <Btn className="flex-1" onClick={() => scrollTo(idx + 1)}>
+              {apt.rooms[idx + 1]?.name} <ChevronRight size={18} />
             </Btn>
           )}
         </>
@@ -111,7 +113,7 @@ export default function MoveInWalkthrough({ apt }) {
     >
       <CameraInput
         ref={camera}
-        meta={() => ({ address: apt.fullAddress, label: `MOVE-IN • ${target.current?.label || ''}` })}
+        meta={() => ({ address: apt.fullAddress, label: `Move-in · ${target.current?.label || ''}` })}
         onCaptured={(photos) => {
           const t = target.current;
           if (!t) return;
@@ -123,100 +125,105 @@ export default function MoveInWalkthrough({ apt }) {
       />
 
       {locked && (
-        <div className="mb-3 rounded-xl border border-emerald-700 bg-emerald-900/30 p-3 text-sm text-emerald-200">
-          This report was already sent to your landlord. New photos are still time-stamped, but existing proof can’t be deleted.
+        <div className="mb-4 rounded-xl bg-white/[0.04] px-4 py-3 text-sm text-zinc-400 ring-1 ring-inset ring-white/[0.06]">
+          This report was sent to your landlord. You can add photos, but existing proof can’t be deleted.
         </div>
       )}
 
       {/* Room tabs */}
-      <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 snap-x-mandatory">
+      <nav className="no-scrollbar -mx-4 mb-1 flex gap-1 overflow-x-auto px-3" aria-label="Rooms">
         {apt.rooms.map((r, i) => {
           const d = r.items.filter((x) => x.status).length;
           const iss = r.items.filter((x) => x.status === 'issue').length;
           const complete = d === r.items.length;
           return (
             <button
+              id={`tab-${i}`}
               key={r.id}
               onClick={() => scrollTo(i)}
               className={cx(
-                'flex min-h-12 shrink-0 items-center gap-2 rounded-full border-2 px-4 text-sm font-bold',
-                i === idx ? 'border-yellow-400 bg-yellow-400 text-slate-950' : 'border-slate-700 text-slate-200'
+                'relative flex min-h-12 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm transition-colors',
+                i === idx ? 'bg-white/[0.08] font-medium text-zinc-50' : 'text-zinc-500'
               )}
             >
-              {complete && <Check size={16} className={i === idx ? '' : 'text-emerald-400'} />}
+              {complete && <Check size={14} className="text-emerald-400" strokeWidth={2.5} />}
               {r.name}
-              {iss > 0 && <span className={cx('rounded-full px-1.5 text-xs', i === idx ? 'bg-slate-950 text-orange-300' : 'bg-orange-500 text-slate-950')}>{iss}</span>}
+              {iss > 0 && <span className="tabular text-xs text-amber-400">{iss}</span>}
             </button>
           );
         })}
-      </div>
+      </nav>
+      <Progress className="mb-6" value={(done / allItems.length) * 100} />
 
-      <div ref={scroller} onScroll={onScroll} className="-mx-4 flex items-start overflow-x-auto snap-x-mandatory">
+      <div ref={scroller} onScroll={onScroll} className="snap-x-mandatory -mx-4 flex items-start overflow-x-auto">
         {apt.rooms.map((room) => {
-          const Icon = ROOM_ICONS[room.icon] || HomeIcon;
           const remaining = room.items.filter((i) => !i.status).length;
+          const roomDone = room.items.length - remaining;
           return (
             <section key={room.id} className="w-full shrink-0 snap-center px-4" aria-label={room.name}>
-              <div className="mb-3 flex items-center gap-3">
-                <Icon className="text-yellow-400" size={30} />
-                <h2 className="flex-1 text-2xl font-black">{room.name}</h2>
+              <div className="mb-4 flex items-baseline justify-between">
+                <h2 className="text-2xl font-semibold tracking-tight">{room.name}</h2>
+                <span className="tabular text-sm text-zinc-500">
+                  {roomDone}/{room.items.length}
+                </span>
               </div>
-              <div className="space-y-3">
+
+              <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
                 {room.items.map((item) => (
-                  <div
-                    key={item.id}
-                    className={cx(
-                      'rounded-2xl border-2 p-3',
-                      item.status === 'good' && 'border-emerald-600/60 bg-emerald-950/30',
-                      item.status === 'issue' && 'border-orange-500 bg-orange-950/30',
-                      !item.status && 'border-slate-700 bg-slate-900'
-                    )}
-                  >
-                    <div className="mb-2 flex items-start gap-2">
-                      <div className="flex-1">
-                        <div className="text-base font-bold leading-snug">{item.name}</div>
-                        {item.trap && (
-                          <div className="mt-1 inline-flex items-center gap-1 rounded-md bg-red-500/15 px-2 py-0.5 text-[11px] font-black uppercase tracking-wide text-red-300">
-                            <AlertTriangle size={12} /> Landlord Trap
-                          </div>
-                        )}
-                        {item.tip && !item.status && <div className="mt-1 text-xs text-slate-400">{item.tip}</div>}
-                      </div>
+                  <div key={item.id} className="p-4">
+                    <div className="mb-3">
+                      <div className="text-[15px] font-medium leading-snug tracking-tight">{item.name}</div>
+                      {item.trap && !item.status && (
+                        <div className="mt-1 flex items-start gap-1.5 text-[13px] leading-snug text-zinc-500">
+                          <CircleAlert size={14} className="mt-[2px] shrink-0 text-amber-400/80" />
+                          <span>
+                            <span className="text-amber-300/90">Often charged at move-out.</span> {item.tip}
+                          </span>
+                        </div>
+                      )}
                     </div>
+
                     {item.status === 'issue' ? (
-                      <button onClick={() => setSheet({ roomId: room.id, itemId: item.id })} className="flex w-full items-center gap-2 rounded-xl bg-slate-950/60 p-2 text-left">
-                        <div className="flex gap-1">
+                      <button
+                        onClick={() => setSheet({ roomId: room.id, itemId: item.id })}
+                        className="flex w-full items-center gap-3 rounded-xl bg-amber-400/[0.07] p-2 pr-3 text-left ring-1 ring-inset ring-amber-400/20 transition active:bg-amber-400/10"
+                      >
+                        <div className="flex -space-x-3">
                           {item.photos.slice(0, 3).map((p) => (
-                            <Photo key={p.id} id={p.id} className="h-14 w-14" />
+                            <Photo key={p.id} id={p.id} className="h-12 w-12 ring-2 ring-zinc-900" />
                           ))}
                           {item.photos.length === 0 && (
-                            <div className="grid h-14 w-14 place-items-center rounded-xl border-2 border-dashed border-orange-400 text-orange-300">
-                              <Camera size={20} />
+                            <div className="grid h-12 w-12 place-items-center rounded-xl bg-white/[0.04] text-amber-300/80">
+                              <Camera size={18} />
                             </div>
                           )}
                         </div>
-                        <div className="min-w-0 flex-1 text-sm">
-                          <div className="font-bold text-orange-300">Pre-existing issue</div>
-                          <div className="truncate text-slate-300">{item.tags.join(', ') || 'Tap to add tags & note'}</div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-medium text-amber-200">Pre-existing issue</div>
+                          <div className="truncate text-xs text-zinc-400">
+                            {item.tags.join(', ') || 'Add tags and a note'}
+                            {item.photos.length ? ` · ${item.photos.length} photo${item.photos.length > 1 ? 's' : ''}` : ''}
+                          </div>
                         </div>
-                        <ChevronRight className="text-slate-500" />
+                        <ChevronRight size={16} className="text-zinc-500" />
                       </button>
                     ) : (
-                      <div className="grid grid-cols-2 gap-2">
-                        <Btn variant={item.status === 'good' ? 'good' : 'outline'} icon={Check} onClick={() => setGood(room, item)} aria-pressed={item.status === 'good'}>
-                          Looks Good
-                        </Btn>
-                        <Btn variant="outline" className="border-orange-500 text-orange-200" icon={Camera} onClick={() => flagIssue(room, item)}>
-                          Pre-Existing Issue
-                        </Btn>
-                      </div>
+                      <Segmented
+                        value={item.status}
+                        onChange={(v) => (v === 'good' ? setGood(room, item) : flagIssue(room, item))}
+                        options={[
+                          { value: 'good', label: 'Looks good', icon: Check, tone: 'good' },
+                          { value: 'issue', label: 'Pre-existing issue', icon: Camera, tone: 'issue' },
+                        ]}
+                      />
                     )}
                   </div>
                 ))}
               </div>
+
               {remaining > 0 && (
-                <Btn variant="good" big className="mt-4 w-full" icon={Sparkles} onClick={() => allGood(room)}>
-                  Everything else looks good ({remaining})
+                <Btn variant="secondary" className="mt-3 w-full" icon={Check} onClick={() => allGood(room)}>
+                  Mark remaining {remaining} as good
                 </Btn>
               )}
             </section>
@@ -227,21 +234,23 @@ export default function MoveInWalkthrough({ apt }) {
       <BottomSheet
         open={!!sheetItem}
         onClose={() => setSheet(null)}
-        title={sheetItem ? `${sheetRoom.name}: ${sheetItem.name}` : ''}
+        subtitle={sheetRoom?.name}
+        title={sheetItem?.name || ''}
         footer={
           sheetItem && (
-            <Btn big className="flex-1" icon={Check} onClick={() => setSheet(null)}>
-              Save Issue
+            <Btn className="flex-1" onClick={() => setSheet(null)}>
+              Done
             </Btn>
           )
         }
       >
         {sheetItem && (
-          <div className="space-y-5">
+          <div className="space-y-6">
             <div>
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-sm font-bold text-slate-300">
-                  Photos ({sheetItem.photos.length}/{MAX_PHOTOS}) · stamped with date, time & address
+              <div className="mb-2 flex items-baseline justify-between">
+                <span className="text-[13px] font-medium text-zinc-400">Photos</span>
+                <span className="tabular text-xs text-zinc-500">
+                  {sheetItem.photos.length}/{MAX_PHOTOS} · stamped with date, time and address
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-2">
@@ -257,10 +266,10 @@ export default function MoveInWalkthrough({ apt }) {
                             it.photos = it.photos.filter((x) => x.id !== p.id);
                           });
                         }}
-                        className="absolute right-1 top-1 grid h-9 w-9 place-items-center rounded-full bg-black/70 text-white"
+                        className="absolute right-1 top-1 grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white backdrop-blur"
                         aria-label="Remove photo"
                       >
-                        <X size={18} />
+                        <X size={14} />
                       </button>
                     )}
                   </div>
@@ -271,10 +280,11 @@ export default function MoveInWalkthrough({ apt }) {
                       target.current = { roomId: sheet.roomId, itemId: sheet.itemId, label: `${sheetRoom.name} — ${sheetItem.name}` };
                       camera.current?.open();
                     }}
-                    className="grid aspect-square place-items-center rounded-xl border-2 border-dashed border-yellow-400 text-yellow-300 active:bg-slate-800"
+                    className="grid aspect-square place-items-center rounded-xl text-zinc-400 ring-1 ring-inset ring-white/12 transition active:bg-white/5"
                   >
-                    <span className="flex flex-col items-center gap-1 text-sm font-bold">
-                      <Camera size={28} /> Snap
+                    <span className="flex flex-col items-center gap-1.5 text-xs">
+                      {sheetItem.photos.length ? <Plus size={20} /> : <Camera size={20} />}
+                      {sheetItem.photos.length ? 'Add' : 'Take photo'}
                     </span>
                   </button>
                 )}
@@ -282,12 +292,12 @@ export default function MoveInWalkthrough({ apt }) {
             </div>
 
             <div>
-              <div className="mb-2 text-sm font-bold text-slate-300">What’s wrong? (tap all that apply)</div>
+              <div className="mb-2 text-[13px] font-medium text-zinc-400">What’s wrong</div>
               <div className="flex flex-wrap gap-2">
                 {RENTER_TAGS.map((t) => (
                   <Chip
                     key={t}
-                    tone="orange"
+                    tone="issue"
                     active={sheetItem.tags.includes(t)}
                     onClick={() =>
                       upd((a) => {
@@ -303,11 +313,11 @@ export default function MoveInWalkthrough({ apt }) {
             </div>
 
             <div>
-              <div className="mb-2 text-sm font-bold text-slate-300">Note — tap the mic to dictate</div>
+              <div className="mb-2 text-[13px] font-medium text-zinc-400">Note</div>
               <VoiceNote
                 value={sheetItem.note}
                 onChange={(v) => upd((a) => (findItem(a, sheet.roomId, sheet.itemId).note = v))}
-                placeholder="e.g. 3 nail holes above the window"
+                placeholder="Tap the mic and describe it"
               />
             </div>
 
@@ -321,9 +331,9 @@ export default function MoveInWalkthrough({ apt }) {
                   });
                   setSheet(null);
                 }}
-                className="inline-flex min-h-12 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-slate-400 active:bg-slate-800"
+                className="min-h-12 text-sm text-zinc-500 active:text-zinc-300"
               >
-                <Trash2 size={16} /> Never mind — it actually looks good
+                Never mind, it looks good
               </button>
             )}
           </div>

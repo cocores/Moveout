@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Check, CheckCircle2, ChevronLeft, ChevronRight, FileText, PackageX, Trash2, Wrench } from 'lucide-react';
+import { Camera, Check, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
 import { go, landlordStats, useStore } from '../lib/store';
-import { BottomSheet, Btn, CameraInput, Chip, Lightbox, Photo, Screen, Timer, VoiceNote, cx } from '../components/ui';
+import { BottomSheet, Btn, CameraInput, Chip, Lightbox, Photo, Progress, Screen, Segmented, Timer, VoiceNote, cx } from '../components/ui';
 import { LANDLORD_TAGS, fmtStamp, money } from '../lib/templates';
 import { deletePhoto } from '../lib/photos';
 import { useUnit } from './hooks';
@@ -27,6 +27,10 @@ export default function MoveOutWalkthrough({ unit }) {
 
   const findItem = (u, roomId, itemId) => u.rooms.find((r) => r.id === roomId).items.find((i) => i.id === itemId);
   const priceOf = (id) => book.find((p) => p.id === id);
+
+  useEffect(() => {
+    document.getElementById(`tab-${idx}`)?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }, [idx]);
 
   const scrollTo = (i) => {
     const el = scroller.current;
@@ -107,24 +111,26 @@ export default function MoveOutWalkthrough({ unit }) {
   const basePhotos = sItem?.moveIn.photos || [];
   const base = basePhotos[Math.min(baseIdx, basePhotos.length - 1)];
 
+  const roomsDone = unit.rooms.filter((r) => r.roomOk || r.items.every((x) => x.moveOut.status)).length;
+
   return (
     <Screen
-      title="Move-Out Walkthrough"
-      subtitle={`${unit.name} · ${ls.deductions.length} deductions · ${money(ls.total)}`}
+      title="Move-out walkthrough"
+      subtitle={`${ls.deductions.length} deductions · ${money(ls.total)}`}
       back={`landlord/${unit.id}`}
       right={<Timer startedAt={unit.moveOut.startedAt} stoppedAt={unit.moveOut.completedAt} />}
       footer={
         <>
-          <Btn variant="ghost" className="w-16" onClick={() => scrollTo(Math.max(0, idx - 1))} disabled={idx === 0} aria-label="Previous room">
-            <ChevronLeft size={28} />
+          <Btn variant="secondary" className="w-14 shrink-0 px-0" onClick={() => scrollTo(Math.max(0, idx - 1))} disabled={idx === 0} aria-label="Previous room">
+            <ChevronLeft size={20} />
           </Btn>
           {last ? (
-            <Btn big className="flex-1" icon={FileText} onClick={finish}>
-              Finish → Deduction Packet
+            <Btn className="flex-1" onClick={finish}>
+              Finish and build packet
             </Btn>
           ) : (
-            <Btn big className="flex-1" onClick={() => scrollTo(idx + 1)}>
-              Next: {unit.rooms[idx + 1]?.name} <ChevronRight />
+            <Btn className="flex-1" onClick={() => scrollTo(idx + 1)}>
+              {unit.rooms[idx + 1]?.name} <ChevronRight size={18} />
             </Btn>
           )}
         </>
@@ -132,91 +138,84 @@ export default function MoveOutWalkthrough({ unit }) {
     >
       <CameraInput
         ref={camera}
-        meta={() => ({ address: unit.address, label: `MOVE-OUT • ${target.current?.label || ''}` })}
+        meta={() => ({ address: unit.address, label: `Move-out · ${target.current?.label || ''}` })}
         onCaptured={(photos) => {
           const t = target.current;
           if (t) upd((u) => findItem(u, t.roomId, t.itemId).moveOut.photos.push(...photos));
         }}
       />
 
-      <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 snap-x-mandatory">
+      <nav className="no-scrollbar -mx-4 mb-1 flex gap-1 overflow-x-auto px-3" aria-label="Rooms">
         {unit.rooms.map((r, i) => {
           const done = r.roomOk || r.items.every((x) => x.moveOut.status);
           const n = r.items.filter((x) => x.moveOut.status === 'damaged' || x.moveOut.status === 'missing').length;
           return (
             <button
+              id={`tab-${i}`}
               key={r.id}
               onClick={() => scrollTo(i)}
               className={cx(
-                'flex min-h-12 shrink-0 items-center gap-2 rounded-full border-2 px-4 text-sm font-bold',
-                i === idx ? 'border-sky-400 bg-sky-400 text-slate-950' : 'border-slate-700 text-slate-200'
+                'flex min-h-12 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm transition-colors',
+                i === idx ? 'bg-white/[0.08] font-medium text-zinc-50' : 'text-zinc-500'
               )}
             >
-              {done && <Check size={16} className={i === idx ? '' : 'text-emerald-400'} />}
+              {done && <Check size={14} className="text-emerald-400" strokeWidth={2.5} />}
               {r.name}
-              {n > 0 && <span className="rounded-full bg-red-500 px-1.5 text-xs text-white">{n}</span>}
+              {n > 0 && <span className="tabular text-xs text-red-400">{n}</span>}
             </button>
           );
         })}
-      </div>
+      </nav>
+      <Progress className="mb-6" value={(roomsDone / unit.rooms.length) * 100} />
 
-      <div ref={scroller} onScroll={onScroll} className="-mx-4 flex items-start overflow-x-auto snap-x-mandatory">
+      <div ref={scroller} onScroll={onScroll} className="snap-x-mandatory -mx-4 flex items-start overflow-x-auto">
         {unit.rooms.map((room) => {
           const allDone = room.roomOk || room.items.every((x) => x.moveOut.status);
+          const roomTotal = room.items.reduce((t, i) => t + (i.moveOut.status === 'damaged' || i.moveOut.status === 'missing' ? Number(i.moveOut.cost) || 0 : 0), 0);
           return (
             <section key={room.id} className="w-full shrink-0 snap-center px-4" aria-label={room.name}>
-              <h2 className="mb-3 text-2xl font-black">{room.name}</h2>
-              <Btn
-                variant={allDone ? 'ghost' : 'good'}
-                big
-                className="mb-4 w-full"
-                icon={CheckCircle2}
-                onClick={() => markRoomOk(room)}
-                disabled={allDone}
-              >
-                {allDone ? 'Room Complete' : 'Mark Room OK'}
+              <div className="mb-4 flex items-baseline justify-between">
+                <h2 className="text-2xl font-semibold tracking-tight">{room.name}</h2>
+                {roomTotal > 0 && <span className="tabular text-sm text-red-300">{money(roomTotal)}</span>}
+              </div>
+              <Btn variant={allDone ? 'good' : 'primary'} className="mb-4 w-full" icon={Check} onClick={() => markRoomOk(room)}>
+                {allDone ? 'Room complete' : 'Mark room OK'}
               </Btn>
-              <div className="space-y-3">
+              <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
                 {room.items.map((item) => {
                   const s = item.moveOut.status;
                   const flagged = s === 'damaged' || s === 'missing';
                   return (
-                    <div
-                      key={item.id}
-                      className={cx(
-                        'rounded-2xl border-2 p-3',
-                        s === 'ok' && 'border-emerald-700/60 bg-emerald-950/30',
-                        flagged && 'border-red-500 bg-red-950/30',
-                        !s && 'border-slate-700 bg-slate-900'
-                      )}
-                    >
-                      <div className="mb-2 flex items-center gap-3">
+                    <div key={item.id} className="p-4">
+                      <div className="mb-3 flex items-center gap-3">
                         {item.moveIn.photos[0] ? (
-                          <Photo id={item.moveIn.photos[0].id} className="h-12 w-12 shrink-0" />
+                          <Photo id={item.moveIn.photos[0].id} className="h-10 w-10 shrink-0 rounded-lg" />
                         ) : (
-                          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-slate-800 text-[9px] text-slate-500">no base</div>
+                          <div className="h-10 w-10 shrink-0 rounded-lg bg-white/[0.04]" title="No move-in photo" />
                         )}
-                        <div className="min-w-0 flex-1">
-                          <div className="font-bold leading-snug">{item.name}</div>
-                          {flagged && (
-                            <button onClick={() => setSheet({ roomId: room.id, itemId: item.id })} className="text-left text-sm font-semibold text-red-300 underline">
-                              {s === 'missing' ? 'Missing' : 'Damaged'} · {money(item.moveOut.cost)} · {item.moveOut.photos.length} photo
-                              {item.moveOut.photos.length === 1 ? '' : 's'}
-                            </button>
-                          )}
-                        </div>
+                        <div className="min-w-0 flex-1 text-[15px] font-medium leading-snug tracking-tight">{item.name}</div>
                       </div>
-                      <div className="grid grid-cols-3 gap-2">
-                        <Btn variant={s === 'ok' ? 'good' : 'outline'} className="px-2" onClick={() => markOk(room, item)}>
-                          OK
-                        </Btn>
-                        <Btn variant={s === 'damaged' ? 'danger' : 'outline'} className="px-2" icon={Wrench} onClick={() => flag(room, item, 'damaged')}>
-                          Damaged
-                        </Btn>
-                        <Btn variant={s === 'missing' ? 'warn' : 'outline'} className="px-2" icon={PackageX} onClick={() => flag(room, item, 'missing')}>
-                          Missing
-                        </Btn>
-                      </div>
+                      <Segmented
+                        value={s}
+                        onChange={(v) => (v === 'ok' ? markOk(room, item) : flag(room, item, v))}
+                        options={[
+                          { value: 'ok', label: 'OK', tone: 'good' },
+                          { value: 'damaged', label: 'Damaged', tone: 'danger' },
+                          { value: 'missing', label: 'Missing', tone: 'issue' },
+                        ]}
+                      />
+                      {flagged && (
+                        <button
+                          onClick={() => setSheet({ roomId: room.id, itemId: item.id })}
+                          className="mt-2 flex min-h-12 w-full items-center gap-3 rounded-xl bg-white/[0.03] px-3 text-left ring-1 ring-inset ring-white/[0.06] active:bg-white/[0.06]"
+                        >
+                          <div className="min-w-0 flex-1 truncate text-sm text-zinc-400">
+                            {item.moveOut.tags.join(', ') || 'No tags'} · {item.moveOut.photos.length} photo{item.moveOut.photos.length === 1 ? '' : 's'}
+                          </div>
+                          <span className="tabular text-sm font-medium text-zinc-100">{money(item.moveOut.cost)}</span>
+                          <ChevronRight size={16} className="text-zinc-600" />
+                        </button>
+                      )}
                     </div>
                   );
                 })}
@@ -229,43 +228,45 @@ export default function MoveOutWalkthrough({ unit }) {
       <BottomSheet
         open={!!sItem}
         onClose={() => setSheet(null)}
-        title={sItem ? `${sRoom.name}: ${sItem.name}` : ''}
+        subtitle={sRoom ? `${sRoom.name} · ${sItem?.moveOut.status === 'missing' ? 'Missing' : 'Damaged'}` : ''}
+        title={sItem?.name || ''}
         footer={
           sItem && (
-            <Btn big className="flex-1" icon={Check} onClick={() => setSheet(null)}>
-              Save · {money(sItem.moveOut.cost)}
+            <Btn className="flex-1" onClick={() => setSheet(null)}>
+              Save deduction · {money(sItem.moveOut.cost)}
             </Btn>
           )
         }
       >
         {sItem && (
-          <div className="space-y-5">
-            {/* Side-by-side */}
+          <div className="space-y-6">
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <div className="mb-1 text-xs font-black uppercase tracking-wide text-sky-300">Move-In</div>
+                <div className="mb-1.5 flex items-center justify-between text-xs">
+                  <span className="font-medium text-zinc-300">Move-in</span>
+                  {basePhotos.length > 1 && (
+                    <button className="min-h-8 px-1 text-zinc-500" onClick={() => setBaseIdx((baseIdx + 1) % basePhotos.length)}>
+                      {(baseIdx % basePhotos.length) + 1}/{basePhotos.length} →
+                    </button>
+                  )}
+                </div>
                 {base ? (
                   <>
                     <Photo id={base.id} className="aspect-[4/3]" onClick={() => setLightbox(base.id)} />
-                    <div className="mt-1 font-mono text-[10px] text-slate-400">{fmtStamp(base.ts)}</div>
-                    {basePhotos.length > 1 && (
-                      <button className="mt-1 min-h-10 text-xs font-bold text-sky-300" onClick={() => setBaseIdx((baseIdx + 1) % basePhotos.length)}>
-                        Next baseline ({(baseIdx % basePhotos.length) + 1}/{basePhotos.length}) →
-                      </button>
-                    )}
+                    <div className="mt-1.5 font-mono text-[10px] text-zinc-500">{fmtStamp(base.ts)}</div>
                   </>
                 ) : (
-                  <div className="grid aspect-[4/3] place-items-center rounded-xl border-2 border-dashed border-slate-700 p-2 text-center text-xs text-slate-500">
-                    No move-in photo for this item
+                  <div className="grid aspect-[4/3] place-items-center rounded-xl p-3 text-center text-xs text-zinc-600 ring-1 ring-inset ring-white/[0.06]">
+                    No move-in photo
                   </div>
                 )}
               </div>
               <div>
-                <div className="mb-1 text-xs font-black uppercase tracking-wide text-red-300">Now</div>
+                <div className="mb-1.5 text-xs font-medium text-zinc-300">Now</div>
                 {sItem.moveOut.photos.length > 0 ? (
                   <>
                     <Photo id={sItem.moveOut.photos.at(-1).id} className="aspect-[4/3]" onClick={() => setLightbox(sItem.moveOut.photos.at(-1).id)} />
-                    <div className="mt-1 font-mono text-[10px] text-slate-400">{fmtStamp(sItem.moveOut.photos.at(-1).ts)}</div>
+                    <div className="mt-1.5 font-mono text-[10px] text-zinc-500">{fmtStamp(sItem.moveOut.photos.at(-1).ts)}</div>
                   </>
                 ) : (
                   <button
@@ -273,20 +274,20 @@ export default function MoveOutWalkthrough({ unit }) {
                       target.current = { roomId: sRoom.id, itemId: sItem.id, label: `${sRoom.name} — ${sItem.name}` };
                       camera.current?.open();
                     }}
-                    className="grid aspect-[4/3] w-full place-items-center rounded-xl border-2 border-dashed border-red-400 bg-red-500/10 text-red-200 active:bg-red-500/20"
+                    className="grid aspect-[4/3] w-full place-items-center rounded-xl bg-zinc-50 text-zinc-950 transition active:bg-zinc-300"
                   >
-                    <span className="flex flex-col items-center gap-1 font-bold">
-                      <Camera size={34} /> Live Camera
+                    <span className="flex flex-col items-center gap-1.5 text-sm font-medium">
+                      <Camera size={22} /> Open camera
                     </span>
                   </button>
                 )}
               </div>
             </div>
             {sItem.moveOut.photos.length > 0 && (
-              <div className="flex items-center gap-2 overflow-x-auto">
+              <div className="no-scrollbar -mt-3 flex items-center gap-2 overflow-x-auto">
                 {sItem.moveOut.photos.map((p) => (
-                  <div key={p.id} className="relative shrink-0">
-                    <Photo id={p.id} className="h-16 w-20" onClick={() => setLightbox(p.id)} />
+                  <div key={p.id} className="relative shrink-0 pr-1 pt-1">
+                    <Photo id={p.id} className="h-14 w-16" onClick={() => setLightbox(p.id)} />
                     <button
                       onClick={async () => {
                         await deletePhoto(p.id);
@@ -295,32 +296,31 @@ export default function MoveOutWalkthrough({ unit }) {
                           it.moveOut.photos = it.moveOut.photos.filter((x) => x.id !== p.id);
                         });
                       }}
-                      className="absolute right-0.5 top-0.5 grid h-7 w-7 place-items-center rounded-full bg-black/70"
+                      className="absolute -right-0.5 -top-0.5 grid h-6 w-6 place-items-center rounded-full bg-zinc-700 text-zinc-200 ring-2 ring-zinc-900"
                       aria-label="Remove photo"
                     >
-                      <Trash2 size={14} />
+                      <X size={11} />
                     </button>
                   </div>
                 ))}
-                <Btn
-                  variant="ghost"
-                  icon={Camera}
-                  className="shrink-0"
+                <button
                   onClick={() => {
                     target.current = { roomId: sRoom.id, itemId: sItem.id, label: `${sRoom.name} — ${sItem.name}` };
                     camera.current?.open();
                   }}
+                  className="grid h-14 w-14 shrink-0 place-items-center rounded-xl text-zinc-400 ring-1 ring-inset ring-white/12"
+                  aria-label="Add photo"
                 >
-                  Add
-                </Btn>
+                  <Plus size={18} />
+                </button>
               </div>
             )}
 
             <div>
-              <div className="mb-2 text-sm font-bold text-slate-300">Damage tags</div>
+              <div className="mb-2 text-[13px] font-medium text-zinc-400">Finding</div>
               <div className="flex flex-wrap gap-2">
                 {LANDLORD_TAGS.map((t) => (
-                  <Chip key={t} tone="red" active={sItem.moveOut.tags.includes(t)} onClick={() => toggleTag(t)}>
+                  <Chip key={t} tone="danger" active={sItem.moveOut.tags.includes(t)} onClick={() => toggleTag(t)}>
                     {t}
                   </Chip>
                 ))}
@@ -328,8 +328,8 @@ export default function MoveOutWalkthrough({ unit }) {
             </div>
 
             <div>
-              <div className="mb-2 text-sm font-bold text-slate-300">Repair / replacement cost (from Price Book)</div>
-              <div className="flex gap-2">
+              <div className="mb-2 text-[13px] font-medium text-zinc-400">Charge</div>
+              <div className="overflow-hidden rounded-xl bg-zinc-950/60 ring-1 ring-inset ring-white/10">
                 <select
                   value={sItem.moveOut.priceId || ''}
                   onChange={(e) =>
@@ -340,7 +340,8 @@ export default function MoveOutWalkthrough({ unit }) {
                       if (p) it.moveOut.cost = Number(p.cost) || 0;
                     })
                   }
-                  className="h-14 min-w-0 flex-1 rounded-xl border-2 border-slate-700 bg-slate-950 px-2 text-base text-white focus:border-sky-400 focus:outline-none"
+                  className="h-12 w-full border-b border-white/[0.06] bg-transparent px-3.5 text-[15px] text-zinc-100 focus:outline-none"
+                  aria-label="Price book item"
                 >
                   <option value="">Custom charge</option>
                   {book.map((p) => (
@@ -349,27 +350,28 @@ export default function MoveOutWalkthrough({ unit }) {
                     </option>
                   ))}
                 </select>
-                <div className="flex h-14 w-32 items-center rounded-xl border-2 border-slate-700 bg-slate-950 px-2 focus-within:border-sky-400">
-                  <span className="text-slate-400">$</span>
+                <label className="flex h-14 items-center px-3.5">
+                  <span className="flex-1 text-sm text-zinc-500">Amount</span>
+                  <span className="text-xl text-zinc-500">$</span>
                   <input
                     type="number"
                     inputMode="decimal"
                     min="0"
                     value={sItem.moveOut.cost}
                     onChange={(e) => upd((u) => (findItem(u, sRoom.id, sItem.id).moveOut.cost = e.target.value === '' ? '' : Number(e.target.value)))}
-                    className="w-full bg-transparent px-1 text-right text-xl font-black text-white focus:outline-none"
+                    className="tabular w-28 bg-transparent text-right text-2xl font-semibold tracking-tight text-zinc-50 focus:outline-none"
                     aria-label="Deduction amount"
                   />
-                </div>
+                </label>
               </div>
             </div>
 
             <div>
-              <div className="mb-2 text-sm font-bold text-slate-300">Note</div>
+              <div className="mb-2 text-[13px] font-medium text-zinc-400">Note</div>
               <VoiceNote
                 value={sItem.moveOut.note}
                 onChange={(v) => upd((u) => (findItem(u, sRoom.id, sItem.id).moveOut.note = v))}
-                placeholder="e.g. 3 large holes behind bedroom door"
+                placeholder="Tap the mic and describe it"
               />
             </div>
 
@@ -378,9 +380,9 @@ export default function MoveOutWalkthrough({ unit }) {
                 markOk(sRoom, sItem);
                 setSheet(null);
               }}
-              className="inline-flex min-h-12 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-slate-400 active:bg-slate-800"
+              className="min-h-12 text-sm text-zinc-500 active:text-zinc-300"
             >
-              <Check size={16} /> No charge — mark item OK
+              No charge, mark as OK
             </button>
           </div>
         )}

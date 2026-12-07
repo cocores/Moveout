@@ -1,6 +1,6 @@
-import { Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Plus, RotateCcw, X } from 'lucide-react';
 import { useStore } from '../lib/store';
-import { Btn, Screen } from '../components/ui';
+import { IconButton, Screen } from '../components/ui';
 import { DEFAULT_PRICE_BOOK, uid } from '../lib/templates';
 
 export default function PriceBook() {
@@ -10,62 +10,56 @@ export default function PriceBook() {
 
   return (
     <Screen
-      title="Repair Price Book"
+      title="Price book"
+      subtitle={`${book.length} repair prices`}
       back="landlord"
-      footer={
-        <Btn
-          big
-          className="flex-1"
-          icon={Plus}
+      right={
+        <IconButton
+          label="Add price"
           onClick={() => {
             update((s) => s.landlord.priceBook.push({ id: uid('pb'), label: 'New repair item', cost: 0 }));
             setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 50);
           }}
         >
-          Add Price
-        </Btn>
+          <Plus size={22} />
+        </IconButton>
       }
     >
-      <p className="mb-4 text-sm text-slate-400">
-        Tapping <b className="text-slate-200">Damaged</b> or <b className="text-slate-200">Missing</b> during a move-out walkthrough auto-fills the cost from
-        this list. Edits apply to future inspections; items already priced keep their amount.
+      <p className="mb-6 text-sm leading-relaxed text-zinc-400">
+        Marking an item damaged or missing during move-out fills in its cost from this list. Changes apply to new deductions only.
       </p>
-      <div className="space-y-2">
+      <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
         {book.map((p) => (
-          <div key={p.id} className="flex items-center gap-2 rounded-2xl border border-slate-800 bg-slate-900 p-2">
+          <div key={p.id} className="flex items-center gap-1 py-1 pl-2 pr-1">
             <input
               value={p.label}
               onChange={(e) => edit(p.id, 'label', e.target.value)}
-              className="h-12 min-w-0 flex-1 rounded-xl bg-transparent px-2 font-semibold text-white focus:bg-slate-950 focus:outline-none"
+              className="h-12 min-w-0 flex-1 rounded-lg bg-transparent px-2 text-[15px] text-zinc-100 focus:bg-white/[0.04] focus:outline-none"
               aria-label="Repair item name"
             />
-            <div className="flex h-12 w-28 items-center rounded-xl border-2 border-slate-700 bg-slate-950 px-2 focus-within:border-sky-400">
-              <span className="text-slate-400">$</span>
+            <div className="flex h-12 w-24 items-center rounded-lg px-2 focus-within:bg-white/[0.04]">
+              <span className="text-zinc-500">$</span>
               <input
                 type="number"
                 inputMode="decimal"
                 min="0"
                 value={p.cost}
                 onChange={(e) => edit(p.id, 'cost', e.target.value === '' ? '' : Number(e.target.value))}
-                className="w-full bg-transparent px-1 text-right text-lg font-bold text-white focus:outline-none"
+                className="tabular w-full bg-transparent px-1 text-right text-[15px] font-medium text-zinc-50 focus:outline-none"
                 aria-label={`${p.label} cost`}
               />
             </div>
-            <button
-              onClick={() => update((s) => (s.landlord.priceBook = s.landlord.priceBook.filter((x) => x.id !== p.id)))}
-              className="grid h-12 w-12 place-items-center rounded-xl text-slate-500 active:bg-slate-800"
-              aria-label={`Delete ${p.label}`}
-            >
-              <Trash2 size={20} />
-            </button>
+            <IconButton label={`Delete ${p.label}`} className="text-zinc-600" onClick={() => update((s) => (s.landlord.priceBook = s.landlord.priceBook.filter((x) => x.id !== p.id)))}>
+              <X size={16} />
+            </IconButton>
           </div>
         ))}
       </div>
       <button
         onClick={() => confirm('Restore the default price book? Custom items will be removed.') && update((s) => (s.landlord.priceBook = structuredClone(DEFAULT_PRICE_BOOK)))}
-        className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-xl px-2 font-semibold text-slate-400 active:bg-slate-800"
+        className="mt-6 inline-flex min-h-12 items-center gap-2 text-sm text-zinc-500 active:text-zinc-300"
       >
-        <RotateCcw size={18} /> Restore defaults
+        <RotateCcw size={14} /> Restore defaults
       </button>
     </Screen>
   );

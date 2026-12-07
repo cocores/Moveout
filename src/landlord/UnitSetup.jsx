@@ -55,17 +55,17 @@ export default function UnitSetup({ unit }) {
 
   return (
     <Screen
-      title={unit ? 'Edit Unit' : 'Property Setup'}
+      title={unit ? 'Edit unit' : 'New unit'}
       back={unit ? `landlord/${unit.id}` : 'landlord'}
       footer={
         <Btn big className="flex-1" disabled={!valid} onClick={save} icon={unit ? Save : ArrowRight}>
-          {unit ? 'Save' : 'Start Move-In Baseline'}
+          {unit ? 'Save changes' : 'Start move-in baseline'}
         </Btn>
       }
     >
-      <form className="space-y-4" onSubmit={(e) => (e.preventDefault(), valid && save())}>
+      <form className="space-y-5" onSubmit={(e) => (e.preventDefault(), valid && save())}>
         <Field label="Unit name" placeholder="Willow Court #12" value={f.name} onChange={set('name')} required />
-        <Field label="Full address" placeholder="2200 Willow Ct, Unit 12, Austin, TX" value={f.address} onChange={set('address')} hint="Burned into every photo stamp." />
+        <Field label="Full address" placeholder="2200 Willow Ct, Unit 12, Austin, TX" value={f.address} onChange={set('address')} hint="Written into every photo stamp." />
         <Field label="Tenant name" value={f.tenantName} onChange={set('tenantName')} required />
         <Field label="Tenant email" type="email" inputMode="email" value={f.tenantEmail} onChange={set('tenantEmail')} />
         <div className="grid grid-cols-2 gap-3">
@@ -73,11 +73,11 @@ export default function UnitSetup({ unit }) {
           <Field label="Lease end" type="date" value={f.leaseEnd} onChange={set('leaseEnd')} />
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Security deposit ($)" type="number" inputMode="decimal" min="0" value={f.deposit} onChange={set('deposit')} required />
+          <Field label="Deposit ($)" type="number" inputMode="decimal" min="0" value={f.deposit} onChange={set('deposit')} required />
           <Field label="Refund deadline (days)" type="number" inputMode="numeric" min="1" value={f.refundDays} onChange={set('refundDays')} hint="Check your state’s law (often 14–30)." />
         </div>
         <div>
-          <span className="mb-2 block text-sm font-semibold text-slate-300">Room template</span>
+          <span className="mb-1.5 block text-[13px] font-medium text-zinc-400">Room template</span>
           <div className="grid grid-cols-3 gap-2">
             {Object.entries(UNIT_TEMPLATES).map(([k, t]) => (
               <button
@@ -86,16 +86,16 @@ export default function UnitSetup({ unit }) {
                 disabled={templateLocked}
                 onClick={() => setF({ ...f, template: k })}
                 className={cx(
-                  'min-h-16 rounded-2xl border-2 px-2 font-extrabold disabled:opacity-50',
-                  f.template === k ? 'border-sky-400 bg-sky-400 text-slate-950' : 'border-slate-700 text-slate-200'
+                  'min-h-16 rounded-xl px-2 text-left text-[15px] font-medium tracking-tight ring-1 ring-inset transition disabled:opacity-40',
+                  f.template === k ? 'bg-zinc-50 text-zinc-950 ring-zinc-50' : 'bg-zinc-900 text-zinc-200 ring-white/10'
                 )}
               >
-                {t.label}
-                <div className="text-[11px] font-semibold opacity-80">{t.rooms.length} rooms</div>
+                <span className="block pl-1.5">{t.label}</span>
+                <span className={cx('block pl-1.5 text-xs font-normal', f.template === k ? 'text-zinc-500' : 'text-zinc-500')}>{t.rooms.length} rooms</span>
               </button>
             ))}
           </div>
-          {templateLocked && <p className="mt-1 text-xs text-slate-500">Template locked — this unit already has inspection data.</p>}
+          {templateLocked && <p className="mt-1.5 text-xs text-zinc-500">Template locked — this unit already has inspection data.</p>}
         </div>
       </form>
     </Screen>

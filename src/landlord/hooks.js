@@ -15,7 +15,7 @@ export function useUnit(unitId) {
 }
 
 export function unitStatus(u) {
-  if (u.moveOut?.completedAt) return { label: 'Moved out', tone: 'bg-slate-700 text-slate-200' };
-  if (u.moveInSignoff) return { label: 'Occupied · ready for move-out', tone: 'bg-sky-500/20 text-sky-300' };
-  return { label: 'Awaiting move-in baseline', tone: 'bg-yellow-400/20 text-yellow-300' };
+  if (u.moveOut?.completedAt) return { label: 'Moved out', tone: 'idle' };
+  if (u.moveInSignoff) return { label: 'Occupied', tone: 'good' };
+  return { label: 'Needs move-in baseline', tone: 'info' };
 }

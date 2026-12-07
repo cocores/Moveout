@@ -49,25 +49,30 @@ export default function ApartmentSetup({ apt }) {
 
   return (
     <Screen
-      title={apt ? 'Edit Apartment' : 'Quick Apartment Setup'}
+      title={apt ? 'Edit apartment' : 'New apartment'}
       back={apt ? `renter/${apt.id}` : 'renter'}
       footer={
         <Btn big className="flex-1" disabled={!valid} onClick={save} icon={apt ? Save : ArrowRight}>
-          {apt ? 'Save' : 'Start Move-In Walkthrough'}
+          {apt ? 'Save changes' : 'Start walkthrough'}
         </Btn>
       }
     >
-      <form className="space-y-4" onSubmit={(e) => (e.preventDefault(), valid && save())}>
-        <Field label="Apartment address" placeholder="418 Linden Ave, Portland, OR 97214" value={f.address} onChange={set('address')} autoComplete="street-address" required />
+      {!apt && (
+        <p className="mb-6 text-sm leading-relaxed text-zinc-400">Five fields, then you’re walking the rooms. Everything stays on this phone.</p>
+      )}
+      <form className="space-y-5" onSubmit={(e) => (e.preventDefault(), valid && save())}>
+        <Field label="Street address" placeholder="418 Linden Ave, Portland, OR 97214" value={f.address} onChange={set('address')} autoComplete="street-address" required />
         <Field label="Unit #" placeholder="4B" value={f.unit} onChange={set('unit')} required />
-        <Field label="Landlord / management email" type="email" inputMode="email" placeholder="leasing@example.com" value={f.landlordEmail} onChange={set('landlordEmail')} hint="Your report is emailed here to create a dated paper trail." />
+        <Field label="Landlord or manager email" type="email" inputMode="email" placeholder="leasing@example.com" value={f.landlordEmail} onChange={set('landlordEmail')} hint="Your move-in report goes here, creating a dated paper trail." />
         <div className="grid grid-cols-2 gap-3">
           <Field label="Lease start date" type="date" value={f.leaseStart} onChange={set('leaseStart')} required />
-          <Field label="Security deposit ($)" type="number" inputMode="decimal" min="0" placeholder="1500" value={f.deposit} onChange={set('deposit')} required />
+          <Field label="Deposit ($)" type="number" inputMode="decimal" min="0" placeholder="1500" value={f.deposit} onChange={set('deposit')} required />
         </div>
-        <details className="rounded-xl border border-slate-800 p-3">
-          <summary className="min-h-10 cursor-pointer font-semibold text-slate-300">Optional: names for the report</summary>
-          <div className="mt-3 space-y-3">
+        <details className="group rounded-2xl ring-1 ring-inset ring-white/[0.06]">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-sm text-zinc-400">
+            Names on the report <span className="inline-block text-lg text-zinc-600 transition group-open:rotate-45">+</span>
+          </summary>
+          <div className="space-y-4 px-4 pb-4">
             <Field label="Your name" value={f.tenantName} onChange={set('tenantName')} autoComplete="name" />
             <Field label="Landlord / company name" value={f.landlordName} onChange={set('landlordName')} />
           </div>

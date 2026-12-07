@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
-import { ChevronRight, Gavel } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { go } from '../lib/store';
 import { useApt } from './hooks';
-import { Card, Empty, Field, Photo, Screen } from '../components/ui';
-import { Fingerprint, Page, ReportPhoto, ReportScreen, SignatureLine, useFingerprint } from '../components/Report';
+import { Badge, Empty, Field, Group, Photo, Row, Screen } from '../components/ui';
+import { DocHeader, DocSection, Fingerprint, Page, ReportPhoto, ReportScreen, SignatureLine, useFingerprint } from '../components/Report';
 import { EXIT_SHOTS, fmtDate, fmtStamp, money, todayISO, uid } from '../lib/templates';
 
 // Which move-out proof shots are relevant to each renter room
@@ -19,36 +19,32 @@ const EXIT_FOR_ROOM = {
 function Picker({ apt }) {
   const issues = apt.rooms.flatMap((r) => r.items.filter((i) => i.status === 'issue').map((i) => ({ ...i, room: r.name })));
   return (
-    <Screen title="Dispute a Deduction" back={`renter/${apt.id}`}>
-      <div className="mb-4 flex items-start gap-3 rounded-2xl border border-red-800 bg-red-950/30 p-4">
-        <Gavel className="shrink-0 text-red-400" />
-        <p className="text-sm text-slate-200">
-          Select the item your landlord charged you for. You’ll get a 1-page rebuttal with your original time-stamped move-in photo proving it was
-          already there.
-        </p>
-      </div>
-      {issues.length === 0 && (
-        <Empty title="No pre-existing issues documented">Only items flagged as “Pre-Existing Issue” during move-in can be disputed with photo proof.</Empty>
-      )}
-      <div className="space-y-2">
-        {issues.map((i) => {
-          const d = apt.disputes.find((x) => x.itemId === i.id);
-          return (
-            <button key={i.id} onClick={() => go(`renter/${apt.id}/dispute/${i.id}`)} className="block w-full text-left">
-              <Card className="flex items-center gap-3 p-3 active:bg-slate-800">
-                {i.photos[0] ? <Photo id={i.photos[0].id} className="h-16 w-16 shrink-0" /> : <div className="h-16 w-16 rounded-xl bg-slate-800" />}
+    <Screen title="Dispute a deduction" back={`renter/${apt.id}`}>
+      <h2 className="text-2xl font-semibold tracking-tight">What were you charged for?</h2>
+      <p className="mb-6 mt-2 text-sm leading-relaxed text-zinc-400">
+        Pick the item. You’ll get a one-page rebuttal built around your original time-stamped move-in photo.
+      </p>
+      {issues.length === 0 ? (
+        <Empty title="No pre-existing issues on file">Only items flagged as pre-existing during move-in can be disputed with photo proof.</Empty>
+      ) : (
+        <Group>
+          {issues.map((i) => {
+            const d = apt.disputes.find((x) => x.itemId === i.id);
+            return (
+              <Row key={i.id} onClick={() => go(`renter/${apt.id}/dispute/${i.id}`)}>
+                {i.photos[0] ? <Photo id={i.photos[0].id} className="h-14 w-14 shrink-0" /> : <div className="h-14 w-14 shrink-0 rounded-xl bg-white/[0.04]" />}
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-bold uppercase text-slate-500">{i.room}</div>
-                  <div className="font-bold leading-snug">{i.name}</div>
-                  <div className="text-xs text-slate-400">Documented {fmtStamp(i.photos[0]?.ts || i.markedAt)}</div>
-                  {d && <div className="text-xs font-bold text-red-300">Rebuttal drafted · {money(d.amount)}</div>}
+                  <div className="text-xs text-zinc-500">{i.room}</div>
+                  <div className="text-sm font-medium leading-snug">{i.name}</div>
+                  <div className="mt-0.5 font-mono text-[11px] text-zinc-500">{fmtStamp(i.photos[0]?.ts || i.markedAt)}</div>
                 </div>
-                <ChevronRight className="text-slate-500" />
-              </Card>
-            </button>
-          );
-        })}
-      </div>
+                {d && <Badge tone="danger">{d.amount ? money(d.amount) : 'Draft'}</Badge>}
+                <ChevronRight size={18} className="shrink-0 text-zinc-600" />
+              </Row>
+            );
+          })}
+        </Group>
+      )}
     </Screen>
   );
 }
@@ -81,7 +77,9 @@ export default function DisputeGenerator({ apt, itemId }) {
 
   return (
     <ReportScreen
-      title={`Deduction Rebuttal — ${item.name}`}
+      title={`Deduction rebuttal — ${item.name}`}
+      heading="Rebuttal"
+      subtitle={item.name}
       back={`renter/${apt.id}/dispute`}
       reportId="rebuttal"
       email={apt.landlordEmail}
@@ -97,96 +95,95 @@ Please refund ${amount ? money(amount) : 'this amount'} within 14 days.
 Thank you,
 ${apt.tenantName || ''}`}
       extraActions={
-        <Card className="space-y-3">
-          <div className="font-bold text-slate-100">What did your landlord charge?</div>
+        <div className="space-y-4 rounded-2xl bg-zinc-900/70 p-4 ring-1 ring-inset ring-white/[0.06]">
+          <div className="text-[15px] font-medium tracking-tight">What did your landlord charge?</div>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Amount deducted ($)" type="number" inputMode="decimal" value={dispute.amount} onChange={set('amount')} placeholder="150" />
-            <Field label="Date of their notice" type="date" value={dispute.noticeDate} onChange={set('noticeDate')} />
+            <Field label="Amount ($)" type="number" inputMode="decimal" value={dispute.amount} onChange={set('amount')} placeholder="150" />
+            <Field label="Notice date" type="date" value={dispute.noticeDate} onChange={set('noticeDate')} />
           </div>
-          <Field label="Their description of the charge" value={dispute.claim} onChange={set('claim')} placeholder={`e.g. “${item.name} repair”`} />
-        </Card>
+          <Field label="How they described it" value={dispute.claim} onChange={set('claim')} placeholder={`${item.name} repair`} />
+        </div>
       }
     >
       <Page>
-        <div className="border-b-4 border-slate-900 pb-2">
-          <div className="text-xs font-bold uppercase tracking-widest text-slate-500">Deposit Shield · Rebuttal of Security Deposit Deduction</div>
-          <h1 className="text-2xl font-black leading-tight">Disputed Deduction: Pre-Existing Condition</h1>
+        <DocHeader
+          eyebrow="Deposit Shield · Security deposit dispute"
+          title="Dispute of deduction for a pre-existing condition"
+          meta={
+            <>
+              Date
+              <br />
+              <span className="font-medium text-zinc-800">{fmtDate(todayISO())}</span>
+            </>
+          }
+        />
+
+        <dl className="mt-5 grid grid-cols-2 gap-x-8 gap-y-1 text-[12px]">
+          {[
+            ['To', [apt.landlordName, apt.landlordEmail].filter(Boolean).join(' · ')],
+            ['From', apt.tenantName],
+            ['Property', apt.fullAddress],
+            ['Lease start', fmtDate(apt.leaseStart)],
+          ].map(([k, v]) => (
+            <div key={k} className="flex gap-3">
+              <dt className="w-16 shrink-0 text-zinc-500">{k}</dt>
+              <dd className="font-medium text-zinc-900">{v || '________________'}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <div className="mt-6 flex items-end justify-between gap-6 border-y border-zinc-900 py-4">
+          <div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-500">Disputed charge</div>
+            <div className="mt-1 text-lg font-semibold leading-snug tracking-tight text-zinc-950">{dispute.claim || `${room.name} — ${item.name}`}</div>
+            {dispute.noticeDate && <div className="text-[11px] text-zinc-500">Per deduction notice dated {fmtDate(dispute.noticeDate)}</div>}
+          </div>
+          <div className="tabular shrink-0 text-3xl font-semibold tracking-tight text-zinc-950">{amount ? money(amount) : '$ ______'}</div>
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
-          <div>
-            <b>Date:</b> {fmtDate(todayISO())}
-          </div>
-          <div>
-            <b>Property:</b> {apt.fullAddress}
-          </div>
-          <div>
-            <b>To:</b> {[apt.landlordName, apt.landlordEmail].filter(Boolean).join(' · ') || '________________'}
-          </div>
-          <div>
-            <b>From:</b> {apt.tenantName || '________________'}
-          </div>
-          <div>
-            <b>Lease start:</b> {fmtDate(apt.leaseStart)}
-          </div>
-          <div>
-            <b>Deposit:</b> {money(apt.deposit)}
-          </div>
-        </div>
-
-        <div className="mt-4 rounded border-2 border-red-600 bg-red-50 p-3">
-          <div className="text-sm font-bold uppercase tracking-wide text-red-700">Disputed charge</div>
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <div className="text-lg font-black">{dispute.claim || `${room.name} — ${item.name}`}</div>
-            <div className="text-2xl font-black text-red-700">{amount ? money(amount) : '$______'}</div>
-          </div>
-          {dispute.noticeDate && <div className="text-xs text-slate-600">Per deduction notice dated {fmtDate(dispute.noticeDate)}</div>}
-        </div>
-
-        <p className="mt-4 text-sm leading-relaxed">
-          I dispute this deduction. The condition — <b>{room.name}: {item.name}</b>
-          {item.tags.length ? ` (${item.tags.join(', ')})` : ''} — existed <b>before my tenancy began</b>. I documented it during my move-in walkthrough on{' '}
-          <b>{fmtStamp(firstTs)}</b>
+        <p className="mt-6 max-w-[64ch] text-zinc-800">
+          I dispute this deduction. The condition, <span className="font-medium">{room.name.toLowerCase()}: {item.name.toLowerCase()}</span>
+          {item.tags.length ? ` (${item.tags.join(', ').toLowerCase()})` : ''}, existed before my tenancy began. I documented it during my move-in walkthrough on{' '}
+          <span className="font-medium">{fmtStamp(firstTs)}</span>
           {apt.moveIn.sentAt ? (
             <>
               {' '}
-              and delivered the move-in condition report to you on <b>{fmtStamp(apt.moveIn.sentAt)}</b>
+              and sent you the move-in condition report on <span className="font-medium">{fmtStamp(apt.moveIn.sentAt)}</span>
             </>
           ) : null}
-          . The photograph{item.photos.length > 1 ? 's' : ''} below carr{item.photos.length > 1 ? 'y' : 'ies'} the date, exact time and unit address permanently
-          stamped into the image, with a SHA-256 fingerprint that changes if the image is altered.
+          . The date, time and unit address are written into each photograph below, and each carries a SHA-256 fingerprint that changes if the image is altered.
         </p>
-        {item.note && <p className="mt-2 text-sm italic text-slate-700">Move-in note: “{item.note}”</p>}
+        {item.note && <p className="mt-3 border-l-2 border-zinc-300 pl-3 text-zinc-600">Move-in note: {item.note}</p>}
 
-        <h2 className="mt-4 text-sm font-black uppercase tracking-wide">Exhibit A — Move-in photo proof</h2>
-        <div className={`mt-2 grid gap-3 ${item.photos.length > 1 ? 'grid-cols-2' : 'grid-cols-1 sm:w-3/4'}`}>
-          {item.photos.slice(0, 2).map((p) => (
-            <ReportPhoto key={p.id} id={p.id} label={`MOVE-IN · ${fmtStamp(p.ts)}`} />
-          ))}
-        </div>
+        <DocSection title="Exhibit A — Move-in photo">
+          <div className={`grid gap-4 ${item.photos.length > 1 ? 'grid-cols-2' : 'grid-cols-1 sm:w-2/3'}`}>
+            {item.photos.slice(0, 2).map((p) => (
+              <ReportPhoto key={p.id} id={p.id} />
+            ))}
+          </div>
+        </DocSection>
 
         {exitPhotos.length > 0 && (
-          <>
-            <h2 className="mt-4 text-sm font-black uppercase tracking-wide">Exhibit B — Move-out condition of the same room</h2>
-            <div className="mt-2 grid grid-cols-3 gap-2">
+          <DocSection title="Exhibit B — Same room at move-out">
+            <div className="grid grid-cols-3 gap-3">
               {exitPhotos.slice(0, 3).map((p) => (
                 <ReportPhoto key={p.id} id={p.id} label={p.label} />
               ))}
             </div>
-          </>
+          </DocSection>
         )}
 
-        <p className="mt-4 text-sm leading-relaxed">
-          A landlord may only deduct for damage caused during the tenancy beyond normal wear and tear. Because this condition was pre-existing, I request that{' '}
-          <b>{amount ? money(amount) : 'the full amount deducted'}</b> be refunded to me within <b>14 days</b> of this letter. If it is not, I am prepared to
-          present this evidence in small claims court under my state’s security deposit law.
+        <p className="mt-6 max-w-[64ch] text-zinc-800">
+          A landlord may deduct only for damage caused during the tenancy beyond normal wear and tear. Because this condition was already there, I request that{' '}
+          <span className="font-medium">{amount ? money(amount) : 'the full amount deducted'}</span> be refunded within 14 days of this letter. If it is not, I am
+          prepared to present this evidence in small claims court under my state’s security deposit law.
         </p>
 
-        <div className="mt-6 grid grid-cols-2 gap-8">
+        <div className="mt-12 grid grid-cols-2 gap-10">
           <SignatureLine label="Tenant" name={apt.tenantName} />
-          <div className="text-xs text-slate-600">
-            Forwarding address:
-            <div className="mt-1 font-semibold text-slate-900">{apt.moveOut.forwardingAddress || '________________________'}</div>
+          <div className="text-[11px] text-zinc-500">
+            Forwarding address
+            <div className="mt-1 font-medium text-zinc-900">{apt.moveOut.forwardingAddress || '________________________'}</div>
           </div>
         </div>
         <Fingerprint value={fp} generatedAt={generatedAt} />

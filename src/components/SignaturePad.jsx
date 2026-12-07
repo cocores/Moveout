@@ -53,7 +53,7 @@ export default function SignaturePad({ onChange, height = 180 }) {
 
   return (
     <div>
-      <div className="relative overflow-hidden rounded-2xl border-2 border-slate-600 bg-white">
+      <div className="relative overflow-hidden rounded-2xl bg-zinc-50 ring-1 ring-white/10">
         <canvas
           ref={canvas}
           style={{ height, touchAction: 'none' }}
@@ -65,14 +65,14 @@ export default function SignaturePad({ onChange, height = 180 }) {
           aria-label="Signature area"
         />
         {empty && (
-          <div className="pointer-events-none absolute inset-0 grid place-items-center text-lg font-semibold text-slate-400">
-            Sign here with your finger
+          <div className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-zinc-400">
+            Sign with your finger
           </div>
         )}
-        <div className="pointer-events-none absolute inset-x-6 bottom-8 border-b-2 border-dashed border-slate-300" />
+        <div className="pointer-events-none absolute inset-x-6 bottom-8 border-b border-zinc-300" />
       </div>
-      <button type="button" onClick={clear} className="mt-2 inline-flex min-h-12 items-center gap-2 rounded-xl px-3 font-semibold text-slate-300 active:bg-slate-800">
-        <Eraser size={18} /> Clear signature
+      <button type="button" onClick={clear} className="mt-1 inline-flex min-h-12 items-center gap-2 rounded-xl px-1 text-sm text-zinc-400 active:text-zinc-200">
+        <Eraser size={16} /> Clear
       </button>
     </div>
   );

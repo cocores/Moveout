@@ -1,10 +1,23 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { ArrowLeft, Camera, CloudOff, Loader2, Mic, MicOff, Save, X } from 'lucide-react';
+import { ChevronLeft, Loader2, Mic, Square, X } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { captureFromFile, shortHash, usePhoto } from '../lib/photos';
 import { fmtStamp } from '../lib/templates';
 
 export const cx = (...c) => c.filter(Boolean).join(' ');
+
+/* ------------------------------------------------------------------ */
+/* Brand                                                               */
+/* ------------------------------------------------------------------ */
+
+export function Logo({ size = 28 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <path d="M16 3.5 5.5 7.6v7.6c0 7.1 4.5 12.3 10.5 14.3 6-2 10.5-7.2 10.5-14.3V7.6L16 3.5Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+      <path d="m11.5 16 3.2 3.2 6-6.4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 export function SaveBadge() {
   const { savedAt, saveError } = useStore();
@@ -18,55 +31,72 @@ export function SaveBadge() {
       window.removeEventListener('offline', on);
     };
   }, []);
-  if (saveError)
-    return <span className="text-xs font-semibold text-red-400">Save failed: {saveError}</span>;
+  if (saveError) return <span className="text-xs text-red-400">Couldn’t save — {saveError}</span>;
   return (
-    <span className="flex items-center gap-1 text-[11px] font-medium text-slate-400" aria-live="polite">
-      {online ? <Save size={12} /> : <CloudOff size={12} className="text-amber-400" />}
-      {online ? 'Autosaved' : 'Offline · saved on device'}
-      {savedAt ? ` ${new Date(savedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : ''}
+    <span className="inline-flex items-center gap-1.5 text-xs text-zinc-500" aria-live="polite">
+      <span className={cx('h-1.5 w-1.5 rounded-full', online ? 'bg-emerald-400' : 'bg-amber-400')} />
+      {online ? 'Saved on device' : 'Offline — saved on device'}
+      {savedAt ? <span className="tabular text-zinc-600">· {new Date(savedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span> : null}
     </span>
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* Layout                                                              */
+/* ------------------------------------------------------------------ */
+
 export function Screen({ title, subtitle, back, right, children, footer, wide }) {
+  const width = wide ? 'max-w-4xl' : 'max-w-xl';
   return (
-    <div className="min-h-dvh bg-slate-950 text-slate-50">
-      <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/95 backdrop-blur no-print">
-        <div className={cx('mx-auto flex items-center gap-2 px-3 py-2', wide ? 'max-w-4xl' : 'max-w-xl')}>
-          {back && (
+    <div className="min-h-dvh bg-zinc-950 text-zinc-100">
+      <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-zinc-950/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl no-print">
+        <div className={cx('mx-auto flex h-14 items-center gap-1 px-2', width)}>
+          {back !== undefined && (
             <button
               onClick={() => (typeof back === 'function' ? back() : (location.hash = '#/' + back))}
-              className="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-slate-200 active:bg-slate-800"
+              className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-zinc-300 transition active:bg-white/10"
               aria-label="Back"
             >
-              <ArrowLeft size={26} />
+              <ChevronLeft size={24} strokeWidth={2} />
             </button>
           )}
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-lg font-extrabold leading-tight">{title}</h1>
-            {subtitle ? <div className="truncate text-xs text-slate-400">{subtitle}</div> : <SaveBadge />}
+          <div className={cx('min-w-0 flex-1', back === undefined && 'pl-3')}>
+            <h1 className="truncate text-[15px] font-semibold leading-tight tracking-tight">{title}</h1>
+            <div className="truncate text-xs leading-tight text-zinc-500">{subtitle ?? <SaveBadge />}</div>
           </div>
-          {right}
+          {right && <div className="flex shrink-0 items-center pr-1">{right}</div>}
         </div>
       </header>
-      <main className={cx('mx-auto px-4 pb-40 pt-4', wide ? 'max-w-4xl' : 'max-w-xl')}>{children}</main>
+      <main className={cx('mx-auto px-4 pb-36 pt-5', width)}>{children}</main>
       {footer && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-slate-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur no-print">
-          <div className={cx('mx-auto flex gap-2 p-3', wide ? 'max-w-4xl' : 'max-w-xl')}>{footer}</div>
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.06] bg-zinc-950/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl no-print">
+          <div className={cx('mx-auto flex gap-2 px-4 py-3', width)}>{footer}</div>
         </div>
       )}
     </div>
   );
 }
 
+export function IconButton({ label, children, className, ...p }) {
+  return (
+    <button {...p} aria-label={label} className={cx('grid h-12 w-12 place-items-center rounded-full text-zinc-300 transition active:bg-white/10', className)}>
+      {children}
+    </button>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Controls                                                            */
+/* ------------------------------------------------------------------ */
+
 const VARIANTS = {
-  primary: 'bg-yellow-400 text-slate-950 active:bg-yellow-300',
-  good: 'bg-emerald-500 text-slate-950 active:bg-emerald-400',
-  danger: 'bg-red-500 text-white active:bg-red-400',
-  warn: 'bg-orange-500 text-slate-950 active:bg-orange-400',
-  ghost: 'bg-slate-800 text-slate-100 active:bg-slate-700 border border-slate-700',
-  outline: 'border-2 border-slate-600 text-slate-100 active:bg-slate-800',
+  primary: 'bg-zinc-50 text-zinc-950 active:bg-zinc-300 shadow-[0_1px_0_rgba(255,255,255,0.4)_inset]',
+  secondary: 'bg-zinc-900 text-zinc-100 ring-1 ring-inset ring-white/10 active:bg-zinc-800',
+  ghost: 'text-zinc-300 active:bg-white/10',
+  good: 'bg-emerald-400/10 text-emerald-300 ring-1 ring-inset ring-emerald-400/30',
+  issue: 'bg-amber-400/10 text-amber-300 ring-1 ring-inset ring-amber-400/30',
+  danger: 'bg-red-400/10 text-red-300 ring-1 ring-inset ring-red-400/30',
+  outline: 'text-zinc-200 ring-1 ring-inset ring-white/12 active:bg-white/5',
 };
 
 export function Btn({ variant = 'primary', className, icon: Icon, children, big, ...p }) {
@@ -74,22 +104,87 @@ export function Btn({ variant = 'primary', className, icon: Icon, children, big,
     <button
       {...p}
       className={cx(
-        'inline-flex min-h-12 select-none items-center justify-center gap-2 rounded-2xl px-4 font-bold transition disabled:opacity-40',
-        big ? 'min-h-14 text-lg' : 'text-base',
+        'inline-flex min-h-12 select-none items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-medium tracking-tight transition-colors disabled:pointer-events-none disabled:opacity-35',
+        big && 'min-h-13',
         VARIANTS[variant],
         className
       )}
     >
-      {Icon && <Icon size={big ? 24 : 20} strokeWidth={2.5} />}
+      {Icon && <Icon size={18} strokeWidth={2} />}
       {children}
     </button>
   );
 }
 
+/** Two-or-three option segmented control (each segment ≥48px tall). */
+export function Segmented({ options, value, onChange, className }) {
+  return (
+    <div className={cx('grid gap-1 rounded-xl bg-zinc-900 p-1 ring-1 ring-inset ring-white/[0.06]', className)} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0,1fr))` }}>
+      {options.map((o) => {
+        const active = value === o.value;
+        const tone = {
+          good: 'bg-emerald-400/15 text-emerald-300',
+          issue: 'bg-amber-400/15 text-amber-300',
+          danger: 'bg-red-400/15 text-red-300',
+          neutral: 'bg-zinc-700 text-zinc-50',
+        }[o.tone || 'neutral'];
+        return (
+          <button
+            key={o.value}
+            type="button"
+            onClick={() => onChange(o.value)}
+            aria-pressed={active}
+            className={cx(
+              'flex min-h-12 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-medium transition-colors',
+              active ? tone : 'text-zinc-400 active:bg-white/5'
+            )}
+          >
+            {o.icon && <o.icon size={16} strokeWidth={2} />}
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function Card({ className, children, ...p }) {
   return (
-    <div {...p} className={cx('rounded-2xl border border-slate-800 bg-slate-900 p-4', className)}>
+    <div {...p} className={cx('rounded-2xl bg-zinc-900/70 p-4 ring-1 ring-inset ring-white/[0.06]', className)}>
       {children}
+    </div>
+  );
+}
+
+/** iOS-style grouped list. */
+export function Group({ title, action, children, className }) {
+  return (
+    <section className={cx('mb-6', className)}>
+      {(title || action) && (
+        <div className="mb-2 flex items-end justify-between px-1">
+          {title && <h2 className="text-[13px] font-medium text-zinc-500">{title}</h2>}
+          {action}
+        </div>
+      )}
+      <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">{children}</div>
+    </section>
+  );
+}
+
+export function Row({ onClick, children, className, ...p }) {
+  const Tag = onClick ? 'button' : 'div';
+  return (
+    <Tag {...p} onClick={onClick} className={cx('flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left', onClick && 'transition active:bg-white/[0.04]', className)}>
+      {children}
+    </Tag>
+  );
+}
+
+export function SectionTitle({ children, meta }) {
+  return (
+    <div className="mb-3 flex items-baseline justify-between">
+      <h2 className="text-lg font-semibold tracking-tight">{children}</h2>
+      {meta && <span className="tabular text-sm text-zinc-500">{meta}</span>}
     </div>
   );
 }
@@ -97,26 +192,30 @@ export function Card({ className, children, ...p }) {
 export function Field({ label, hint, ...p }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm font-semibold text-slate-300">{label}</span>
+      <span className="mb-1.5 block text-[13px] font-medium text-zinc-400">{label}</span>
       <input
         {...p}
-        className="h-14 w-full rounded-xl border-2 border-slate-700 bg-slate-900 px-4 text-lg text-white placeholder:text-slate-500 focus:border-yellow-400 focus:outline-none"
+        className="h-12 w-full rounded-xl bg-zinc-900 px-3.5 text-base text-zinc-50 ring-1 ring-inset ring-white/10 transition placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-zinc-400"
       />
-      {hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
+      {hint && <span className="mt-1.5 block text-xs text-zinc-500">{hint}</span>}
     </label>
   );
 }
 
-export function Chip({ active, onClick, children, tone = 'yellow' }) {
-  const on = { yellow: 'border-yellow-400 bg-yellow-400 text-slate-950', red: 'border-red-500 bg-red-500 text-white', orange: 'border-orange-500 bg-orange-500 text-slate-950' }[tone];
+export function Chip({ active, onClick, children, tone = 'neutral' }) {
+  const on = {
+    neutral: 'bg-zinc-50 text-zinc-950 ring-zinc-50',
+    issue: 'bg-amber-400/15 text-amber-200 ring-amber-400/40',
+    danger: 'bg-red-400/15 text-red-200 ring-red-400/40',
+  }[tone];
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={!!active}
       className={cx(
-        'min-h-12 rounded-full border-2 px-4 text-sm font-bold',
-        active ? on : 'border-slate-600 bg-slate-900 text-slate-200 active:bg-slate-800'
+        'min-h-11 rounded-full px-4 text-sm font-medium ring-1 ring-inset transition-colors',
+        active ? on : 'text-zinc-300 ring-white/12 active:bg-white/5'
       )}
     >
       {children}
@@ -124,12 +223,28 @@ export function Chip({ active, onClick, children, tone = 'yellow' }) {
   );
 }
 
-export function Progress({ value, tone = 'bg-yellow-400' }) {
+export function Progress({ value, tone = 'bg-zinc-100', className }) {
   return (
-    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
-      <div className={cx('h-full rounded-full transition-all', tone)} style={{ width: `${Math.min(100, value)}%` }} />
+    <div className={cx('h-1 w-full overflow-hidden rounded-full bg-white/[0.08]', className)}>
+      <div className={cx('h-full rounded-full transition-all duration-500', tone)} style={{ width: `${Math.min(100, value)}%` }} />
     </div>
   );
+}
+
+export function Dot({ tone }) {
+  const c = { good: 'bg-emerald-400', issue: 'bg-amber-400', danger: 'bg-red-400', info: 'bg-sky-400', idle: 'bg-zinc-600' }[tone] || 'bg-zinc-600';
+  return <span className={cx('inline-block h-1.5 w-1.5 shrink-0 rounded-full', c)} />;
+}
+
+export function Badge({ tone = 'idle', children }) {
+  const c = {
+    good: 'text-emerald-300 bg-emerald-400/10',
+    issue: 'text-amber-300 bg-amber-400/10',
+    danger: 'text-red-300 bg-red-400/10',
+    info: 'text-sky-300 bg-sky-400/10',
+    idle: 'text-zinc-300 bg-white/[0.06]',
+  }[tone];
+  return <span className={cx('inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium', c)}>{children}</span>;
 }
 
 export function Timer({ startedAt, stoppedAt }) {
@@ -141,21 +256,18 @@ export function Timer({ startedAt, stoppedAt }) {
   }, [startedAt, stoppedAt]);
   if (!startedAt) return null;
   const s = Math.max(0, Math.floor(((stoppedAt || Date.now()) - startedAt) / 1000));
-  const over = s > 60;
   return (
-    <span
-      className={cx(
-        'rounded-full px-3 py-1 font-mono text-sm font-bold tabular-nums',
-        over ? 'bg-slate-800 text-slate-300' : 'bg-emerald-500/15 text-emerald-300'
-      )}
-      title="Walkthrough timer"
-    >
-      {String(Math.floor(s / 60)).padStart(1, '0')}:{String(s % 60).padStart(2, '0')}
+    <span className={cx('rounded-full px-2.5 py-1 font-mono text-xs tabular', s > 60 ? 'bg-white/[0.06] text-zinc-400' : 'bg-emerald-400/10 text-emerald-300')} title="Walkthrough timer">
+      {Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}
     </span>
   );
 }
 
-export function BottomSheet({ open, onClose, title, children, footer }) {
+/* ------------------------------------------------------------------ */
+/* Overlays                                                            */
+/* ------------------------------------------------------------------ */
+
+export function BottomSheet({ open, onClose, title, subtitle, children, footer }) {
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
@@ -170,38 +282,36 @@ export function BottomSheet({ open, onClose, title, children, footer }) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 no-print" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="absolute inset-0 bg-black/70" onClick={onClose} />
-      <div className="sheet-in absolute inset-x-0 bottom-0 mx-auto flex max-h-[92dvh] max-w-xl flex-col rounded-t-3xl border-t-2 border-slate-700 bg-slate-900">
-        <div className="mx-auto mt-2 h-1.5 w-12 rounded-full bg-slate-600" />
-        <div className="flex items-center gap-2 px-4 pb-2 pt-2">
-          <h2 className="flex-1 text-lg font-extrabold leading-tight">{title}</h2>
-          <button onClick={onClose} className="grid h-12 w-12 place-items-center rounded-xl active:bg-slate-800" aria-label="Close">
-            <X size={24} />
-          </button>
+      <div className="fade-in absolute inset-0 bg-black/60 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="sheet-in absolute inset-x-0 bottom-0 mx-auto flex max-h-[92dvh] max-w-xl flex-col rounded-t-[28px] bg-zinc-900 ring-1 ring-white/10">
+        <div className="mx-auto mt-2.5 h-1 w-9 rounded-full bg-white/20" />
+        <div className="flex items-start gap-2 px-5 pb-3 pt-3">
+          <div className="min-w-0 flex-1">
+            {subtitle && <div className="text-xs text-zinc-500">{subtitle}</div>}
+            <h2 className="text-[17px] font-semibold leading-snug tracking-tight">{title}</h2>
+          </div>
+          <IconButton label="Close" onClick={onClose} className="-mr-2 -mt-2 bg-white/[0.06]">
+            <X size={18} />
+          </IconButton>
         </div>
-        <div className="flex-1 overflow-y-auto px-4 pb-4">{children}</div>
-        {footer && <div className="flex gap-2 border-t border-slate-800 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
+        <div className="flex-1 overflow-y-auto px-5 pb-5">{children}</div>
+        {footer && <div className="flex gap-2 border-t border-white/[0.06] px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
       </div>
     </div>
   );
 }
 
 /** Photo thumbnail rendered from IndexedDB. */
-export function Photo({ id, className, showMeta = false, onClick, imgClass }) {
+export function Photo({ id, className, onClick, imgClass }) {
   const rec = usePhoto(id);
   return (
-    <figure className={cx('overflow-hidden rounded-xl bg-slate-800', className)} onClick={onClick}>
+    <figure className={cx('overflow-hidden rounded-xl bg-zinc-800 ring-1 ring-inset ring-white/[0.06]', onClick && 'cursor-zoom-in', className)} onClick={onClick}>
       {rec ? (
         <img src={rec.dataUrl} alt={rec.label || 'Inspection photo'} className={cx('block h-full w-full object-cover', imgClass)} />
       ) : (
-        <div className="grid h-full min-h-20 w-full place-items-center text-slate-500">
-          <Loader2 className="animate-spin" />
+        <div className="grid h-full min-h-12 w-full place-items-center text-zinc-600">
+          <Loader2 size={16} className="animate-spin" />
         </div>
-      )}
-      {showMeta && rec && (
-        <figcaption className="px-2 py-1 font-mono text-[10px] leading-tight text-slate-400">
-          {fmtStamp(rec.ts)} · SHA-256 {shortHash(rec.hash)}
-        </figcaption>
       )}
     </figure>
   );
@@ -211,17 +321,17 @@ export function Lightbox({ id, onClose }) {
   const rec = usePhoto(id);
   if (!id) return null;
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col bg-black/95 no-print" onClick={onClose}>
-      <div className="flex justify-end p-2">
-        <button className="grid h-12 w-12 place-items-center text-white" aria-label="Close photo">
-          <X size={28} />
-        </button>
+    <div className="fade-in fixed inset-0 z-[60] flex flex-col bg-black no-print" onClick={onClose}>
+      <div className="flex justify-end p-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+        <IconButton label="Close photo" className="bg-white/10 text-white">
+          <X size={20} />
+        </IconButton>
       </div>
-      <div className="flex flex-1 items-center justify-center p-2">{rec && <img src={rec.dataUrl} alt="" className="max-h-full max-w-full" />}</div>
+      <div className="flex flex-1 items-center justify-center p-2">{rec && <img src={rec.dataUrl} alt="" className="max-h-full max-w-full rounded-lg" />}</div>
       {rec && (
-        <div className="p-4 font-mono text-xs text-slate-300">
-          <div>Captured: {fmtStamp(rec.ts)}</div>
-          <div className="break-all">SHA-256: {rec.hash}</div>
+        <div className="space-y-0.5 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] font-mono text-[11px] text-zinc-400">
+          <div>{fmtStamp(rec.ts)}</div>
+          <div className="break-all text-zinc-500">sha256 {rec.hash}</div>
         </div>
       )}
     </div>
@@ -263,9 +373,9 @@ export const CameraInput = forwardRef(function CameraInput({ meta, onCaptured, m
         }}
       />
       {busy && (
-        <div className="fixed inset-0 z-[70] grid place-items-center bg-black/60 no-print">
-          <div className="flex items-center gap-3 rounded-2xl bg-slate-900 px-5 py-4 font-bold">
-            <Loader2 className="animate-spin text-yellow-400" /> Stamping photo…
+        <div className="fade-in fixed inset-0 z-[70] grid place-items-center bg-black/50 backdrop-blur-sm no-print">
+          <div className="flex items-center gap-3 rounded-2xl bg-zinc-900 px-5 py-4 text-sm font-medium ring-1 ring-white/10">
+            <Loader2 size={18} className="animate-spin text-zinc-400" /> Time-stamping photo…
           </div>
         </div>
       )}
@@ -273,20 +383,8 @@ export const CameraInput = forwardRef(function CameraInput({ meta, onCaptured, m
   );
 });
 
-export function CameraButton({ meta, onCaptured, label = 'Take Photo', variant = 'ghost', className, disabled, big }) {
-  const ref = useRef(null);
-  return (
-    <>
-      <CameraInput ref={ref} meta={meta} onCaptured={onCaptured} />
-      <Btn variant={variant} icon={Camera} className={className} onClick={() => ref.current.open()} disabled={disabled} big={big}>
-        {label}
-      </Btn>
-    </>
-  );
-}
-
 /** Voice-to-text dictation via the Web Speech API, with graceful fallback to typing. */
-export function VoiceNote({ value, onChange, placeholder = 'Quick note (optional)' }) {
+export function VoiceNote({ value, onChange, placeholder = 'Add a note' }) {
   const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
   const [listening, setListening] = useState(false);
   const recRef = useRef(null);
@@ -303,10 +401,7 @@ export function VoiceNote({ value, onChange, placeholder = 'Quick note (optional
     rec.interimResults = true;
     rec.continuous = false;
     baseRef.current = value ? value.trim() + ' ' : '';
-    rec.onresult = (e) => {
-      const text = [...e.results].map((r) => r[0].transcript).join('');
-      onChange(baseRef.current + text);
-    };
+    rec.onresult = (e) => onChange(baseRef.current + [...e.results].map((r) => r[0].transcript).join(''));
     rec.onend = () => setListening(false);
     rec.onerror = () => setListening(false);
     recRef.current = rec;
@@ -315,25 +410,26 @@ export function VoiceNote({ value, onChange, placeholder = 'Quick note (optional
   };
 
   return (
-    <div className="flex gap-2">
+    <div className="relative">
       <textarea
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        rows={2}
-        className="min-h-14 flex-1 rounded-xl border-2 border-slate-700 bg-slate-950 px-3 py-2 text-base text-white placeholder:text-slate-500 focus:border-yellow-400 focus:outline-none"
+        rows={3}
+        className="block w-full resize-none rounded-xl bg-zinc-950/60 px-3.5 py-3 pr-16 text-base text-zinc-50 ring-1 ring-inset ring-white/10 placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-zinc-400"
       />
       {SR && (
         <button
           type="button"
           onClick={toggle}
           className={cx(
-            'grid w-14 shrink-0 place-items-center rounded-xl border-2',
-            listening ? 'animate-pulse border-red-500 bg-red-500 text-white' : 'border-slate-600 bg-slate-800 text-slate-100'
+            'absolute bottom-2 right-2 grid h-12 w-12 place-items-center rounded-full transition',
+            listening ? 'bg-red-500 text-white' : 'bg-white/[0.08] text-zinc-200 active:bg-white/15'
           )}
           aria-label={listening ? 'Stop dictation' : 'Dictate note'}
         >
-          {listening ? <MicOff /> : <Mic />}
+          {listening ? <Square size={16} fill="currentColor" /> : <Mic size={20} />}
+          {listening && <span className="absolute inset-0 animate-ping rounded-full ring-2 ring-red-500/60" />}
         </button>
       )}
     </div>
@@ -342,10 +438,12 @@ export function VoiceNote({ value, onChange, placeholder = 'Quick note (optional
 
 export function Empty({ icon: Icon, title, children }) {
   return (
-    <div className="rounded-2xl border-2 border-dashed border-slate-700 p-6 text-center">
-      {Icon && <Icon className="mx-auto mb-2 text-slate-500" size={32} />}
-      <div className="font-bold">{title}</div>
-      <div className="mt-1 text-sm text-slate-400">{children}</div>
+    <div className="rounded-2xl px-6 py-12 text-center ring-1 ring-inset ring-white/[0.06]">
+      {Icon && <Icon className="mx-auto mb-3 text-zinc-600" size={28} strokeWidth={1.5} />}
+      <div className="font-medium">{title}</div>
+      <div className="mx-auto mt-1 max-w-xs text-sm text-zinc-500">{children}</div>
     </div>
   );
 }
+
+export { shortHash };

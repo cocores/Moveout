@@ -1,66 +1,79 @@
-import { BookOpen, Building2, ChevronRight, Plus } from 'lucide-react';
+import { Building2, ChevronRight, Plus, Tag } from 'lucide-react';
 import { go, landlordStats, useStore } from '../lib/store';
-import { Btn, Card, Empty, Screen } from '../components/ui';
+import { Badge, Btn, Empty, Group, IconButton, Row, Screen } from '../components/ui';
 import { UNIT_TEMPLATES, fmtDate, money } from '../lib/templates';
 import { unitStatus } from './hooks';
 
 export default function LandlordHome() {
   const { state } = useStore();
   const units = state.landlord.units;
+  const book = state.landlord.priceBook;
   return (
     <Screen
-      title="My Units"
+      title="Units"
+      subtitle={state.landlord.company}
       back=""
       right={
-        <button onClick={() => go('landlord/pricebook')} className="flex h-12 items-center gap-1 rounded-xl px-3 text-sm font-bold text-sky-300 active:bg-slate-800">
-          <BookOpen size={20} /> Price Book
-        </button>
-      }
-      footer={
-        <Btn big className="flex-1" icon={Plus} onClick={() => go('landlord/new')}>
-          Add Unit / New Tenant
-        </Btn>
+        <IconButton label="Add unit" onClick={() => go('landlord/new')}>
+          <Plus size={22} />
+        </IconButton>
       }
     >
-      {units.length === 0 && (
-        <Empty icon={Building2} title="No units yet">
-          Add a unit, enter the tenant and lease dates, and pick a room template.
-        </Empty>
-      )}
-      <div className="space-y-3">
-        {units.map((u) => {
-          const st = unitStatus(u);
-          const ls = landlordStats(u);
-          return (
-            <button key={u.id} onClick={() => go(`landlord/${u.id}`)} className="block w-full text-left">
-              <Card className="active:bg-slate-800">
-                <div className="flex items-start gap-3">
-                  <div className="flex-1">
-                    <div className="text-lg font-extrabold">{u.name}</div>
-                    <div className="text-sm text-slate-400">{u.address}</div>
-                    <div className="mt-1 text-sm">
-                      {u.tenantName || 'No tenant'} · {UNIT_TEMPLATES[u.template]?.label}
-                    </div>
-                    <div className="mt-2 flex flex-wrap gap-2 text-xs font-semibold">
-                      <span className={`rounded-full px-2 py-1 ${st.tone}`}>{st.label}</span>
-                      <span className="rounded-full bg-slate-800 px-2 py-1">Deposit {money(u.deposit)}</span>
-                      <span className="rounded-full bg-slate-800 px-2 py-1">
-                        {fmtDate(u.leaseStart)} → {fmtDate(u.leaseEnd)}
-                      </span>
-                      {ls.deductions.length > 0 && (
-                        <span className="rounded-full bg-red-500/20 px-2 py-1 text-red-300">
-                          {ls.deductions.length} deductions · {money(ls.total)}
-                        </span>
-                      )}
-                    </div>
+      {units.length === 0 ? (
+        <>
+          <Empty icon={Building2} title="No units yet">
+            Add a unit, enter the tenant and lease dates, and pick a room template.
+          </Empty>
+          <Btn className="mt-4 w-full" icon={Plus} onClick={() => go('landlord/new')}>
+            Add unit
+          </Btn>
+        </>
+      ) : (
+        <Group>
+          {units.map((u) => {
+            const st = unitStatus(u);
+            const ls = landlordStats(u);
+            return (
+              <Row key={u.id} onClick={() => go(`landlord/${u.id}`)} className="items-start py-4">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="truncate text-[15px] font-medium tracking-tight">{u.name}</span>
+                    <span className="tabular shrink-0 text-sm text-zinc-400">{money(u.deposit).replace('.00', '')}</span>
                   </div>
-                  <ChevronRight className="mt-1 text-slate-500" />
+                  <div className="truncate text-sm text-zinc-500">
+                    {u.tenantName || 'No tenant'} · {UNIT_TEMPLATES[u.template]?.label}
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <Badge tone={st.tone}>{st.label}</Badge>
+                    {ls.deductions.length > 0 && (
+                      <Badge tone="danger">
+                        {ls.deductions.length} deduction{ls.deductions.length > 1 ? 's' : ''} · {money(ls.total).replace('.00', '')}
+                      </Badge>
+                    )}
+                    <span className="text-xs text-zinc-500">
+                      {fmtDate(u.leaseStart)} – {fmtDate(u.leaseEnd)}
+                    </span>
+                  </div>
                 </div>
-              </Card>
-            </button>
-          );
-        })}
-      </div>
+                <ChevronRight size={18} className="mt-0.5 shrink-0 text-zinc-600" />
+              </Row>
+            );
+          })}
+        </Group>
+      )}
+
+      <Group title="Settings">
+        <Row onClick={() => go('landlord/pricebook')}>
+          <div className="grid h-9 w-9 place-items-center rounded-lg bg-white/[0.06] text-zinc-300">
+            <Tag size={16} />
+          </div>
+          <div className="flex-1">
+            <div className="text-[15px] font-medium tracking-tight">Repair price book</div>
+            <div className="text-sm text-zinc-500">{book.length} prices · fills in deduction costs</div>
+          </div>
+          <ChevronRight size={18} className="text-zinc-600" />
+        </Row>
+      </Group>
     </Screen>
   );
 }

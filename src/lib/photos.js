@@ -128,28 +128,35 @@ export async function stampAndStore(source, { address, label, ts = Date.now(), k
   const dateStr = d.toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: '2-digit' });
   const timeStr = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
 
-  const fs = Math.max(14, Math.round(w / 42));
-  const pad = Math.round(fs * 0.6);
-  const lines = [`${dateStr}  •  ${timeStr}`, address || '', `${label || ''}  •  ID ${id.slice(3, 10).toUpperCase()}`].filter(Boolean);
-  const boxH = lines.length * fs * 1.3 + pad * 2;
-  ctx.fillStyle = 'rgba(2,6,23,0.72)';
-  ctx.fillRect(0, h - boxH, w, boxH);
-  ctx.fillStyle = '#facc15';
-  ctx.fillRect(0, h - boxH, Math.max(4, fs / 4), boxH);
+  const fs = Math.max(13, Math.round(w / 48));
+  const pad = Math.round(fs * 0.9);
+  const lh = fs * 1.35;
+  const lines = [`${dateStr}  ${timeStr}`, address || '', `${label || ''} · ${id.slice(3, 10).toUpperCase()}`].filter(Boolean);
+  const boxH = lines.length * lh + pad * 1.6;
+  const grad = ctx.createLinearGradient(0, h - boxH - pad * 2, 0, h);
+  grad.addColorStop(0, 'rgba(0,0,0,0)');
+  grad.addColorStop(0.35, 'rgba(0,0,0,0.55)');
+  grad.addColorStop(1, 'rgba(0,0,0,0.78)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, h - boxH - pad * 2, w, boxH + pad * 2);
   ctx.textBaseline = 'top';
   lines.forEach((line, i) => {
-    ctx.font = `${i === 0 ? '700' : '500'} ${fs}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-    ctx.fillStyle = i === 0 ? '#facc15' : '#f8fafc';
-    ctx.fillText(line, pad + fs / 3, h - boxH + pad + i * fs * 1.3, w - pad * 2);
+    ctx.font = `${i === 0 ? '600' : '400'} ${fs}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    ctx.fillStyle = i === 0 ? '#ffffff' : 'rgba(255,255,255,0.78)';
+    ctx.fillText(line, pad, h - boxH + pad * 0.6 + i * lh, w - pad * 2);
   });
-  // Corner badge
-  ctx.font = `800 ${Math.round(fs * 0.85)}px system-ui, sans-serif`;
-  const badge = 'DEPOSIT SHIELD';
-  const bw = ctx.measureText(badge).width + pad * 2;
-  ctx.fillStyle = 'rgba(2,6,23,0.72)';
-  ctx.fillRect(w - bw - pad, pad, bw, fs * 1.5);
-  ctx.fillStyle = '#facc15';
-  ctx.fillText(badge, w - bw, pad + fs * 0.3);
+  // Corner mark
+  ctx.font = `600 ${Math.round(fs * 0.8)}px ui-sans-serif, system-ui, sans-serif`;
+  const badge = 'Deposit Shield · verified capture';
+  const bw = ctx.measureText(badge).width + fs * 1.4;
+  const bh = fs * 1.7;
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.beginPath();
+  ctx.roundRect(w - bw - pad * 0.7, pad * 0.7, bw, bh, bh / 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(badge, w - bw - pad * 0.7 + fs * 0.7, pad * 0.7 + bh / 2);
 
   const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
   const hash = await sha256(dataUrl);

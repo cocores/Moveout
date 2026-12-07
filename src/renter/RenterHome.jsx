@@ -1,6 +1,6 @@
-import { AlertTriangle, ChevronRight, Home, Plus } from 'lucide-react';
+import { ChevronRight, Home, Plus } from 'lucide-react';
 import { go, renterStats, useStore } from '../lib/store';
-import { Btn, Card, Empty, Progress, Screen } from '../components/ui';
+import { Badge, Btn, Empty, Group, IconButton, Progress, Row, Screen } from '../components/ui';
 import { fmtDate, money } from '../lib/templates';
 
 export default function RenterHome() {
@@ -8,54 +8,55 @@ export default function RenterHome() {
   const apts = state.renter.apartments;
   return (
     <Screen
-      title="My Apartments"
+      title="Apartments"
       back=""
-      footer={
-        <Btn big className="flex-1" icon={Plus} onClick={() => go('renter/new')}>
-          Add Apartment
-        </Btn>
+      right={
+        <IconButton label="Add apartment" onClick={() => go('renter/new')}>
+          <Plus size={22} />
+        </IconButton>
       }
     >
-      {apts.length === 0 && (
-        <Empty icon={Home} title="No apartments yet">
-          Add your apartment to start a 60-second move-in walkthrough.
-        </Empty>
+      {apts.length === 0 ? (
+        <>
+          <Empty icon={Home} title="No apartments yet">
+            Add your apartment to start a 60-second move-in walkthrough.
+          </Empty>
+          <Btn className="mt-4 w-full" icon={Plus} onClick={() => go('renter/new')}>
+            Add apartment
+          </Btn>
+        </>
+      ) : (
+        <Group>
+          {apts.map((a) => {
+            const st = renterStats(a);
+            const phase = a.moveOut.completedAt ? ['Moved out', 'idle'] : a.moveIn.completedAt ? ['Living here', 'good'] : ['Move-in in progress', 'info'];
+            return (
+              <Row key={a.id} onClick={() => go(`renter/${a.id}`)} className="items-start py-4">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="truncate text-[15px] font-medium tracking-tight">{a.nickname}</span>
+                  </div>
+                  <div className="truncate text-sm text-zinc-500">{a.fullAddress}</div>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <Badge tone={phase[1]}>{phase[0]}</Badge>
+                    {st.issues.length > 0 && <Badge tone="issue">{st.issues.length} pre-existing</Badge>}
+                    <span className="text-xs text-zinc-500">
+                      {money(a.deposit)} · {fmtDate(a.leaseStart)}
+                    </span>
+                  </div>
+                  <div className="mt-3 flex items-center gap-3">
+                    <Progress value={st.pct} tone={st.pct === 100 ? 'bg-emerald-400' : 'bg-zinc-200'} />
+                    <span className="tabular shrink-0 text-xs text-zinc-500">
+                      {st.done}/{st.total}
+                    </span>
+                  </div>
+                </div>
+                <ChevronRight size={18} className="mt-0.5 shrink-0 text-zinc-600" />
+              </Row>
+            );
+          })}
+        </Group>
       )}
-      <div className="space-y-3">
-        {apts.map((a) => {
-          const st = renterStats(a);
-          const phase = a.moveOut.completedAt ? 'Moved out' : a.moveIn.completedAt ? 'Living here' : 'Move-in in progress';
-          return (
-            <button key={a.id} onClick={() => go(`renter/${a.id}`)} className="block w-full text-left">
-              <Card className="active:bg-slate-800">
-                <div className="flex items-start gap-3">
-                  <div className="flex-1">
-                    <div className="text-lg font-extrabold">{a.nickname}</div>
-                    <div className="text-sm text-slate-400">{a.fullAddress}</div>
-                    <div className="mt-2 flex flex-wrap gap-2 text-xs font-semibold">
-                      <span className="rounded-full bg-slate-800 px-2 py-1">{phase}</span>
-                      <span className="rounded-full bg-slate-800 px-2 py-1">Deposit {money(a.deposit)}</span>
-                      <span className="rounded-full bg-slate-800 px-2 py-1">Lease {fmtDate(a.leaseStart)}</span>
-                      {st.issues.length > 0 && (
-                        <span className="flex items-center gap-1 rounded-full bg-orange-500/20 px-2 py-1 text-orange-300">
-                          <AlertTriangle size={12} /> {st.issues.length} pre-existing
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <ChevronRight className="mt-1 text-slate-500" />
-                </div>
-                <div className="mt-3">
-                  <Progress value={st.pct} tone={st.pct === 100 ? 'bg-emerald-500' : 'bg-yellow-400'} />
-                  <div className="mt-1 text-xs text-slate-400">
-                    {st.done}/{st.total} items checked
-                  </div>
-                </div>
-              </Card>
-            </button>
-          );
-        })}
-      </div>
     </Screen>
   );
 }

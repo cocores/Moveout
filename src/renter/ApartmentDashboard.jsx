@@ -1,24 +1,31 @@
-import { CheckCircle2, ChevronRight, ClipboardCheck, FileText, Gavel, LogOut, Pencil, Send, Trash2 } from 'lucide-react';
+import { Check, ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import { go, renterStats, useStore } from '../lib/store';
-import { Card, Progress, Screen, cx } from '../components/ui';
+import { IconButton, Progress, Screen, cx } from '../components/ui';
 import { fmtDate, fmtStamp, money } from '../lib/templates';
 import { deletePhoto } from '../lib/photos';
 
-function Step({ n, title, desc, done, onClick, icon: Icon, accent = 'text-yellow-400', children }) {
+function Step({ n, title, desc, done, active, onClick, children, last }) {
   return (
-    <button onClick={onClick} className="block w-full text-left">
-      <Card className="flex items-center gap-4 active:bg-slate-800">
-        <div className={cx('grid h-12 w-12 shrink-0 place-items-center rounded-2xl', done ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 ' + accent)}>
-          {done ? <CheckCircle2 size={26} /> : <Icon size={24} />}
+    <button onClick={onClick} className="group relative flex w-full gap-4 text-left">
+      <div className="flex flex-col items-center">
+        <div
+          className={cx(
+            'z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-medium tabular ring-1 ring-inset',
+            done ? 'bg-zinc-50 text-zinc-950 ring-zinc-50' : active ? 'bg-zinc-950 text-zinc-50 ring-zinc-400' : 'bg-zinc-950 text-zinc-500 ring-white/10'
+          )}
+        >
+          {done ? <Check size={15} strokeWidth={2.5} /> : n}
         </div>
+        {!last && <div className={cx('w-px flex-1', done ? 'bg-zinc-600' : 'bg-white/[0.08]')} />}
+      </div>
+      <div className="-mt-0.5 flex min-h-12 flex-1 items-start gap-3 pb-7">
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-500">Step {n}</div>
-          <div className="text-base font-extrabold">{title}</div>
-          <div className="text-sm text-slate-400">{desc}</div>
+          <div className={cx('text-[15px] font-medium tracking-tight', !done && !active && 'text-zinc-300')}>{title}</div>
+          <div className="mt-0.5 text-sm leading-snug text-zinc-500">{desc}</div>
           {children}
         </div>
-        <ChevronRight className="shrink-0 text-slate-500" />
-      </Card>
+        <ChevronRight size={18} className="mt-0.5 shrink-0 text-zinc-600 transition group-active:translate-x-0.5" />
+      </div>
     </button>
   );
 }
@@ -27,6 +34,7 @@ export default function ApartmentDashboard({ apt }) {
   const { update } = useStore();
   const st = renterStats(apt);
   const exitShots = Object.values(apt.moveOut.shots || {}).filter((v) => v?.length).length;
+  const photos = st.issues.reduce((n, i) => n + i.photos.length, 0);
 
   const remove = async () => {
     if (!confirm(`Delete ${apt.nickname} and all of its photos from this device?`)) return;
@@ -36,90 +44,82 @@ export default function ApartmentDashboard({ apt }) {
     go('renter');
   };
 
+  const steps = [
+    {
+      title: 'Move-in walkthrough',
+      desc: apt.moveIn.completedAt
+        ? `Finished${apt.moveIn.durationSec ? ` in ${apt.moveIn.durationSec}s` : ''} · ${fmtStamp(apt.moveIn.completedAt)}`
+        : `${st.done} of ${st.total} items checked`,
+      done: !!apt.moveIn.completedAt,
+      to: 'movein',
+      progress: !apt.moveIn.completedAt ? st.pct : null,
+    },
+    {
+      title: 'Send move-in report',
+      desc: apt.moveIn.sentAt ? `Sent ${fmtStamp(apt.moveIn.sentAt)}` : 'Email it on day one to start a dated paper trail.',
+      done: !!apt.moveIn.sentAt,
+      to: 'report/movein',
+    },
+    {
+      title: 'Clean exit',
+      desc: apt.moveOut.completedAt ? `Finished ${fmtStamp(apt.moveOut.completedAt)}` : `Review pre-existing items, then capture proof · ${exitShots} of 10 shots`,
+      done: !!apt.moveOut.completedAt,
+      to: 'moveout',
+    },
+    {
+      title: 'Send move-out report',
+      desc: apt.moveOut.sentAt ? `Sent ${fmtStamp(apt.moveOut.sentAt)}` : 'Before-and-after packet for your landlord.',
+      done: !!apt.moveOut.sentAt,
+      to: 'report/moveout',
+    },
+    {
+      title: 'Dispute a deduction',
+      desc: apt.disputes.length ? `${apt.disputes.length} rebuttal${apt.disputes.length > 1 ? 's' : ''} drafted` : 'Charged for something that was already there? Generate a one-page rebuttal.',
+      done: false,
+      to: 'dispute',
+    },
+  ];
+  const activeIdx = steps.findIndex((s) => !s.done);
+
   return (
     <Screen
       title={apt.nickname}
       back="renter"
       right={
-        <button onClick={() => go(`renter/${apt.id}/edit`)} className="grid h-12 w-12 place-items-center rounded-xl active:bg-slate-800" aria-label="Edit apartment">
-          <Pencil size={20} />
-        </button>
+        <IconButton label="Edit apartment" onClick={() => go(`renter/${apt.id}/edit`)}>
+          <Pencil size={18} />
+        </IconButton>
       }
     >
-      <Card className="mb-4">
-        <div className="text-sm text-slate-400">{apt.fullAddress}</div>
-        <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-xl bg-slate-800 p-2">
-            <div className="text-lg font-black text-yellow-400">{money(apt.deposit).replace('.00', '')}</div>
-            <div className="text-[11px] text-slate-400">Deposit</div>
-          </div>
-          <div className="rounded-xl bg-slate-800 p-2">
-            <div className="text-lg font-black text-orange-400">{st.issues.length}</div>
-            <div className="text-[11px] text-slate-400">Pre-existing</div>
-          </div>
-          <div className="rounded-xl bg-slate-800 p-2">
-            <div className="text-lg font-black">{st.issues.reduce((n, i) => n + i.photos.length, 0)}</div>
-            <div className="text-[11px] text-slate-400">Proof photos</div>
-          </div>
-        </div>
-        <div className="mt-3 text-xs text-slate-500">
-          Lease start {fmtDate(apt.leaseStart)} · Landlord {apt.landlordEmail || '(no email)'}
-        </div>
-      </Card>
-
-      <div className="space-y-3">
-        <Step
-          n={1}
-          icon={ClipboardCheck}
-          title="Move-In Walkthrough"
-          desc={apt.moveIn.completedAt ? `Done${apt.moveIn.durationSec ? ` in ${apt.moveIn.durationSec}s` : ''} · ${fmtStamp(apt.moveIn.completedAt)}` : `“Cover Your Assets” mode · ${st.done}/${st.total} checked`}
-          done={!!apt.moveIn.completedAt}
-          onClick={() => go(`renter/${apt.id}/movein`)}
-        >
-          {!apt.moveIn.completedAt && (
-            <div className="mt-2">
-              <Progress value={st.pct} />
+      <div className="mb-8">
+        <div className="text-sm text-zinc-400">{apt.fullAddress}</div>
+        <div className="mt-5 grid grid-cols-3 divide-x divide-white/[0.06] rounded-2xl bg-zinc-900/70 py-4 ring-1 ring-inset ring-white/[0.06]">
+          {[
+            [money(apt.deposit).replace('.00', ''), 'Deposit'],
+            [st.issues.length, 'Pre-existing'],
+            [photos, 'Proof photos'],
+          ].map(([v, l]) => (
+            <div key={l} className="px-4">
+              <div className="tabular text-xl font-semibold tracking-tight">{v}</div>
+              <div className="text-xs text-zinc-500">{l}</div>
             </div>
-          )}
-        </Step>
-        <Step
-          n={2}
-          icon={Send}
-          title="Send Move-In Condition Report"
-          desc={apt.moveIn.sentAt ? `Sent ${fmtStamp(apt.moveIn.sentAt)}` : 'Email it to your landlord on Day 1 to create a dated paper trail.'}
-          done={!!apt.moveIn.sentAt}
-          onClick={() => go(`renter/${apt.id}/report/movein`)}
-        />
-        <Step
-          n={3}
-          icon={LogOut}
-          accent="text-sky-400"
-          title="Move-Out “Clean Exit”"
-          desc={apt.moveOut.completedAt ? `Done · ${fmtStamp(apt.moveOut.completedAt)}` : `Review pre-existing issues and snap “left clean” proof · ${exitShots} shots`}
-          done={!!apt.moveOut.completedAt}
-          onClick={() => go(`renter/${apt.id}/moveout`)}
-        />
-        <Step
-          n={4}
-          icon={FileText}
-          accent="text-sky-400"
-          title="Move-Out Exit Report"
-          desc={apt.moveOut.sentAt ? `Sent ${fmtStamp(apt.moveOut.sentAt)}` : 'Before/after packet for your landlord on move-out day.'}
-          done={!!apt.moveOut.sentAt}
-          onClick={() => go(`renter/${apt.id}/report/moveout`)}
-        />
-        <Step
-          n={5}
-          icon={Gavel}
-          accent="text-red-400"
-          title="Dispute a Deduction"
-          desc={apt.disputes.length ? `${apt.disputes.length} rebuttal${apt.disputes.length > 1 ? 's' : ''} created` : 'Landlord charged you for something that was already there? Generate a 1-page rebuttal.'}
-          onClick={() => go(`renter/${apt.id}/dispute`)}
-        />
+          ))}
+        </div>
+        <div className="mt-3 text-xs text-zinc-500">
+          Lease started {fmtDate(apt.leaseStart)} · {apt.landlordEmail || 'No landlord email'}
+        </div>
       </div>
 
-      <button onClick={remove} className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-xl px-3 font-semibold text-red-400 active:bg-slate-900">
-        <Trash2 size={18} /> Delete apartment
+      <div>
+        {steps.map((s, i) => (
+          <Step key={s.to} n={i + 1} {...s} active={i === activeIdx} last={i === steps.length - 1} onClick={() => go(`renter/${apt.id}/${s.to}`)}>
+            {s.progress != null && <Progress className="mt-3 max-w-56" value={s.progress} />}
+          </Step>
+        ))}
+      </div>
+
+      <button onClick={remove} className="mt-6 inline-flex min-h-12 items-center gap-2 text-sm text-zinc-500 active:text-red-400">
+        <Trash2 size={15} /> Delete apartment
       </button>
     </Screen>
   );

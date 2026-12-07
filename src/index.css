@@ -1,23 +1,37 @@
 @import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
 
-html { -webkit-tap-highlight-color: transparent; background: #020617; }
-body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+@theme {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
 
-@keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
-.sheet-in { animation: sheet-in 0.22s ease-out; }
+html { -webkit-tap-highlight-color: transparent; background: #09090b; color-scheme: dark; }
+body { font-family: var(--font-sans); font-feature-settings: "ss01", "cv11"; -webkit-font-smoothing: antialiased; letter-spacing: -0.006em; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+@keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.sheet-in { animation: sheet-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.fade-in { animation: fade-in 0.2s ease-out; }
 
 .snap-x-mandatory { scroll-snap-type: x mandatory; scrollbar-width: none; }
 .snap-x-mandatory::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.7); }
 
 .report-page { max-width: 8.5in; }
 
 @media print {
-  @page { size: letter; margin: 0.45in; }
-  html, body { background: #fff !important; }
+  @page { size: letter; margin: 0.5in; }
+  html, body { background: #fff !important; color-scheme: light; }
   .no-print { display: none !important; }
   .min-h-dvh { min-height: 0 !important; background: #fff !important; }
   main { padding: 0 !important; max-width: none !important; }
-  .report-page { box-shadow: none !important; margin: 0 !important; padding: 0 !important; max-width: none !important; break-after: page; }
+  .report-page { box-shadow: none !important; border: 0 !important; margin: 0 !important; padding: 0 !important; max-width: none !important; border-radius: 0 !important; break-after: page; }
   .report-page:last-child { break-after: auto; }
   .avoid-break { break-inside: avoid; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

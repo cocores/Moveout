@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { CalendarClock, PenLine } from 'lucide-react';
+import { PenLine } from 'lucide-react';
 import { landlordStats, useStore } from '../lib/store';
-import { Btn, Card, Field } from '../components/ui';
+import { Btn, Dot, Field } from '../components/ui';
 import SignaturePad from '../components/SignaturePad';
-import { Fingerprint, Page, ReportPhoto, ReportScreen, SignatureLine, useFingerprint } from '../components/Report';
+import { DocHeader, DocSection, Fingerprint, KV, Page, ReportPhoto, ReportScreen, SignatureLine, useFingerprint } from '../components/Report';
 import { addDays, fmtDate, fmtStamp, money, todayISO } from '../lib/templates';
 import { useUnit } from './hooks';
 
@@ -48,205 +48,214 @@ ${company}`;
   return (
     <ReportScreen
       title={title}
+      heading="Deduction packet"
+      subtitle={`${unit.name} · ${unit.tenantName}`}
       back={`landlord/${unit.id}`}
       reportId="deduction-packet"
       email={unit.tenantEmail || ''}
       emailSubject={`Itemized Disposition of Security Deposit — ${unit.address}`}
       emailBody={emailBody}
       extraActions={
-        <Card className="space-y-3">
-          <div
-            className={`flex items-center gap-2 rounded-xl p-3 font-bold ${
-              daysLeft < 0 ? 'bg-red-500/20 text-red-300' : daysLeft <= 7 ? 'bg-orange-500/20 text-orange-300' : 'bg-emerald-500/15 text-emerald-300'
-            }`}
-          >
-            <CalendarClock size={20} />
-            {daysLeft < 0 ? `Deadline passed ${-daysLeft} days ago (${fmtDate(deadline)})` : `Send by ${fmtDate(deadline)} — ${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}
+        <div className="space-y-5">
+          <div className="grid grid-cols-3 divide-x divide-white/[0.06] rounded-2xl bg-zinc-900/70 py-4 ring-1 ring-inset ring-white/[0.06]">
+            <div className="px-4">
+              <div className="tabular text-xl font-semibold tracking-tight">{money(deposit).replace('.00', '')}</div>
+              <div className="text-xs text-zinc-500">Deposit</div>
+            </div>
+            <div className="px-4">
+              <div className="tabular text-xl font-semibold tracking-tight text-red-300">−{money(ls.total).replace('.00', '')}</div>
+              <div className="text-xs text-zinc-500">Deductions</div>
+            </div>
+            <div className="px-4">
+              <div className={`tabular text-xl font-semibold tracking-tight ${refund ? 'text-zinc-50' : 'text-amber-300'}`}>{money(Math.abs(ls.net)).replace('.00', '')}</div>
+              <div className="text-xs text-zinc-500">{refund ? 'Refund due' : 'Tenant owes'}</div>
+            </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Move-out date" type="date" value={unit.moveOut.date || ''} onChange={(e) => upd((u) => (u.moveOut.date = e.target.value))} />
-            <Field
-              label="Deadline (days)"
-              type="number"
-              inputMode="numeric"
-              value={unit.refundDays}
-              onChange={(e) => upd((u) => (u.refundDays = Number(e.target.value) || 0))}
-            />
+
+          <div className="flex items-center gap-2.5 px-1 text-sm">
+            <Dot tone={daysLeft < 0 ? 'danger' : daysLeft <= 7 ? 'issue' : 'good'} />
+            <span className={daysLeft < 0 ? 'text-red-300' : 'text-zinc-300'}>
+              {daysLeft < 0 ? `Deadline passed ${-daysLeft} days ago` : `Send by ${fmtDate(deadline)}`}
+            </span>
+            {daysLeft >= 0 && (
+              <span className="text-zinc-500">
+                · {daysLeft} day{daysLeft === 1 ? '' : 's'} left
+              </span>
+            )}
           </div>
-          <Field label="Tenant forwarding address" value={unit.moveOut.forwardingAddress || ''} onChange={(e) => upd((u) => (u.moveOut.forwardingAddress = e.target.value))} />
-          <Field label="Your company / name (on report)" value={company} onChange={(e) => update((s) => (s.landlord.company = e.target.value))} />
-          {signing ? (
-            <SignaturePad
-              onChange={(sig) => {
-                upd((u) => (u.moveOut.landlordSignature = sig ? { image: sig, ts: Date.now() } : null));
-              }}
-            />
-          ) : (
-            <Btn variant="ghost" icon={PenLine} className="w-full" onClick={() => setSigning(true)}>
-              {unit.moveOut.landlordSignature ? 'Re-sign as landlord' : 'Sign as landlord'}
-            </Btn>
-          )}
-        </Card>
+
+          <details className="group rounded-2xl ring-1 ring-inset ring-white/[0.06]">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-sm text-zinc-300">
+              Packet details and signature <span className="inline-block text-lg text-zinc-600 transition group-open:rotate-45">+</span>
+            </summary>
+            <div className="space-y-4 px-4 pb-4">
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Move-out date" type="date" value={unit.moveOut.date || ''} onChange={(e) => upd((u) => (u.moveOut.date = e.target.value))} />
+                <Field label="Deadline (days)" type="number" inputMode="numeric" value={unit.refundDays} onChange={(e) => upd((u) => (u.refundDays = Number(e.target.value) || 0))} />
+              </div>
+              <Field label="Tenant forwarding address" value={unit.moveOut.forwardingAddress || ''} onChange={(e) => upd((u) => (u.moveOut.forwardingAddress = e.target.value))} />
+              <Field label="Company name on packet" value={company} onChange={(e) => update((s) => (s.landlord.company = e.target.value))} />
+              {signing ? (
+                <SignaturePad onChange={(sig) => upd((u) => (u.moveOut.landlordSignature = sig ? { image: sig, ts: Date.now() } : null))} />
+              ) : (
+                <Btn variant="secondary" icon={PenLine} className="w-full" onClick={() => setSigning(true)}>
+                  {unit.moveOut.landlordSignature ? 'Sign again' : 'Sign as landlord'}
+                </Btn>
+              )}
+            </div>
+          </details>
+        </div>
       }
     >
       <Page>
-        <div className="flex items-start justify-between gap-4 border-b-4 border-slate-900 pb-3">
-          <div>
-            <div className="text-xs font-bold uppercase tracking-widest text-slate-500">{company}</div>
-            <h1 className="text-2xl font-black leading-tight">Itemized Disposition of Security Deposit</h1>
+        <DocHeader
+          eyebrow={company}
+          title="Itemized disposition of security deposit"
+          kicker={unit.address}
+          meta={
+            <>
+              Issued
+              <br />
+              <span className="font-medium text-zinc-800">{fmtDate(todayISO())}</span>
+            </>
+          }
+        />
+
+        <div className="mt-6">
+          <KV
+            rows={[
+              ['Tenant', unit.tenantName],
+              ['Lease term', `${fmtDate(unit.leaseStart)} – ${fmtDate(unit.leaseEnd)}`],
+              ['Move-out date', fmtDate(moveOutDate)],
+              ['Move-in inspection', unit.moveInSignoff ? `Signed ${fmtStamp(unit.moveInSignoff.ts)}` : 'Not signed'],
+              ['Move-out inspection', unit.moveOut.completedAt ? fmtStamp(unit.moveOut.completedAt) : 'In progress'],
+              ['Forwarding address', unit.moveOut.forwardingAddress],
+            ]}
+          />
+        </div>
+
+        <div className="avoid-break mt-8 text-[14px]">
+          <div className="flex justify-between border-b border-zinc-200 py-2.5">
+            <span className="text-zinc-600">Original security deposit</span>
+            <span className="tabular font-medium">{money(deposit)}</span>
           </div>
-          <div className="text-right text-xs text-slate-500">
-            Date issued
-            <br />
-            <b className="text-slate-800">{fmtDate(todayISO())}</b>
+          <div className="flex justify-between border-b border-zinc-200 py-2.5">
+            <span className="text-zinc-600">Less itemized deductions ({ls.deductions.length})</span>
+            <span className="tabular font-medium">−{money(ls.total)}</span>
+          </div>
+          <div className="flex items-baseline justify-between border-b-2 border-zinc-900 py-3">
+            <span className="text-[15px] font-semibold text-zinc-950">{refund ? 'Net refund due to tenant' : 'Balance owed by tenant'}</span>
+            <span className="tabular text-2xl font-semibold tracking-tight text-zinc-950">{money(Math.abs(ls.net))}</span>
           </div>
         </div>
 
-        <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-          <div>
-            <b>Tenant:</b> {unit.tenantName}
-          </div>
-          <div>
-            <b>Property:</b> {unit.address}
-          </div>
-          <div>
-            <b>Lease term:</b> {fmtDate(unit.leaseStart)} – {fmtDate(unit.leaseEnd)}
-          </div>
-          <div>
-            <b>Move-out date:</b> {fmtDate(moveOutDate)}
-          </div>
-          <div>
-            <b>Move-in inspection signed:</b> {unit.moveInSignoff ? `${unit.moveInSignoff.name}, ${fmtStamp(unit.moveInSignoff.ts)}` : 'Not signed'}
-          </div>
-          <div>
-            <b>Move-out inspection:</b> {unit.moveOut.completedAt ? fmtStamp(unit.moveOut.completedAt) : 'In progress'}
-          </div>
-          <div className="sm:col-span-2">
-            <b>Forwarding address:</b> {unit.moveOut.forwardingAddress || '—'}
-          </div>
-        </div>
-
-        {/* Calculation */}
-        <div className="avoid-break mt-5 overflow-hidden rounded border-2 border-slate-900">
-          <div className="flex justify-between border-b border-slate-300 px-4 py-2 text-base">
-            <span>Original Security Deposit</span>
-            <b>{money(deposit)}</b>
-          </div>
-          <div className="flex justify-between border-b border-slate-300 px-4 py-2 text-base text-red-700">
-            <span>Less: Itemized Deductions ({ls.deductions.length})</span>
-            <b>− {money(ls.total)}</b>
-          </div>
-          <div className={`flex justify-between px-4 py-3 text-xl font-black ${refund ? 'bg-emerald-100 text-emerald-900' : 'bg-orange-100 text-orange-900'}`}>
-            <span>{refund ? 'Net Refund Due to Tenant' : 'Balance Owed by Tenant'}</span>
-            <span>{money(Math.abs(ls.net))}</span>
-          </div>
-        </div>
-
-        <h2 className="mt-6 border-b-2 border-slate-900 pb-1 text-lg font-black">Itemized Deductions</h2>
-        <table className="mt-2 w-full text-sm">
-          <thead>
-            <tr className="border-b-2 border-slate-400 text-left text-xs uppercase text-slate-500">
-              <th className="py-1 pr-2">#</th>
-              <th className="py-1 pr-2">Room / Item</th>
-              <th className="py-1 pr-2">Finding</th>
-              <th className="py-1 pr-2">Repair / Replacement</th>
-              <th className="py-1 text-right">Amount</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ls.deductions.length === 0 && (
+        <DocSection title="Itemized deductions">
+          <table className="w-full text-[12px]">
+            <thead>
+              <tr className="border-b border-zinc-900 text-left text-zinc-500">
+                <th className="w-6 pb-2 font-medium">#</th>
+                <th className="pb-2 pr-3 font-medium">Item</th>
+                <th className="pb-2 pr-3 font-medium">Finding</th>
+                <th className="pb-2 pr-3 font-medium">Repair</th>
+                <th className="pb-2 text-right font-medium">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ls.deductions.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="py-4 text-center text-zinc-500">
+                    No deductions. Full deposit refund due.
+                  </td>
+                </tr>
+              )}
+              {ls.deductions.map((d, i) => (
+                <tr key={d.id} className="avoid-break border-b border-zinc-200 align-top">
+                  <td className="tabular py-2.5 text-zinc-400">{i + 1}</td>
+                  <td className="py-2.5 pr-3">
+                    <div className="font-medium text-zinc-900">{d.name}</div>
+                    <div className="text-zinc-500">{d.room}</div>
+                  </td>
+                  <td className="py-2.5 pr-3 text-zinc-700">
+                    {d.moveOut.status === 'missing' ? 'Missing' : 'Damaged'}
+                    {d.moveOut.tags.filter((t) => t !== 'Missing Item').length ? ` — ${d.moveOut.tags.filter((t) => t !== 'Missing Item').join(', ')}` : ''}
+                    {d.moveOut.note && <div className="mt-0.5 text-zinc-500">{d.moveOut.note}</div>}
+                  </td>
+                  <td className="py-2.5 pr-3 text-zinc-700">{label(d)}</td>
+                  <td className="tabular py-2.5 text-right font-medium text-zinc-900">{money(d.moveOut.cost)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
               <tr>
-                <td colSpan={5} className="py-3 text-center text-slate-500">
-                  No deductions — full deposit refund due.
+                <td colSpan={4} className="pt-3 pr-4 text-right font-medium text-zinc-600">
+                  Total
                 </td>
+                <td className="tabular pt-3 text-right font-semibold text-zinc-950">{money(ls.total)}</td>
               </tr>
-            )}
-            {ls.deductions.map((d, i) => (
-              <tr key={d.id} className="avoid-break border-b border-slate-200 align-top">
-                <td className="py-1.5 pr-2 font-bold">{i + 1}</td>
-                <td className="py-1.5 pr-2">
-                  <b>{d.room}</b> — {d.name}
-                </td>
-                <td className="py-1.5 pr-2">
-                  <span className="font-semibold">{d.moveOut.status === 'missing' ? 'Missing' : 'Damaged'}</span>
-                  {d.moveOut.tags.length ? `: ${d.moveOut.tags.join(', ')}` : ''}
-                  {d.moveOut.note && <div className="text-xs italic text-slate-600">{d.moveOut.note}</div>}
-                </td>
-                <td className="py-1.5 pr-2">{label(d)}</td>
-                <td className="py-1.5 text-right font-bold">{money(d.moveOut.cost)}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr className="border-t-2 border-slate-900">
-              <td colSpan={4} className="py-2 pr-4 text-right font-black">
-                Total deductions
-              </td>
-              <td className="py-2 text-right font-black">{money(ls.total)}</td>
-            </tr>
-          </tfoot>
-        </table>
+            </tfoot>
+          </table>
+        </DocSection>
 
-        <p className="mt-4 text-xs leading-relaxed text-slate-600">
-          Deductions are limited to damage beyond normal wear and tear, missing items and cleaning required to return the unit to its move-in condition, as documented
-          in the signed move-in inspection. Each deduction is supported by time-stamped move-in and move-out photographs on the following page(s).{' '}
+        <p className="mt-8 max-w-[68ch] text-[12px] text-zinc-600">
+          Deductions are limited to damage beyond normal wear and tear, missing items, and cleaning needed to return the unit to its move-in condition as recorded in
+          the signed move-in inspection. Time-stamped move-in and move-out photographs for each deduction follow.{' '}
           {refund
             ? `The net refund of ${money(ls.net)} will be ${unit.moveOut.forwardingAddress ? 'mailed to the forwarding address above' : 'sent to the tenant'} on or before ${fmtDate(deadline)}.`
-            : `The tenant owes a balance of ${money(-ls.net)}. Please remit payment within 30 days.`}
+            : `The tenant owes a balance of ${money(-ls.net)}, payable within 30 days.`}
         </p>
 
-        <div className="mt-8 grid gap-8 sm:grid-cols-2">
+        <div className="mt-14 grid gap-10 sm:grid-cols-2">
           <SignatureLine
-            label="Landlord / Agent"
+            label="Landlord or agent"
             name={company}
             image={unit.moveOut.landlordSignature?.image}
             date={unit.moveOut.landlordSignature ? fmtDate(new Date(unit.moveOut.landlordSignature.ts).toISOString()) : ''}
           />
-          <SignatureLine label="Tenant (receipt acknowledged)" name={unit.tenantName} />
+          <SignatureLine label="Tenant, receipt acknowledged" name={unit.tenantName} />
         </div>
+        {ls.deductions.length === 0 && <Fingerprint value={fp} generatedAt={generatedAt} />}
       </Page>
 
       {ls.deductions.length > 0 && (
         <Page>
-          <h2 className="border-b-2 border-slate-900 pb-1 text-lg font-black">Photo Evidence — Move-In vs. Move-Out</h2>
-          <div className="mt-3 space-y-5">
-            {ls.deductions.map((d, i) => (
-              <div key={d.id} className="avoid-break rounded border border-slate-300 p-3">
-                <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-                  <div className="font-bold">
-                    {i + 1}. {d.room} — {d.name}
+          <DocSection title="Photo evidence — move-in compared with move-out" className="mt-0">
+            <div className="space-y-8">
+              {ls.deductions.map((d, i) => (
+                <div key={d.id} className="avoid-break">
+                  <div className="mb-3 flex items-baseline justify-between gap-4 border-b border-zinc-200 pb-2">
+                    <div className="font-medium text-zinc-950">
+                      <span className="tabular text-zinc-400">{i + 1}. </span>
+                      {d.room} · {d.name}
+                    </div>
+                    <div className="tabular font-medium text-zinc-950">{money(d.moveOut.cost)}</div>
                   </div>
-                  <div className="font-black text-red-700">{money(d.moveOut.cost)}</div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <div className="mb-1 text-[10px] font-black uppercase tracking-wider text-sky-700">Move-In (baseline)</div>
-                    {d.moveIn.photos[0] ? (
-                      <ReportPhoto id={d.moveIn.photos[0].id} />
-                    ) : (
-                      <div className="grid aspect-[4/3] place-items-center rounded border border-dashed border-slate-300 text-xs text-slate-400">No baseline photo</div>
-                    )}
-                    {d.moveIn.note && <div className="mt-1 text-[11px] text-slate-600">Noted: {d.moveIn.note}</div>}
-                  </div>
-                  <div>
-                    <div className="mb-1 text-[10px] font-black uppercase tracking-wider text-red-700">Move-Out</div>
-                    {d.moveOut.photos[0] ? (
-                      <ReportPhoto id={d.moveOut.photos[0].id} />
-                    ) : (
-                      <div className="grid aspect-[4/3] place-items-center rounded border border-dashed border-slate-300 text-xs text-slate-400">No move-out photo</div>
-                    )}
-                  </div>
-                </div>
-                {d.moveOut.photos.length > 1 && (
-                  <div className="mt-2 grid grid-cols-4 gap-2">
-                    {d.moveOut.photos.slice(1).map((p) => (
-                      <ReportPhoto key={p.id} id={p.id} />
+                  <div className="grid grid-cols-2 gap-4">
+                    {[
+                      ['Move-in', d.moveIn.photos[0], d.moveIn.note && `Recorded: ${d.moveIn.note}`],
+                      ['Move-out', d.moveOut.photos[0], null],
+                    ].map(([lbl, ph, sub]) => (
+                      <div key={lbl}>
+                        <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">{lbl}</div>
+                        {ph ? (
+                          <ReportPhoto id={ph.id} />
+                        ) : (
+                          <div className="grid aspect-[4/3] place-items-center rounded-[3px] bg-zinc-50 text-[11px] text-zinc-400">No photo</div>
+                        )}
+                        {sub && <div className="mt-1 text-[10px] text-zinc-500">{sub}</div>}
+                      </div>
                     ))}
                   </div>
-                )}
-              </div>
-            ))}
-          </div>
+                  {d.moveOut.photos.length > 1 && (
+                    <div className="mt-3 grid grid-cols-4 gap-3">
+                      {d.moveOut.photos.slice(1).map((p) => (
+                        <ReportPhoto key={p.id} id={p.id} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </DocSection>
           <Fingerprint value={fp} generatedAt={generatedAt} />
         </Page>
       )}

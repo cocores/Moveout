@@ -29,4 +29,4 @@ npm install
 npm run dev      # http://localhost:5173
 npm run build && npm run preview
 ```
-Stack: React 19 + Vite, Tailwind CSS v4, lucide-react.
+Stack: React 19 + Vite, Tailwind CSS v4, lucide-react, Geist typeface (bundled for offline use).

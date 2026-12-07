@@ -1,24 +1,28 @@
-import { Camera, CheckCircle2, ChevronRight, ClipboardList, FileText, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { Check, ChevronRight, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { go, landlordStats, useStore } from '../lib/store';
-import { Card, Screen, cx } from '../components/ui';
+import { Badge, Group, IconButton, Row, Screen, cx } from '../components/ui';
 import { UNIT_TEMPLATES, addDays, fmtDate, fmtStamp, money } from '../lib/templates';
 import { deletePhoto } from '../lib/photos';
 import { unitStatus, useUnit } from './hooks';
 
-function Action({ icon: Icon, title, desc, done, onClick, disabled }) {
+function Action({ n, title, desc, done, onClick, meta }) {
   return (
-    <button onClick={onClick} disabled={disabled} className="block w-full text-left disabled:opacity-40">
-      <Card className="flex items-center gap-4 active:bg-slate-800">
-        <div className={cx('grid h-12 w-12 shrink-0 place-items-center rounded-2xl', done ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-sky-400')}>
-          {done ? <CheckCircle2 size={26} /> : <Icon size={24} />}
-        </div>
-        <div className="flex-1">
-          <div className="font-extrabold">{title}</div>
-          <div className="text-sm text-slate-400">{desc}</div>
-        </div>
-        <ChevronRight className="text-slate-500" />
-      </Card>
-    </button>
+    <Row onClick={onClick} className="py-4">
+      <div
+        className={cx(
+          'grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-medium tabular ring-1 ring-inset',
+          done ? 'bg-zinc-50 text-zinc-950 ring-zinc-50' : 'text-zinc-400 ring-white/12'
+        )}
+      >
+        {done ? <Check size={15} strokeWidth={2.5} /> : n}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="text-[15px] font-medium tracking-tight">{title}</div>
+        <div className="text-sm leading-snug text-zinc-500">{desc}</div>
+      </div>
+      {meta}
+      <ChevronRight size={18} className="shrink-0 text-zinc-600" />
+    </Row>
   );
 }
 
@@ -53,90 +57,75 @@ export default function UnitDashboard({ unit }) {
   return (
     <Screen
       title={unit.name}
+      subtitle={unit.address}
       back="landlord"
       right={
-        <button onClick={() => go(`landlord/${unit.id}/edit`)} className="grid h-12 w-12 place-items-center rounded-xl active:bg-slate-800" aria-label="Edit unit">
-          <Pencil size={20} />
-        </button>
+        <IconButton label="Edit unit" onClick={() => go(`landlord/${unit.id}/edit`)}>
+          <Pencil size={18} />
+        </IconButton>
       }
     >
-      <Card className="mb-4 space-y-2">
-        <div className="text-sm text-slate-400">{unit.address}</div>
-        <div className={`inline-block rounded-full px-2 py-1 text-xs font-bold ${st.tone}`}>{st.label}</div>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-          <span className="text-slate-400">Tenant</span>
-          <span className="font-semibold">{unit.tenantName}</span>
-          <span className="text-slate-400">Lease</span>
-          <span className="font-semibold">
-            {fmtDate(unit.leaseStart)} → {fmtDate(unit.leaseEnd)}
-          </span>
-          <span className="text-slate-400">Template</span>
-          <span className="font-semibold">{UNIT_TEMPLATES[unit.template]?.label}</span>
-          <span className="text-slate-400">Deposit</span>
-          <span className="font-semibold">{money(unit.deposit)}</span>
-          <span className="text-slate-400">Baseline photos</span>
-          <span className="font-semibold">{ls.baselinePhotos}</span>
-          {unit.moveInSignoff && (
-            <>
-              <span className="text-slate-400">Tenant signed</span>
-              <span className="font-semibold">{fmtStamp(unit.moveInSignoff.ts)}</span>
-            </>
-          )}
+      <div className="mb-8">
+        <div className="flex items-center gap-2">
+          <Badge tone={st.tone}>{st.label}</Badge>
+          <span className="text-sm text-zinc-500">{UNIT_TEMPLATES[unit.template]?.label}</span>
         </div>
-      </Card>
+        <h2 className="mt-3 text-2xl font-semibold tracking-tight">{unit.tenantName}</h2>
+        <div className="text-sm text-zinc-500">
+          {fmtDate(unit.leaseStart)} – {fmtDate(unit.leaseEnd)}
+        </div>
 
-      {(ls.deductions.length > 0 || unit.moveOut.startedAt) && (
-        <Card className="mb-4 grid grid-cols-3 gap-2 text-center">
-          <div>
-            <div className="text-lg font-black">{money(unit.deposit).replace('.00', '')}</div>
-            <div className="text-[11px] text-slate-400">Deposit</div>
+        <div className="mt-5 grid grid-cols-3 divide-x divide-white/[0.06] rounded-2xl bg-zinc-900/70 py-4 ring-1 ring-inset ring-white/[0.06]">
+          <div className="px-4">
+            <div className="tabular text-xl font-semibold tracking-tight">{money(unit.deposit).replace('.00', '')}</div>
+            <div className="text-xs text-zinc-500">Deposit</div>
           </div>
-          <div>
-            <div className="text-lg font-black text-red-400">−{money(ls.total).replace('.00', '')}</div>
-            <div className="text-[11px] text-slate-400">{ls.deductions.length} deductions</div>
+          <div className="px-4">
+            <div className={cx('tabular text-xl font-semibold tracking-tight', ls.total > 0 && 'text-red-300')}>{ls.total > 0 ? '−' : ''}{money(ls.total).replace('.00', '')}</div>
+            <div className="text-xs text-zinc-500">{ls.deductions.length} deductions</div>
           </div>
-          <div>
-            <div className={cx('text-lg font-black', ls.net >= 0 ? 'text-emerald-400' : 'text-orange-400')}>{money(Math.abs(ls.net)).replace('.00', '')}</div>
-            <div className="text-[11px] text-slate-400">{ls.net >= 0 ? 'Refund due' : 'Balance owed'}</div>
+          <div className="px-4">
+            <div className={cx('tabular text-xl font-semibold tracking-tight', ls.net < 0 && 'text-amber-300')}>{money(Math.abs(ls.net)).replace('.00', '')}</div>
+            <div className="text-xs text-zinc-500">{ls.net >= 0 ? 'Refund due' : 'Tenant owes'}</div>
           </div>
-        </Card>
-      )}
+        </div>
+      </div>
 
-      <div className="space-y-3">
+      <Group title="Inspection">
         <Action
-          icon={Camera}
-          title="1. Move-In Baseline"
-          desc={unit.moveInSignoff ? `Signed by ${unit.moveInSignoff.name} · ${ls.baselinePhotos} photos` : 'Snap baseline photos and get tenant sign-off'}
+          n={1}
+          title="Move-in baseline"
+          desc={unit.moveInSignoff ? `${ls.baselinePhotos} photos · signed ${fmtStamp(unit.moveInSignoff.ts)}` : 'Photograph each room, then get the tenant’s signature'}
           done={!!unit.moveInSignoff}
           onClick={() => go(`landlord/${unit.id}/baseline`)}
         />
         <Action
-          icon={ClipboardList}
-          title="2. Move-Out Walkthrough"
+          n={2}
+          title="Move-out walkthrough"
           desc={
             unit.moveOut.completedAt
-              ? `Done${unit.moveOut.durationSec ? ` in ${unit.moveOut.durationSec}s` : ''} · ${ls.deductions.length} deductions`
-              : `Side-by-side with move-in photos · ${ls.roomsDone}/${unit.rooms.length} rooms`
+              ? `Finished${unit.moveOut.durationSec ? ` in ${unit.moveOut.durationSec}s` : ''} · ${ls.deductions.length} deductions`
+              : `Compare against move-in · ${ls.roomsDone} of ${unit.rooms.length} rooms`
           }
           done={!!unit.moveOut.completedAt}
           onClick={() => go(`landlord/${unit.id}/moveout`)}
         />
         <Action
-          icon={FileText}
-          title="3. Deposit Deduction Packet"
-          desc={deadline ? `Itemized disposition · send by ${fmtDate(deadline)}` : 'Itemized Disposition of Security Deposit'}
+          n={3}
+          title="Deduction packet"
+          desc={deadline ? `Itemized disposition · due ${fmtDate(deadline)}` : 'Itemized disposition of security deposit'}
           onClick={() => go(`landlord/${unit.id}/packet`)}
         />
-      </div>
+      </Group>
 
-      <div className="mt-8 flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-6">
         {unit.moveOut.startedAt && (
-          <button onClick={resetMoveOut} className="inline-flex min-h-12 items-center gap-2 rounded-xl px-3 font-semibold text-slate-400 active:bg-slate-900">
-            <RotateCcw size={18} /> Reset move-out
+          <button onClick={resetMoveOut} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-500 active:text-zinc-300">
+            <RotateCcw size={14} /> Reset move-out
           </button>
         )}
-        <button onClick={remove} className="inline-flex min-h-12 items-center gap-2 rounded-xl px-3 font-semibold text-red-400 active:bg-slate-900">
-          <Trash2 size={18} /> Delete unit
+        <button onClick={remove} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-500 active:text-red-400">
+          <Trash2 size={14} /> Delete unit
         </button>
       </div>
     </Screen>

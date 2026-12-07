@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import { Ban, Camera, Check, CheckCircle2, FileText, ShieldAlert, X } from 'lucide-react';
+import { Camera, Check, Plus, X } from 'lucide-react';
 import { go, renterStats } from '../lib/store';
 import { useApt } from './hooks';
-import { Btn, CameraInput, Card, Field, Lightbox, Photo, Progress, Screen, cx } from '../components/ui';
+import { Btn, CameraInput, Field, Group, Lightbox, Photo, Progress, Screen, SectionTitle, cx } from '../components/ui';
 import { EXIT_SHOTS, fmtStamp } from '../lib/templates';
 import { deletePhoto } from '../lib/photos';
 
@@ -33,18 +33,18 @@ export default function MoveOutMode({ apt }) {
 
   return (
     <Screen
-      title="Move-Out: Clean Exit"
-      subtitle={apt.fullAddress}
+      title="Clean exit"
+      subtitle={`${doneShots} of ${EXIT_SHOTS.length} proof shots`}
       back={`renter/${apt.id}`}
       footer={
-        <Btn big className="flex-1" icon={FileText} onClick={finish} disabled={doneShots === 0}>
-          {doneShots === 0 ? 'Snap at least 1 proof photo' : 'Finish & Create Exit Report'}
+        <Btn className="flex-1" onClick={finish} disabled={doneShots === 0}>
+          {doneShots === 0 ? 'Take at least one proof photo' : 'Finish and create exit report'}
         </Btn>
       }
     >
       <CameraInput
         ref={camera}
-        meta={() => ({ address: apt.fullAddress, label: `MOVE-OUT • ${slot.current?.label || ''}` })}
+        meta={() => ({ address: apt.fullAddress, label: `Move-out · ${slot.current?.label || ''}` })}
         onCaptured={(photos) => {
           const s = slot.current;
           if (!s) return;
@@ -55,108 +55,102 @@ export default function MoveOutMode({ apt }) {
         }}
       />
 
-      {/* Section 1: pre-existing */}
-      <section className="mb-6">
-        <div className="mb-2 flex items-center gap-2">
-          <ShieldAlert className="text-orange-400" />
-          <h2 className="text-xl font-black">Don’t fix these. Don’t pay for these.</h2>
-        </div>
-        <p className="mb-3 text-sm text-slate-400">
-          These {issues.length} items were documented as pre-existing on move-in. Repairing them yourself can erase your proof — leave them as-is.
+      {/* 1. Pre-existing */}
+      <section className="mb-10">
+        <SectionTitle meta={`${Object.values(ack).filter(Boolean).length}/${issues.length} reviewed`}>Leave these alone</SectionTitle>
+        <p className="-mt-1 mb-4 text-sm leading-relaxed text-zinc-400">
+          You documented these at move-in. Don’t repair them yourself. Fixing them can erase your proof, and you aren’t responsible for them.
         </p>
-        {issues.length === 0 && <Card className="text-sm text-slate-400">No pre-existing issues were flagged at move-in.</Card>}
-        <div className="space-y-2">
-          {issues.map((it) => (
-            <Card key={it.id} className={cx('flex gap-3 p-3', ack[it.id] && 'border-emerald-700')}>
-              {it.photos[0] ? (
-                <Photo id={it.photos[0].id} className="h-20 w-20 shrink-0" onClick={() => setLightbox(it.photos[0].id)} />
-              ) : (
-                <div className="grid h-20 w-20 shrink-0 place-items-center rounded-xl bg-slate-800 text-xs text-slate-500">no photo</div>
-              )}
-              <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold uppercase text-slate-500">{roomOf(it.id)?.name}</div>
-                <div className="font-bold leading-snug">{it.name}</div>
-                <div className="text-xs text-orange-300">{it.tags.join(' · ')}</div>
-                <div className="font-mono text-[10px] text-slate-500">Proof dated {fmtStamp(it.photos[0]?.ts || it.markedAt)}</div>
+        {issues.length === 0 ? (
+          <div className="rounded-2xl px-4 py-6 text-center text-sm text-zinc-500 ring-1 ring-inset ring-white/[0.06]">Nothing was flagged at move-in.</div>
+        ) : (
+          <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
+            {issues.map((it) => (
+              <div key={it.id} className="flex items-center gap-3 p-3">
+                {it.photos[0] ? (
+                  <Photo id={it.photos[0].id} className="h-16 w-16 shrink-0" onClick={() => setLightbox(it.photos[0].id)} />
+                ) : (
+                  <div className="h-16 w-16 shrink-0 rounded-xl bg-white/[0.04]" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs text-zinc-500">{roomOf(it.id)?.name}</div>
+                  <div className={cx('text-sm font-medium leading-snug', ack[it.id] && 'text-zinc-400')}>{it.name}</div>
+                  <div className="mt-0.5 font-mono text-[11px] text-zinc-500">{fmtStamp(it.photos[0]?.ts || it.markedAt)}</div>
+                </div>
+                <button
+                  onClick={() => upd((a) => (a.moveOut.acknowledged = { ...(a.moveOut.acknowledged || {}), [it.id]: !ack[it.id] }))}
+                  className={cx(
+                    'grid h-12 w-12 shrink-0 place-items-center rounded-full ring-1 ring-inset transition',
+                    ack[it.id] ? 'bg-zinc-50 text-zinc-950 ring-zinc-50' : 'text-zinc-500 ring-white/12'
+                  )}
+                  aria-label={`Mark ${it.name} as reviewed`}
+                  aria-pressed={!!ack[it.id]}
+                >
+                  <Check size={18} strokeWidth={2.5} />
+                </button>
               </div>
-              <button
-                onClick={() => upd((a) => (a.moveOut.acknowledged = { ...(a.moveOut.acknowledged || {}), [it.id]: !ack[it.id] }))}
-                className={cx('grid h-12 w-12 shrink-0 place-items-center self-center rounded-xl border-2', ack[it.id] ? 'border-emerald-500 bg-emerald-500 text-slate-950' : 'border-slate-600 text-slate-400')}
-                aria-label="Mark as reviewed"
-                aria-pressed={!!ack[it.id]}
-              >
-                {ack[it.id] ? <Check /> : <Ban size={20} />}
-              </button>
-            </Card>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
 
-      {/* Section 2: details */}
-      <section className="mb-6 space-y-3">
-        <h2 className="text-xl font-black">Move-out details</h2>
+      {/* 2. Details */}
+      <section className="mb-10 space-y-4">
+        <SectionTitle>Move-out details</SectionTitle>
         <Field label="Move-out date" type="date" value={apt.moveOut.date || ''} onChange={(e) => upd((a) => (a.moveOut.date = e.target.value))} />
         <Field
-          label="Forwarding address (for your deposit check)"
-          placeholder="Where should the refund be mailed?"
+          label="Forwarding address"
+          placeholder="Where your deposit should be mailed"
           value={apt.moveOut.forwardingAddress || ''}
           onChange={(e) => upd((a) => (a.moveOut.forwardingAddress = e.target.value))}
         />
       </section>
 
-      {/* Section 3: proof shots */}
+      {/* 3. Proof shots */}
       <section>
-        <div className="mb-1 flex items-center gap-2">
-          <CheckCircle2 className="text-emerald-400" />
-          <h2 className="flex-1 text-xl font-black">“Left Clean & Intact” proof</h2>
-          <span className="text-sm font-bold text-slate-400">
-            {doneShots}/{EXIT_SHOTS.length}
-          </span>
-        </div>
-        <div className="mb-3">
-          <Progress value={(doneShots / EXIT_SHOTS.length) * 100} tone="bg-emerald-500" />
-        </div>
-        <div className="space-y-2">
+        <SectionTitle meta={`${doneShots}/${EXIT_SHOTS.length}`}>Left clean and intact</SectionTitle>
+        <Progress className="mb-4" value={(doneShots / EXIT_SHOTS.length) * 100} tone="bg-emerald-400" />
+        <Group>
           {EXIT_SHOTS.map((s) => {
             const list = shots[s.key] || [];
             return (
-              <Card key={s.key} className={cx('p-3', list.length && 'border-emerald-700')}>
-                <div className="flex items-center gap-3">
-                  <div className={cx('grid h-8 w-8 shrink-0 place-items-center rounded-full', list.length ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-500')}>
-                    <Check size={18} />
-                  </div>
-                  <div className="flex-1 font-bold leading-snug">{s.label}</div>
+              <div key={s.key} className="p-3 pl-4">
+                <div className="flex min-h-12 items-center gap-3">
+                  <span className={cx('grid h-5 w-5 shrink-0 place-items-center rounded-full', list.length ? 'bg-emerald-400 text-zinc-950' : 'ring-1 ring-inset ring-white/15')}>
+                    {list.length > 0 && <Check size={12} strokeWidth={3} />}
+                  </span>
+                  <div className={cx('flex-1 text-sm', list.length ? 'text-zinc-300' : 'font-medium text-zinc-100')}>{s.label}</div>
                   {list.length < 3 && (
-                    <Btn variant={list.length ? 'ghost' : 'good'} icon={Camera} onClick={() => snap(s)}>
-                      {list.length ? 'More' : 'Snap'}
+                    <Btn variant={list.length ? 'ghost' : 'secondary'} className="px-3" onClick={() => snap(s)} aria-label={`Photo: ${s.label}`}>
+                      {list.length ? <Plus size={18} /> : <Camera size={18} />}
                     </Btn>
                   )}
                 </div>
                 {list.length > 0 && (
-                  <div className="mt-2 flex gap-2">
+                  <div className="mt-2 flex gap-2 pl-8">
                     {list.map((p) => (
                       <div key={p.id} className="relative">
-                        <Photo id={p.id} className="h-20 w-24" onClick={() => setLightbox(p.id)} />
+                        <Photo id={p.id} className="h-16 w-20" onClick={() => setLightbox(p.id)} />
                         {!apt.moveOut.sentAt && (
                           <button
                             onClick={async () => {
                               await deletePhoto(p.id);
                               upd((a) => (a.moveOut.shots[s.key] = a.moveOut.shots[s.key].filter((x) => x.id !== p.id)));
                             }}
-                            className="absolute right-1 top-1 grid h-8 w-8 place-items-center rounded-full bg-black/70"
+                            className="absolute -right-1.5 -top-1.5 grid h-7 w-7 place-items-center rounded-full bg-zinc-800 text-zinc-300 ring-2 ring-zinc-900"
                             aria-label="Remove photo"
                           >
-                            <X size={16} />
+                            <X size={12} />
                           </button>
                         )}
                       </div>
                     ))}
                   </div>
                 )}
-              </Card>
+              </div>
             );
           })}
-        </div>
+        </Group>
       </section>
       <Lightbox id={lightbox} onClose={() => setLightbox(null)} />
     </Screen>
