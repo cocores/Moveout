@@ -1,8 +1,9 @@
-import { Check, ChevronRight, FileText, LayoutList, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { Check, ChevronRight, FileText, LayoutList, Pencil, RotateCcw, Trash2, BookOpen } from 'lucide-react';
 import { go, landlordStats, useStore } from '../lib/store';
 import { Badge, Group, IconButton, Row, Screen, cx } from '../components/ui';
 import { UNIT_TEMPLATES, addDays, fmtDate, fmtStamp, money } from '../lib/templates';
 import { deletePhoto } from '../lib/photos';
+import { stateFromAddress } from '../lib/stateLaws';
 import { unitStatus, useUnit } from './hooks';
 
 function Action({ n, title, desc, done, onClick, meta }) {
@@ -131,6 +132,12 @@ export default function UnitDashboard({ unit }) {
       <div className="flex flex-wrap gap-x-6">
         <button onClick={() => go(`landlord/${unit.id}/rooms`)} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200">
           <LayoutList size={14} /> Edit rooms and items
+        </button>
+        <button
+          onClick={() => go(`resources/landlord/${unit.state || stateFromAddress(unit.address) || '_'}/${unit.id}`)}
+          className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200"
+        >
+          <BookOpen size={14} /> Resources
         </button>
         {unit.moveOut.startedAt && (
           <button onClick={resetMoveOut} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-500 active:text-zinc-300">

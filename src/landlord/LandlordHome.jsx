@@ -1,4 +1,4 @@
-import { Building2, ChevronRight, Plus, Tag } from 'lucide-react';
+import { Building2, ChevronRight, Plus, Tag, BookOpen } from 'lucide-react';
 import { go, landlordStats, useStore } from '../lib/store';
 import { Badge, Btn, Empty, Group, IconButton, Row, Screen } from '../components/ui';
 import { UNIT_TEMPLATES, fmtDate, money } from '../lib/templates';
@@ -70,6 +70,16 @@ export default function LandlordHome() {
           <div className="flex-1">
             <div className="text-[15px] font-medium tracking-tight">Repair price book</div>
             <div className="text-sm text-zinc-500">{book.length} prices · fills in deduction costs</div>
+          </div>
+          <ChevronRight size={18} className="text-zinc-600" />
+        </Row>
+        <Row onClick={() => go('resources/landlord')}>
+          <div className="grid h-9 w-9 place-items-center rounded-lg bg-white/[0.06] text-zinc-300">
+            <BookOpen size={16} />
+          </div>
+          <div className="flex-1">
+            <div className="text-[15px] font-medium tracking-tight">Resources</div>
+            <div className="text-sm text-zinc-500">Deposit law by state, guides, letter templates</div>
           </div>
           <ChevronRight size={18} className="text-zinc-600" />
         </Row>

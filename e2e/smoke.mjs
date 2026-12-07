@@ -181,6 +181,18 @@ try {
     assert.equal(await l.evaluate(() => document.documentElement.dataset.theme), 'dark');
   });
 
+  await step('resources follow the apartment’s state and fill in the demand letter', async () => {
+    await p.goto(URL + '#/renter');
+    await p.click('text=Apt 4B - Move-In Day');
+    await p.click('button:has-text("Resources")');
+    await p.waitForSelector('text=Oregon deposit law');
+    await p.click('text=Deposit demand letter');
+    await p.waitForSelector('pre >> text=Or. Rev. Stat. § 90.300');
+    await p.click('button:has-text("Landlords")');
+    await p.selectOption('select', 'AZ');
+    await p.waitForSelector('text=14 business days');
+  });
+
   await step('home lists upcoming deadlines', async () => {
     await p.goto(URL);
     await p.waitForSelector('text=Coming up');

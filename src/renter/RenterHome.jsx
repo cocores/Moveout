@@ -1,4 +1,5 @@
-import { ChevronRight, Home, Plus } from 'lucide-react';
+import { ChevronRight, Home, Plus, BookOpen } from 'lucide-react';
+import { stateFromAddress } from '../lib/stateLaws';
 import { go, renterStats, useStore } from '../lib/store';
 import { Badge, Btn, Empty, Group, IconButton, Progress, Row, Screen } from '../components/ui';
 import { fmtDate, money } from '../lib/templates';
@@ -57,6 +58,18 @@ export default function RenterHome() {
           })}
         </Group>
       )}
+      <Group title="Know your rights">
+        <Row onClick={() => go(apts.length ? `resources/renter/${apts[0].state || stateFromAddress(apts[0].address) || ''}` : 'resources/renter')}>
+          <div className="grid h-9 w-9 place-items-center rounded-lg bg-white/[0.06] text-zinc-300">
+            <BookOpen size={16} />
+          </div>
+          <div className="flex-1">
+            <div className="text-[15px] font-medium tracking-tight">Resources</div>
+            <div className="text-sm text-zinc-500">Your state’s deposit law, guides and a demand letter</div>
+          </div>
+          <ChevronRight size={18} className="text-zinc-600" />
+        </Row>
+      </Group>
     </Screen>
   );
 }

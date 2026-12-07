@@ -1,8 +1,9 @@
-import { Check, ChevronRight, LayoutList, Pencil, Trash2 } from 'lucide-react';
+import { Check, ChevronRight, LayoutList, Pencil, Trash2, BookOpen } from 'lucide-react';
 import { go, renterStats, useStore } from '../lib/store';
 import { IconButton, Progress, Screen, cx } from '../components/ui';
 import { fmtDate, fmtStamp, money } from '../lib/templates';
 import { deletePhoto } from '../lib/photos';
+import { stateFromAddress } from '../lib/stateLaws';
 
 function Step({ n, title, desc, done, active, onClick, children, last }) {
   return (
@@ -121,6 +122,12 @@ export default function ApartmentDashboard({ apt }) {
       <div className="mt-6 flex flex-wrap gap-x-6">
         <button onClick={() => go(`renter/${apt.id}/rooms`)} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200">
           <LayoutList size={15} /> Edit rooms and items
+        </button>
+        <button
+          onClick={() => go(`resources/renter/${apt.state || stateFromAddress(apt.address) || '_'}/${apt.id}`)}
+          className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200"
+        >
+          <BookOpen size={15} /> Resources
         </button>
       <button onClick={remove} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-500 active:text-red-400">
         <Trash2 size={15} /> Delete apartment

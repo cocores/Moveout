@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { buildReminders, notifyDue } from './lib/reminders';
 import { fmtDate } from './lib/templates';
-import { Building2, ChevronRight, KeyRound, Loader2, ShieldCheck } from 'lucide-react';
+import { BookOpen, Building2, ChevronRight, KeyRound, Loader2, ShieldCheck } from 'lucide-react';
 import { useStore, useRoute, go } from './lib/store';
 import { Badge, Btn, Dot, Logo, SaveBadge } from './components/ui';
 import Settings from './Settings';
+import Resources from './Resources';
 import { setTimestampingEnabled, startAnchoring } from './lib/anchor';
 import RenterHome from './renter/RenterHome';
 import ApartmentSetup from './renter/ApartmentSetup';
@@ -129,7 +130,8 @@ function Home() {
           </div>
         </dl>
 
-        <div className="mt-8 overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
+        <div className="mt-8 divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
+          <ModeRow icon={BookOpen} title="Resources" desc="Deposit law by state, guides and letters." meta="" onClick={() => go('resources/renter')} />
           <ModeRow
             icon={ShieldCheck}
             title="Settings"
@@ -184,6 +186,7 @@ export default function App() {
   const [mode, a, b, c] = r;
   if (!mode) return <Home />;
   if (mode === 'settings') return <Settings />;
+  if (mode === 'resources') return <Resources key={c || 'general'} role={a} stateParam={b} contextId={c} />;
   if (mode === 'sign' && a) return <SignRequestScreen data={a} />;
   if (mode === 'signed' && a) return <SignedReplyScreen data={a} />;
 

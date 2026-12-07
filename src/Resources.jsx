@@ -1,0 +1,345 @@
+import { useMemo, useState } from 'react';
+import { BookOpen, Check, ChevronDown, Copy, ExternalLink, FileText, Gavel, HandHelping, Landmark, Mail, Scale, Search } from 'lucide-react';
+import { go, renterStats, useStore } from './lib/store';
+import { Group, Screen, Segmented, cx } from './components/ui';
+import { StateRuleCard, StateSelect } from './components/StateRule';
+import { lawFor, stateDeadline, stateFromAddress } from './lib/stateLaws';
+import { resourcesFor } from './lib/stateResources';
+import { WEAR_VS_DAMAGE, demandLetter, landlordGuides, renterGuides, walkthroughNotice } from './lib/guides';
+import { DEFAULT_PRICE_BOOK, fmtDate, lifeOf, money, todayISO } from './lib/templates';
+import { mailto } from './lib/exporter';
+
+const search = (q) => `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+const host = (u) => {
+  try {
+    return new URL(u).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+};
+
+function LinkRow({ icon: Icon, title, desc, href, searchFallback }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex min-h-14 items-center gap-3 px-4 py-3 transition active:bg-white/[0.04]"
+    >
+      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/[0.06] text-zinc-300">
+        <Icon size={16} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="text-[15px] font-medium tracking-tight">{title}</div>
+        <div className="truncate text-sm text-zinc-500">{desc || (searchFallback ? 'Web search' : host(href))}</div>
+      </div>
+      {searchFallback ? <Search size={16} className="shrink-0 text-zinc-600" /> : <ExternalLink size={16} className="shrink-0 text-zinc-600" />}
+    </a>
+  );
+}
+
+function Guide({ g, open, onToggle, children }) {
+  return (
+    <div>
+      <button onClick={onToggle} aria-expanded={open} className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition active:bg-white/[0.04]">
+        <div className="min-w-0 flex-1">
+          <div className="text-[15px] font-medium tracking-tight">{g.title}</div>
+          <div className="text-sm leading-snug text-zinc-500">{g.summary}</div>
+        </div>
+        <ChevronDown size={18} className={cx('shrink-0 text-zinc-600 transition', open && 'rotate-180')} />
+      </button>
+      {open && (
+        <div className="px-4 pb-4">
+          {g.steps && (
+            <ol className="space-y-2.5">
+              {g.steps.map((s, i) => (
+                <li key={i} className="flex gap-3 text-sm leading-relaxed text-zinc-300">
+                  <span className="tabular grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white/[0.06] text-xs text-zinc-400">{i + 1}</span>
+                  <span>{s}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          {g.points && (
+            <ul className="space-y-2">
+              {g.points.map((s, i) => (
+                <li key={i} className="flex gap-2.5 text-sm leading-relaxed text-zinc-300">
+                  <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-zinc-500" />
+                  <span>{s}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Template({ title, desc, text, email, subject }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  return (
+    <div>
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition active:bg-white/[0.04]">
+        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/[0.06] text-zinc-300">
+          <FileText size={16} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="text-[15px] font-medium tracking-tight">{title}</div>
+          <div className="text-sm leading-snug text-zinc-500">{desc}</div>
+        </div>
+        <ChevronDown size={18} className={cx('shrink-0 text-zinc-600 transition', open && 'rotate-180')} />
+      </button>
+      {open && (
+        <div className="space-y-3 px-4 pb-4">
+          <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-xl bg-zinc-950/60 p-4 font-sans text-[13px] leading-relaxed text-zinc-300 ring-1 ring-inset ring-white/[0.06]">
+            {text}
+          </pre>
+          <p className="text-xs text-zinc-500">Fill in anything in [brackets] and pick the sentence that fits before sending.</p>
+          <div className="flex gap-2">
+            <button
+              onClick={() => navigator.clipboard?.writeText(text).then(() => setCopied(true))}
+              className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-zinc-50 text-[15px] font-medium text-zinc-950 active:bg-zinc-300"
+            >
+              {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? 'Copied' : 'Copy'}
+            </button>
+            <a
+              href={mailto(email || '', subject, text)}
+              className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-zinc-900 text-[15px] font-medium text-zinc-100 ring-1 ring-inset ring-white/10 active:bg-zinc-800"
+            >
+              <Mail size={16} /> Email
+            </a>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Route: resources/<renter|landlord>/<state?>/<aptId|unitId?> */
+export default function Resources({ role: roleParam, stateParam, contextId }) {
+  const { state, update } = useStore();
+  const apt = state.renter.apartments.find((a) => a.id === contextId);
+  const unit = state.landlord.units.find((u) => u.id === contextId);
+  const role = roleParam === 'landlord' ? 'landlord' : 'renter';
+  const initial =
+    (stateParam !== '_' && stateParam) ||
+    (apt && (apt.state || stateFromAddress(apt.address))) ||
+    (unit && (unit.state || stateFromAddress(unit.address))) ||
+    state.settings?.resourceState ||
+    '';
+  const [code, setCode] = useState(initial);
+  const [open, setOpen] = useState('');
+  const law = lawFor(code);
+  const res = resourcesFor(code);
+
+  const setRole = (r) => go(`resources/${r}/${code || '_'}${contextId && r === role ? `/${contextId}` : ''}`);
+  const pickState = (c) => {
+    setCode(c);
+    // Keep the URL in step (without a navigation) so the page can be bookmarked or shared.
+    history.replaceState(null, '', `#/resources/${role}/${c || '_'}${contextId ? `/${contextId}` : ''}`);
+    update((s) => (s.settings = { ...(s.settings || {}), resourceState: c }));
+  };
+
+  const guides = role === 'renter' ? renterGuides(law) : landlordGuides(law);
+  const back = apt ? `renter/${apt.id}` : unit ? `landlord/${unit.id}` : role;
+
+  const renterLetter = useMemo(() => {
+    if (role !== 'renter') return '';
+    const due = law && apt?.moveOut?.date ? fmtDate(stateDeadline(apt.moveOut.date, law)) : '';
+    return demandLetter({
+      law,
+      amount: apt ? money(apt.deposit) : '',
+      apt: apt
+        ? {
+            today: fmtDate(todayISO()),
+            landlordName: apt.landlordName,
+            landlordEmail: apt.landlordEmail,
+            fullAddress: apt.fullAddress,
+            moveOutDate: apt.moveOut?.date ? fmtDate(apt.moveOut.date) : '',
+            deposit: money(apt.deposit),
+            forwardingAddress: apt.moveOut?.forwardingAddress,
+            tenantName: apt.tenantName,
+            dueDate: due,
+          }
+        : {},
+    });
+  }, [role, law, apt]);
+
+  const notice = useMemo(
+    () =>
+      role === 'landlord'
+        ? walkthroughNotice({
+            law,
+            company: state.landlord.company,
+            unit: unit ? { today: fmtDate(todayISO()), tenantName: unit.tenantName, address: unit.address, leaseEnd: unit.leaseEnd ? fmtDate(unit.leaseEnd) : '' } : {},
+          })
+        : '',
+    [role, law, unit, state.landlord.company]
+  );
+
+  const lives = (state.landlord.priceBook || DEFAULT_PRICE_BOOK).filter((p) => lifeOf(p));
+  const name = law?.name || 'your state';
+
+  return (
+    <Screen title="Resources" subtitle={apt ? apt.nickname : unit ? unit.name : law ? law.name : 'Deposit law and guides'} back={back}>
+      <div className="mb-6 space-y-4">
+        <Segmented
+          value={role}
+          onChange={setRole}
+          options={[
+            { value: 'renter', label: 'Renters' },
+            { value: 'landlord', label: 'Landlords' },
+          ]}
+        />
+        <StateSelect value={code} onChange={pickState} />
+      </div>
+
+      {law ? (
+        <>
+          <div className="mb-6">
+            <StateRuleCard code={code} audience={role} />
+          </div>
+
+          {res?.smallClaimsMax ? (
+            <div className="mb-6 flex items-center gap-4 rounded-2xl bg-zinc-900/70 p-4 ring-1 ring-inset ring-white/[0.06]">
+              <Gavel size={18} className="shrink-0 text-zinc-400" />
+              <div className="min-w-0 flex-1">
+                <div className="text-[15px] font-medium tracking-tight">
+                  {res.claimsCourt || 'Small claims'}: up to <span className="tabular">{money(res.smallClaimsMax).replace('.00', '')}</span>
+                </div>
+                <div className="text-sm leading-snug text-zinc-500">
+                  {res.claimsNote || (role === 'renter' ? 'Enough for most deposit disputes. You don’t need a lawyer.' : 'Where most deposit disputes are heard.')}
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          <Group title={`Official ${name} resources`}>
+            <div className="divide-y divide-white/[0.06]">
+              {res?.guideUrl && <LinkRow icon={BookOpen} title={res.guideTitle || `${name} tenant and landlord guide`} href={res.guideUrl} />}
+              <LinkRow icon={Scale} title="Read the statute" desc={law.statute} href={search(`${law.statute} security deposit`)} searchFallback />
+              {res?.claimsUrl ? (
+                <LinkRow icon={Gavel} title={`${res.claimsCourt || 'Small claims'} self-help`} href={res.claimsUrl} />
+              ) : (
+                <LinkRow icon={Gavel} title="Small claims court" desc={`How to file in ${name}`} href={search(`${name} small claims court how to file official`)} searchFallback />
+              )}
+              {role === 'renter' &&
+                (res?.legalAidUrl ? (
+                  <LinkRow icon={HandHelping} title="Free legal help" href={res.legalAidUrl} />
+                ) : (
+                  <LinkRow icon={HandHelping} title="Free legal help" desc={`Legal aid in ${name}`} href={search(`${name} legal aid tenant`)} searchFallback />
+                ))}
+              {!res?.guideUrl && (
+                <LinkRow
+                  icon={Landmark}
+                  title={`${name} attorney general`}
+                  desc="Landlord-tenant guide"
+                  href={search(`${name} attorney general landlord tenant security deposit guide`)}
+                  searchFallback
+                />
+              )}
+            </div>
+          </Group>
+        </>
+      ) : (
+        <p className="mb-6 rounded-2xl bg-zinc-900/70 p-4 text-sm leading-relaxed text-zinc-400 ring-1 ring-inset ring-white/[0.06]">
+          Pick a state to see its deposit deadline, penalties, small-claims limit and official guides.
+        </p>
+      )}
+
+      <Group title={role === 'renter' ? 'Guides for renters' : 'Guides for landlords'}>
+        <div className="divide-y divide-white/[0.06]">
+          {guides.map((g) => (
+            <Guide key={g.id} g={g} open={open === g.id} onToggle={() => setOpen(open === g.id ? '' : g.id)} />
+          ))}
+          <Guide
+            g={{ id: 'wear', title: 'Wear and tear vs. damage', summary: 'The line most deposit disputes turn on.' }}
+            open={open === 'wear'}
+            onToggle={() => setOpen(open === 'wear' ? '' : 'wear')}
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              {[
+                ['Normal wear and tear', 'Not deductible', WEAR_VS_DAMAGE.wear, 'bg-emerald-400'],
+                ['Damage', 'Can be deducted', WEAR_VS_DAMAGE.damage, 'bg-red-400'],
+              ].map(([t, sub, list, dot]) => (
+                <div key={t}>
+                  <div className="text-sm font-medium text-zinc-100">{t}</div>
+                  <div className="mb-2 text-xs text-zinc-500">{sub}</div>
+                  <ul className="space-y-1.5">
+                    {list.map((x) => (
+                      <li key={x} className="flex gap-2.5 text-sm leading-snug text-zinc-300">
+                        <span className={cx('mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full', dot)} />
+                        {x}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </Guide>
+          {role === 'landlord' && (
+            <Guide
+              g={{ id: 'life', title: 'Useful life reference', summary: 'From your price book, for prorating replacements.' }}
+              open={open === 'life'}
+              onToggle={() => setOpen(open === 'life' ? '' : 'life')}
+            >
+              <div className="divide-y divide-white/[0.06] text-sm">
+                {lives.map((p) => (
+                  <div key={p.id} className="flex justify-between gap-4 py-2">
+                    <span className="text-zinc-300">{p.label}</span>
+                    <span className="tabular shrink-0 text-zinc-500">{lifeOf(p)} yr</span>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-3 text-xs leading-relaxed text-zinc-500">
+                Example: replacing 4-year-old carpet with an 8-year life, the tenant owes at most half the cost. Edit these in the price book.
+              </p>
+            </Guide>
+          )}
+        </div>
+      </Group>
+
+      <Group title="Letter templates">
+        <div className="divide-y divide-white/[0.06]">
+          {role === 'renter' ? (
+            <Template
+              title="Deposit demand letter"
+              desc={apt ? `Filled in for ${apt.nickname}` : 'When the deposit is late or the deductions are wrong'}
+              text={renterLetter}
+              email={apt?.landlordEmail}
+              subject={`Return of security deposit${apt ? ` — ${apt.fullAddress}` : ''}`}
+            />
+          ) : (
+            <Template
+              title="Pre-move-out walkthrough invite"
+              desc={unit ? `Filled in for ${unit.name}` : 'Offer the tenant a chance to fix issues first'}
+              text={notice}
+              email={unit?.tenantEmail}
+              subject={`Move-out walkthrough${unit ? ` — ${unit.address}` : ''}`}
+            />
+          )}
+        </div>
+      </Group>
+
+      {role === 'renter' && apt && (
+        <Group title="Your tools">
+          <div className="divide-y divide-white/[0.06]">
+            <button onClick={() => go(`renter/${apt.id}/dispute`)} className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left active:bg-white/[0.04]">
+              <FileText size={16} className="text-zinc-400" />
+              <span className="flex-1 text-sm">Dispute a specific deduction with photo evidence</span>
+              <span className="text-xs text-zinc-500">{renterStats(apt).issues.length} documented</span>
+            </button>
+          </div>
+        </Group>
+      )}
+
+      <p className="px-1 text-xs leading-relaxed text-zinc-500">
+        General information, not legal advice. Cities can add rules (Chicago, Seattle, Los Angeles and others do), and statutes change. Check the statute or
+        talk to a local legal aid office before relying on it.{law?.verify ? ` Sources disagreed on parts of ${name}’s rule, so check the statute.` : ''}
+      </p>
+    </Screen>
+  );
+}

@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { demandLetter, landlordGuides, renterGuides, walkthroughNotice } from '../src/lib/guides';
+import { lawFor } from '../src/lib/stateLaws';
+
+describe('guides', () => {
+  it('uses the state deadline in the step-by-step guides', () => {
+    expect(renterGuides(lawFor('AZ'))[0].steps.join(' ')).toContain('14 business days');
+    expect(landlordGuides(lawFor('CA'))[0].steps.join(' ')).toContain('21 days');
+    expect(renterGuides(null)[0].steps.join(' ')).toContain('usually 14–30 days');
+  });
+
+  it('fills the demand letter with the apartment and the state statute', () => {
+    const text = demandLetter({
+      law: lawFor('TX'),
+      amount: '$1,650.00',
+      apt: { fullAddress: '1 Main St, Austin, TX', tenantName: 'Alex', dueDate: 'Jan 6, 2027' },
+    });
+    expect(text).toContain('Texas law requires');
+    expect(text).toContain('within 30 days after the tenancy ends by Jan 6, 2027');
+    expect(text).toContain('Tex. Prop. Code §§ 92.103-.109');
+    expect(text).toContain('liable for $100 + 3×');
+    expect(text).toContain('Please return $1,650.00');
+    expect(text.trim().endsWith('Alex')).toBe(true);
+  });
+
+  it('leaves placeholders when there is no apartment or state', () => {
+    const text = demandLetter({ law: null });
+    expect(text).toContain('[Rental address]');
+    expect(text).toContain('my state’s security deposit law');
+  });
+
+  it('mentions the state deadline in the walkthrough invite', () => {
+    expect(walkthroughNotice({ law: lawFor('WA'), company: 'Acme' })).toMatch(/within 30 days, as Washington law requires[\s\S]*Acme$/);
+  });
+});
