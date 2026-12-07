@@ -7,6 +7,8 @@ import { EXIT_SHOTS, fmtDate, fmtStamp } from '../lib/templates';
 import { lawFor, stateDeadline, stateFromAddress } from '../lib/stateLaws';
 import { StateRuleCard } from '../components/StateRule';
 import { celebrate } from '../lib/celebrate';
+import Explain from '../components/Explain';
+import AddressField from '../components/AddressField';
 import { deletePhoto } from '../lib/photos';
 
 export default function MoveOutMode({ apt }) {
@@ -101,11 +103,11 @@ export default function MoveOutMode({ apt }) {
       <section className="mb-10 space-y-4">
         <SectionTitle>Move-out details</SectionTitle>
         <Field label="Move-out date" type="date" value={apt.moveOut.date || ''} onChange={(e) => upd((a) => (a.moveOut.date = e.target.value))} />
-        <Field
+        <AddressField
           label="Forwarding address"
           placeholder="Where your deposit should be mailed"
           value={apt.moveOut.forwardingAddress || ''}
-          onChange={(e) => upd((a) => (a.moveOut.forwardingAddress = e.target.value))}
+          onChange={(v) => upd((a) => (a.moveOut.forwardingAddress = v))}
         />
         {(() => {
           const code = apt.state || stateFromAddress(apt.address);
@@ -140,7 +142,9 @@ export default function MoveOutMode({ apt }) {
 
       {/* 3. Proof shots */}
       <section>
-        <SectionTitle meta={`${doneShots}/${EXIT_SHOTS.length}`}>Left clean and intact</SectionTitle>
+        <SectionTitle meta={`${doneShots}/${EXIT_SHOTS.length}`}>
+          Left clean and intact <Explain term="cleanExit" />
+        </SectionTitle>
         <Progress className="mb-4" value={(doneShots / EXIT_SHOTS.length) * 100} tone="bg-emerald-400" />
         <Group>
           {EXIT_SHOTS.map((s) => {

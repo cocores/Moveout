@@ -1,0 +1,77 @@
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
+import { CircleHelp } from 'lucide-react';
+import { BottomSheet, cx } from './ui';
+import { GLOSSARY } from '../lib/glossary';
+
+/** One term: what it means and an example. */
+export function TermBody({ entry }) {
+  return (
+    <div className="space-y-3">
+      <p className="text-[15px] leading-relaxed text-zinc-200">{entry.what}</p>
+      <Example>{entry.example}</Example>
+    </div>
+  );
+}
+
+export function Example({ children, className }) {
+  return (
+    <div className={cx('rounded-xl bg-[color-mix(in_oklab,var(--brand)_10%,transparent)] px-3.5 py-2.5 text-sm leading-relaxed text-zinc-300 ring-1 ring-inset ring-[color-mix(in_oklab,var(--brand)_22%,transparent)]', className)}>
+      <span className="font-semibold text-[var(--brand)]">Example </span>
+      {children}
+    </div>
+  );
+}
+
+/** A list of options, each with what it means. rows: [[label, text]]. */
+export function OptionList({ rows }) {
+  return (
+    <dl className="space-y-4">
+      {rows.map(([label, text]) => (
+        <div key={label}>
+          <dt className="text-[15px] font-medium text-zinc-100">{label}</dt>
+          <dd className="mt-0.5 text-sm leading-relaxed text-zinc-400">{text}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/**
+ * A small "?" that opens a sheet explaining a term.
+ * Pass `term` (a glossary key), or `title` with `children` for custom content.
+ * `label` shows text next to the icon (e.g. "What do these mean?").
+ */
+export default function Explain({ term, title, children, label, className, size = 16 }) {
+  const [open, setOpen] = useState(false);
+  const entry = term && GLOSSARY[term];
+  const heading = title || entry?.term || 'What this means';
+  return (
+    <>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          setOpen(true);
+        }}
+        aria-label={label ? undefined : `What is ${heading}?`}
+        className={cx(
+          'press inline-flex shrink-0 items-center gap-1 rounded-full align-middle text-zinc-500 hover:text-zinc-300',
+          label ? 'min-h-10 px-1 text-[13px] font-medium' : 'h-8 w-8 justify-center',
+          className
+        )}
+      >
+        <CircleHelp size={size} strokeWidth={2} />
+        {label}
+      </button>
+      {open &&
+        createPortal(
+          <BottomSheet open onClose={() => setOpen(false)} title={heading}>
+            {entry ? <TermBody entry={entry} /> : children}
+          </BottomSheet>,
+          document.body
+        )}
+    </>
+  );
+}

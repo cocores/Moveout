@@ -5,6 +5,8 @@ import { Btn, Field, Screen } from '../components/ui';
 import { buildRenterRooms, todayISO, uid } from '../lib/templates';
 import { stateFromAddress } from '../lib/stateLaws';
 import { StateRuleCard, StateSelect } from '../components/StateRule';
+import AddressField from '../components/AddressField';
+import { checkAddress } from '../lib/address';
 
 export default function ApartmentSetup({ apt }) {
   const { update } = useStore();
@@ -14,7 +16,7 @@ export default function ApartmentSetup({ apt }) {
       : { address: '', unit: '', landlordEmail: '', leaseStart: todayISO(), deposit: '', tenantName: '', landlordName: '', state: '' }
   );
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const valid = f.address.trim() && f.unit.trim() && f.leaseStart && f.deposit !== '';
+  const valid = f.address.trim() && !checkAddress(f.address).errors.length && f.unit.trim() && f.leaseStart && f.deposit !== '';
 
   const save = () => {
     const fullAddress = `${f.address.trim().split(',')[0]}, Apt ${f.unit.trim()}${f.address.includes(',') ? ',' + f.address.split(',').slice(1).join(',') : ''}`;
@@ -64,13 +66,17 @@ export default function ApartmentSetup({ apt }) {
         <p className="mb-6 text-sm leading-relaxed text-zinc-400">Five fields, then you’re walking the rooms. Everything stays on this phone.</p>
       )}
       <form className="space-y-5" onSubmit={(e) => (e.preventDefault(), valid && save())}>
-        <Field label="Street address" placeholder="418 Linden Ave, Portland, OR 97214" value={f.address}
-          onChange={(e) => {
-            const address = e.target.value;
+        <AddressField
+          label="Street address"
+          placeholder="418 Linden Ave, Portland, OR 97214"
+          value={f.address}
+          expectState={f.state}
+          onChange={(address) => {
             const guess = !f.state && stateFromAddress(address);
             setF((x) => ({ ...x, address, ...(guess ? { state: guess } : {}) }));
           }}
-          autoComplete="street-address"
+          onPick={(s) => s.state && setF((x) => ({ ...x, state: s.state }))}
+          hint="Start typing for suggestions. Put the apartment number in Unit # below."
           required
         />
         <StateSelect value={f.state} onChange={(state) => setF((x) => ({ ...x, state }))} hint="So your reports can cite your state’s deposit law." />

@@ -1,9 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { GLOSSARY } from './lib/glossary';
+import { TermBody } from './components/Explain';
 import { buildReminders, notifyDue } from './lib/reminders';
 import { fmtDate } from './lib/templates';
-import { ArrowUpRight, BookOpen, Building2, Camera, ChevronRight, Fingerprint, KeyRound, Loader2, ShieldCheck, Stamp } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Building2, Camera, ChevronRight, CircleHelp, Fingerprint, KeyRound, Loader2, ShieldCheck, Stamp } from 'lucide-react';
 import { useStore, useRoute, go } from './lib/store';
-import { Badge, Btn, Dot, SaveBadge, Wordmark, cx } from './components/ui';
+import { Badge, BottomSheet, Btn, Dot, SaveBadge, Wordmark, cx } from './components/ui';
 import Settings from './Settings';
 import Resources from './Resources';
 import { setTimestampingEnabled, startAnchoring } from './lib/anchor';
@@ -79,6 +81,26 @@ function ModeCard({ icon: Icon, title, desc, meta, tone, onClick }) {
   );
 }
 
+/** A feature label that explains itself when tapped. */
+function ExplainChip({ icon: I, label, term }) {
+  const [open, setOpen] = useState(false);
+  const g = GLOSSARY[term];
+  return (
+    <>
+      <button
+        onClick={() => setOpen(true)}
+        className="press flex items-center gap-1.5 rounded-full bg-white/[0.05] px-3 py-1.5 text-zinc-300 ring-1 ring-inset ring-white/[0.06]"
+      >
+        <I size={14} className="text-[var(--brand)]" /> {label}
+        <CircleHelp size={13} className="text-zinc-500" />
+      </button>
+      <BottomSheet open={open} onClose={() => setOpen(false)} title={g.term}>
+        <TermBody entry={g} />
+      </BottomSheet>
+    </>
+  );
+}
+
 function ComingUp({ state }) {
   const items = buildReminders(state).filter((r) => r.id !== 'backup').slice(0, 4);
   if (!items.length) return null;
@@ -139,12 +161,12 @@ function Home() {
 
         <ul className="mt-6 flex flex-wrap gap-2 text-[13px]">
           {[
-            [Camera, 'Stamped photos'],
-            [Fingerprint, 'SHA-256 fingerprints'],
-            [Stamp, 'Bitcoin timestamps'],
-          ].map(([I, label]) => (
-            <li key={label} className="flex items-center gap-1.5 rounded-full bg-white/[0.05] px-3 py-1.5 text-zinc-300 ring-1 ring-inset ring-white/[0.06]">
-              <I size={14} className="text-[var(--brand)]" /> {label}
+            [Camera, 'Stamped photos', 'stamp'],
+            [Fingerprint, 'SHA-256 fingerprints', 'fingerprint'],
+            [Stamp, 'Bitcoin timestamps', 'timestamp'],
+          ].map(([I, label, term]) => (
+            <li key={label}>
+              <ExplainChip icon={I} label={label} term={term} />
             </li>
           ))}
         </ul>

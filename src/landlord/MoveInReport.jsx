@@ -42,6 +42,7 @@ ${company}`;
     <ReportScreen
       title={title}
       heading="Move-in report"
+      help="moveInReport"
       subtitle={`${unit.name} · ${unit.tenantName}`}
       back={`landlord/${unit.id}`}
       reportId="landlord-movein"

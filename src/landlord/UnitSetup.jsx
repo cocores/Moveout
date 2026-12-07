@@ -5,6 +5,8 @@ import { Btn, Field, Screen, cx } from '../components/ui';
 import { UNIT_TEMPLATES, buildLandlordRooms, todayISO, uid } from '../lib/templates';
 import { lawFor, stateFromAddress } from '../lib/stateLaws';
 import { StateRuleCard, StateSelect } from '../components/StateRule';
+import AddressField from '../components/AddressField';
+import { checkAddress } from '../lib/address';
 
 export default function UnitSetup({ unit }) {
   const { update } = useStore();
@@ -18,7 +20,7 @@ export default function UnitSetup({ unit }) {
     const law = lawFor(code);
     setF((x) => ({ ...x, state: code, refundDays: law ? String(law.days) : x.refundDays }));
   };
-  const valid = f.name.trim() && f.tenantName.trim() && f.leaseStart && f.deposit !== '';
+  const valid = f.name.trim() && !checkAddress(f.address).errors.length && f.tenantName.trim() && f.leaseStart && f.deposit !== '';
   const templateLocked = unit && unit.rooms.some((r) => r.items.some((i) => i.moveIn.photos.length || i.moveOut.status));
 
   const save = () => {
@@ -72,16 +74,17 @@ export default function UnitSetup({ unit }) {
     >
       <form className="space-y-5" onSubmit={(e) => (e.preventDefault(), valid && save())}>
         <Field label="Unit name" placeholder="Willow Court #12" value={f.name} onChange={set('name')} required />
-        <Field
+        <AddressField
           label="Full address"
           placeholder="2200 Willow Ct, Unit 12, Austin, TX 78704"
           value={f.address}
-          onChange={(e) => {
-            const address = e.target.value;
+          expectState={f.state}
+          onPick={(s) => s.state && setState(s.state)}
+          onChange={(address) => {
             const guess = !f.state && stateFromAddress(address);
             setF((x) => ({ ...x, address, ...(guess ? { state: guess, refundDays: String(lawFor(guess).days) } : {}) }));
           }}
-          hint="Written into every photo stamp."
+          hint="Start typing for suggestions. Written into every photo stamp."
         />
         <StateSelect value={f.state} onChange={setState} hint="Sets the refund deadline and the rules cited in your packet." />
         <StateRuleCard code={f.state} />

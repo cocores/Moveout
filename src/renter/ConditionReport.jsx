@@ -52,6 +52,7 @@ ${apt.tenantName || ''}`;
   return (
     <ReportScreen
       title={title}
+      help="moveInReport"
       back={`renter/${apt.id}`}
       reportId="renter-report"
       email={apt.landlordEmail}

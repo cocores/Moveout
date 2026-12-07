@@ -201,6 +201,50 @@ try {
     await p.waitForSelector('text=Coming up');
     await p.waitForSelector('text=Send deposit disposition');
   });
+
+  await step('address suggestions fill the state, and a bad address blocks saving', async () => {
+    const a = await phone();
+    // Stand in for Photon so the test doesn't depend on the network.
+    await a.route('https://photon.komoot.io/**', (r) =>
+      r.fulfill({
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({
+          features: [
+            { properties: { countrycode: 'US', housenumber: '418', street: 'Linden Avenue', city: 'Portland', state: 'Oregon', postcode: '97214', type: 'house' } },
+            { properties: { countrycode: 'CA', housenumber: '418', street: 'Linden Avenue', city: 'Toronto', state: 'Ontario', type: 'house' } },
+          ],
+        }),
+      })
+    );
+    await a.goto(URL + '#/renter/new');
+    const input = a.locator('input[role=combobox]');
+    await input.pressSequentially('418 Linden', { delay: 20 });
+    await a.waitForSelector('[role=option]:has-text("418 Linden Ave, Portland, OR 97214")');
+    assert.equal(await a.locator('[role=option]').count(), 1, 'non-US results are dropped');
+    await a.click('[role=option]');
+    assert.equal(await input.inputValue(), '418 Linden Ave, Portland, OR 97214');
+    assert.equal(await a.locator('select').first().inputValue(), 'OR');
+    await input.fill('Linden Ave, Portland, OR 972');
+    await a.locator('label:has-text("Unit #")').click();
+    await a.waitForSelector('text=Start with the building number');
+    await a.fill('input[placeholder="4B"]', '4B');
+    await a.fill('input[placeholder="1500"]', '1500');
+    assert.ok(await a.locator('button:has-text("Start walkthrough")').isDisabled());
+  });
+
+  await step('items and terms have examples', async () => {
+    await p.goto(URL + '#/renter');
+    await p.click('text=Apt 4B - Move-In Day');
+    await p.click('text=Move-in walkthrough');
+    await p.waitForSelector('text=Example: “2 door keys, 1 mailbox key, 1 pool fob.”');
+    await p.click('button:has-text("How to mark items")');
+    await p.waitForSelector('[role=dialog] >> text=Pre-existing issue');
+    await p.click('[role=dialog] [aria-label=Close]');
+    await p.goto(URL);
+    await p.click('button:has-text("Bitcoin timestamps")');
+    await p.waitForSelector('[role=dialog] >> text=OpenTimestamps');
+  });
 } finally {
   await browser.close();
   await server.close();

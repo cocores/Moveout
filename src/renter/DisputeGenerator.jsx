@@ -90,6 +90,7 @@ export default function DisputeGenerator({ apt, itemId }) {
     <ReportScreen
       title={`Deduction rebuttal — ${item.name}`}
       heading="Rebuttal"
+      help="dispute"
       subtitle={item.name}
       back={`renter/${apt.id}/dispute`}
       reportId="rebuttal"

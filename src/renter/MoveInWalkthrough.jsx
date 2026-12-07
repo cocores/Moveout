@@ -4,6 +4,8 @@ import { go } from '../lib/store';
 import { useApt } from './hooks';
 import { BottomSheet, Btn, CameraInput, Chip, Lightbox, Photo, Progress, Screen, Segmented, Timer, VoiceNote, cx } from '../components/ui';
 import { RENTER_TAGS } from '../lib/templates';
+import { RENTER_TAG_EXAMPLES, STATUS_EXAMPLES, itemExample } from '../lib/examples';
+import Explain, { OptionList } from '../components/Explain';
 import { deletePhoto } from '../lib/photos';
 import RoomIcon, { RoomHeader } from '../components/RoomIcon';
 import { celebrate, useCompletionCheer } from '../lib/celebrate';
@@ -158,7 +160,13 @@ export default function MoveInWalkthrough({ apt }) {
           );
         })}
       </nav>
-      <Progress className="mb-6" value={(done / allItems.length) * 100} />
+      <Progress className="mb-1" value={(done / allItems.length) * 100} />
+      <div className="mb-4 flex justify-end">
+        <Explain label="How to mark items" title="How to mark items">
+          <OptionList rows={STATUS_EXAMPLES.renter} />
+          <p className="mt-5 text-sm leading-relaxed text-zinc-400">Each item shows examples of what to look for. Items marked “Often charged at move-out” are the ones landlords deduct for most.</p>
+        </Explain>
+      </div>
 
       <div ref={scroller} onScroll={onScroll} className="snap-x-mandatory -mx-4 flex items-start overflow-x-auto">
         {apt.rooms.map((room) => {
@@ -173,11 +181,13 @@ export default function MoveInWalkthrough({ apt }) {
                   <div key={item.id} className="p-4">
                     <div className="mb-3">
                       <div className="text-[15px] font-medium leading-snug tracking-tight">{item.name}</div>
+                      {itemExample(item.name) && <div className="mt-1 text-[13px] leading-snug text-zinc-500">{itemExample(item.name)}</div>}
                       {item.trap && !item.status && (
                         <div className="mt-1 flex items-start gap-1.5 text-[13px] leading-snug text-zinc-500">
                           <CircleAlert size={14} className="mt-[2px] shrink-0 text-amber-400/80" />
                           <span>
                             <span className="text-amber-300/90">Often charged at move-out.</span> {item.tip}
+                            <Explain term="trap" size={14} className="-my-2 ml-0.5 h-7 w-7" />
                           </span>
                         </div>
                       )}
@@ -292,7 +302,12 @@ export default function MoveInWalkthrough({ apt }) {
             </div>
 
             <div>
-              <div className="mb-2 text-[13px] font-medium text-zinc-400">What’s wrong</div>
+              <div className="mb-1 flex items-center justify-between">
+                <span className="text-[13px] font-medium text-zinc-400">What’s wrong</span>
+                <Explain label="Examples" title="What each tag means">
+                  <OptionList rows={Object.entries(RENTER_TAG_EXAMPLES)} />
+                </Explain>
+              </div>
               <div className="flex flex-wrap gap-2">
                 {RENTER_TAGS.map((t) => (
                   <Chip

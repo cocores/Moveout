@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { itemExample, RENTER_TAG_EXAMPLES, LANDLORD_TAG_EXAMPLES } from '../src/lib/examples';
+import { RENTER_ROOMS, RENTER_EXTRA_ROOMS, RENTER_TAGS, LANDLORD_TAGS, LL_ROOMS } from '../src/lib/templates';
+
+describe('item examples', () => {
+  it('covers every built-in checklist item', () => {
+    const names = [...RENTER_ROOMS, ...RENTER_EXTRA_ROOMS].flatMap((r) => r.items.map((i) => i.name));
+    names.push(...Object.values(LL_ROOMS).flatMap((r) => r.items.map(([n]) => n)));
+    for (const n of names) expect(itemExample(n), n).not.toBe('');
+  });
+  it('picks the specific rule over a general one', () => {
+    expect(itemExample('Dishwasher')).toMatch(/rack rusted/);
+    expect(itemExample('Window locks & latches')).toMatch(/latch/);
+    expect(itemExample('Dryer vent & lint trap')).toMatch(/lint/);
+    expect(itemExample('Garage Door & Remote')).toMatch(/dented panel/);
+    expect(itemExample('Decking or concrete stains')).toMatch(/planters/);
+    expect(itemExample('Towel Bars & Fixtures')).toMatch(/towel bar/);
+    expect(itemExample('Mirror / Medicine Cabinet')).toMatch(/mirror/);
+    expect(itemExample('Floor (oil stains)')).toMatch(/oil spots/);
+  });
+  it('returns nothing for unknown items', () => expect(itemExample('Sauna')).toBe(''));
+  it('explains every tag', () => {
+    for (const t of RENTER_TAGS) expect(RENTER_TAG_EXAMPLES[t], t).toBeTruthy();
+    for (const t of LANDLORD_TAGS) expect(LANDLORD_TAG_EXAMPLES[t], t).toBeTruthy();
+  });
+});

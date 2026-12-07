@@ -30,6 +30,8 @@ A Resources section for renters and for landlords, opened from Home, either mode
 - **Photo markup**: open a photo and tap Mark up to circle, point at or draw on damage. Markup is a separate layer; the original image, its fingerprint and its timestamp proof are unchanged, and reports say the markup was added afterwards.
 - **Depreciation**: price-book entries carry a useful life. Enter an item's age in the move-out sheet and the charge is prorated (e.g. a 3-year-old repaint with a 4-year life is charged at 25%). The packet shows the full cost, age and life.
 - **Landlord move-in report**: a signed copy of the move-in inspection to send the tenant.
+- **Examples everywhere**: every checklist item shows what to look for (e.g. Blinds: "bent or missing slats, broken cord"). The ? buttons explain the walkthrough choices, tags, conditions and terms like fingerprint, Bitcoin timestamp and useful life, each with an example. Resources → "What the terms mean" lists them all. Examples are in `src/lib/examples.js` and `src/lib/glossary.js`.
+- **Addresses**: address fields suggest matches as you type, from addresses saved in the app and from [Photon](https://photon.komoot.io) (OpenStreetMap). The app checks the format offline: building number, a real state, a 5-digit ZIP, and whether the ZIP belongs to that state. When online it also looks the address up on the map. A missing building number, bad ZIP or unknown state blocks saving; other problems are warnings. Settings → Address suggestions turns map lookups off, so only addresses saved in the app are suggested and nothing typed leaves the phone.
 
 ## Remote signing
 
@@ -63,7 +65,7 @@ Use "Reset to sample data" under **Backup and proof** to start over.
 ## Tests
 
 ```
-npm test            # unit tests (Vitest): depreciation, state rules, reminders, OpenTimestamps, remote signing
+npm test            # unit tests (Vitest): depreciation, state rules, reminders, OpenTimestamps, remote signing, addresses, examples
 npm run test:e2e    # builds, serves and drives the main flows in mobile Chromium (needs Playwright)
 ```
 

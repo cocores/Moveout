@@ -9,6 +9,8 @@ import { fmtStamp } from '../lib/templates';
 import { useUnit } from './hooks';
 import { RoomHeader } from '../components/RoomIcon';
 import { celebrate } from '../lib/celebrate';
+import { CONDITION_EXAMPLES, itemExample } from '../lib/examples';
+import Explain, { OptionList } from '../components/Explain';
 
 const CONDITIONS = ['New / just replaced.', 'Good condition.', 'Fair — minor wear.', 'Worn — noted at move-in.'];
 
@@ -64,6 +66,14 @@ export default function MoveInBaseline({ unit }) {
         </div>
       )}
 
+      <div className="mb-6 flex items-start gap-2 text-sm leading-relaxed text-zinc-400">
+        <p className="flex-1">Photograph each item and pick its condition. This is what move-out gets compared with.</p>
+        <Explain label="Conditions" title="What each condition means">
+          <OptionList rows={Object.entries(CONDITION_EXAMPLES)} />
+          <p className="mt-5 text-sm leading-relaxed text-zinc-400">Record existing wear now. Anything marked Worn at move-in can’t fairly be charged at move-out.</p>
+        </Explain>
+      </div>
+
       {unit.rooms.map((room) => (
         <section key={room.id} className="mb-8">
           <RoomHeader room={room} done={room.items.filter((i) => i.moveIn.photos.length).length} />
@@ -74,6 +84,7 @@ export default function MoveInBaseline({ unit }) {
                   <div className="min-w-0 flex-1">
                     <div className="text-[15px] font-medium tracking-tight">{item.name}</div>
                     <div className="text-sm text-zinc-500">{item.moveIn.note ? item.moveIn.note.replace(/\.$/, '') : 'No condition noted'}</div>
+                    {itemExample(item.name) && <div className="mt-1 text-[13px] leading-snug text-zinc-600">{itemExample(item.name)}</div>}
                   </div>
                   <Btn
                     variant={item.moveIn.photos.length ? 'ghost' : 'secondary'}
@@ -112,7 +123,7 @@ export default function MoveInBaseline({ unit }) {
       ))}
 
       <section id="signoff" className="scroll-mt-20 pt-2">
-        <SectionTitle>Tenant sign-off</SectionTitle>
+        <SectionTitle meta={<Explain term="signingLink" />}>Tenant sign-off</SectionTitle>
         {signed ? (
           <div className="rounded-2xl bg-zinc-900/70 p-4 ring-1 ring-inset ring-white/[0.06]">
             <img src={unit.moveInSignoff.signature} alt="Tenant signature" className="h-24 w-full rounded-xl bg-[#fafafa] object-contain" />

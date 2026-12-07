@@ -9,6 +9,7 @@ import { buildBackup, readBackup, restoreBackup } from './lib/backup';
 import { shareOrDownloadFile } from './lib/exporter';
 import { getAllPhotos } from './lib/photos';
 import { runAnchors, setTimestampingEnabled } from './lib/anchor';
+import Explain from './components/Explain';
 import { fmtStamp } from './lib/templates';
 
 const mb = (n) => {
@@ -223,7 +224,23 @@ export default function Settings() {
         restore on any device.
       </p>
 
-      <Group title="Independent timestamps">
+      <Group title="Address suggestions">
+        <Row>
+          <div className="min-w-0 flex-1">
+            <div className="text-[15px] font-medium tracking-tight">Suggest and check addresses on the map</div>
+            <div className="text-sm leading-snug text-zinc-500">
+              Sends what you type in address fields to Photon, a free OpenStreetMap search service, and nothing else. Off: suggestions come only from addresses saved in this app.
+            </div>
+          </div>
+          <Toggle
+            label="Address suggestions"
+            on={settings.addressLookup !== false}
+            onChange={(v) => update((s) => (s.settings = { ...(s.settings || {}), addressLookup: v }))}
+          />
+        </Row>
+      </Group>
+
+      <Group title="Independent timestamps" action={<Explain term="timestamp" label="What’s this?" />}>
         <Row>
           <div className="min-w-0 flex-1">
             <div className="text-[15px] font-medium tracking-tight">Timestamp photos with OpenTimestamps</div>

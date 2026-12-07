@@ -8,6 +8,7 @@ import { addDays, fmtDate, fmtStamp, money, todayISO } from '../lib/templates';
 import { useUnit } from './hooks';
 import { celebrate } from '../lib/celebrate';
 import { LAW_DISCLAIMER, lawFor, stateDeadline, stateFromAddress } from '../lib/stateLaws';
+import AddressField from '../components/AddressField';
 import { StateRuleCard } from '../components/StateRule';
 
 export default function DeductionPacket({ unit }) {
@@ -56,6 +57,7 @@ ${company}`;
     <ReportScreen
       title={title}
       heading="Deduction packet"
+      help="packet"
       subtitle={`${unit.name} · ${unit.tenantName}`}
       back={`landlord/${unit.id}`}
       reportId="deduction-packet"
@@ -125,7 +127,7 @@ ${company}`;
                 <Field label="Move-out date" type="date" value={unit.moveOut.date || ''} onChange={(e) => upd((u) => (u.moveOut.date = e.target.value))} />
                 <Field label="Deadline (days)" type="number" inputMode="numeric" value={unit.refundDays} onChange={(e) => upd((u) => (u.refundDays = Number(e.target.value) || 0))} />
               </div>
-              <Field label="Tenant forwarding address" value={unit.moveOut.forwardingAddress || ''} onChange={(e) => upd((u) => (u.moveOut.forwardingAddress = e.target.value))} />
+              <AddressField label="Tenant forwarding address" value={unit.moveOut.forwardingAddress || ''} onChange={(v) => upd((u) => (u.moveOut.forwardingAddress = v))} />
               <Field label="Company name on packet" value={company} onChange={(e) => update((s) => (s.landlord.company = e.target.value))} />
               {signing ? (
                 <SignaturePad onChange={(sig) => upd((u) => (u.moveOut.landlordSignature = sig ? { image: sig, ts: Date.now() } : null))} />

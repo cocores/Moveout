@@ -3,6 +3,8 @@ import { useStore } from '../lib/store';
 import { IconButton, Screen } from '../components/ui';
 import { DEFAULT_PRICE_BOOK, lifeOf, uid } from '../lib/templates';
 
+import Explain, { Example } from '../components/Explain';
+
 export default function PriceBook() {
   const { state, update } = useStore();
   const book = state.landlord.priceBook;
@@ -28,8 +30,9 @@ export default function PriceBook() {
       <p className="mb-6 text-sm leading-relaxed text-zinc-400">
         Marking an item damaged or missing during move-out fills in its cost from this list. Changes apply to new deductions only. “Life” is the useful
         life in years: a charge is reduced for the age of what was damaged, as most courts expect. Leave it blank for keys, cleaning and other non-wearing
-        charges.
+        charges. <Explain term="depreciation" label="How life works" className="-my-2" />
       </p>
+      <Example className="mb-6">A tenant left a hole in the wall. “Wall Patch &amp; Paint” costs $150 and paint lasts 4 years. The walls were painted 1 year ago, so 75% of the life is left and the charge is $112.50.</Example>
       <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
         {book.map((p) => (
           <div key={p.id} className="flex items-center gap-1 py-1 pl-2 pr-1">

@@ -5,10 +5,11 @@ import { mailto, printReport, shareOrDownloadFile, slug } from '../lib/exporter'
 import { sha256, shortHash, usePhoto } from '../lib/photos';
 import { fmtStamp } from '../lib/templates';
 import { proofStatus } from '../lib/proof';
+import Explain from './Explain';
 import { MarkupOverlay } from './Markup';
 
 /** Screen wrapper for reports: real PDF export (share sheet or download), print, and an email draft. */
-export function ReportScreen({ title, heading, subtitle, back, reportId, email, emailSubject, emailBody, children, extraActions }) {
+export function ReportScreen({ title, heading, subtitle, back, reportId, email, emailSubject, emailBody, children, extraActions, help }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const canShareFiles = typeof navigator !== 'undefined' && !!navigator.canShare;
@@ -34,6 +35,7 @@ export function ReportScreen({ title, heading, subtitle, back, reportId, email, 
       title={heading || title}
       subtitle={subtitle}
       back={back}
+      right={help ? <Explain term={help} size={20} className="h-12 w-12" /> : undefined}
       wide
       footer={
         <>

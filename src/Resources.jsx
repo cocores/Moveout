@@ -8,6 +8,8 @@ import { resourcesFor } from './lib/stateResources';
 import { WEAR_VS_DAMAGE, demandLetter, landlordGuides, renterGuides, walkthroughNotice } from './lib/guides';
 import { DEFAULT_PRICE_BOOK, fmtDate, lifeOf, money, todayISO } from './lib/templates';
 import { mailto } from './lib/exporter';
+import { GLOSSARY, GLOSSARY_ORDER } from './lib/glossary';
+import { Example } from './components/Explain';
 
 const search = (q) => `https://www.google.com/search?q=${encodeURIComponent(q)}`;
 const host = (u) => {
@@ -306,6 +308,23 @@ export default function Resources({ role: roleParam, stateParam, contextId }) {
               </p>
             </Guide>
           )}
+          <Guide
+            g={{ id: 'terms', title: 'What the terms mean', summary: 'Every term in the app, with an example.' }}
+            open={open === 'terms'}
+            onToggle={() => setOpen(open === 'terms' ? '' : 'terms')}
+          >
+            <dl className="space-y-5">
+              {GLOSSARY_ORDER.map((k) => (
+                <div key={k} id={`term-${k}`}>
+                  <dt className="text-[15px] font-medium text-zinc-100">{GLOSSARY[k].term}</dt>
+                  <dd className="mt-1 space-y-2">
+                    <p className="text-sm leading-relaxed text-zinc-400">{GLOSSARY[k].what}</p>
+                    <Example>{GLOSSARY[k].example}</Example>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </Guide>
         </div>
       </Group>
 

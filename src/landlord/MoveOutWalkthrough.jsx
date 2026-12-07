@@ -5,6 +5,8 @@ import { BottomSheet, Btn, CameraInput, Chip, Lightbox, Photo, Progress, Screen,
 import { LANDLORD_TAGS, depreciate, fmtStamp, lifeOf, money } from '../lib/templates';
 import { deletePhoto } from '../lib/photos';
 import { useUnit } from './hooks';
+import { LANDLORD_TAG_EXAMPLES, STATUS_EXAMPLES, itemExample } from '../lib/examples';
+import Explain, { OptionList } from '../components/Explain';
 import RoomIcon, { RoomHeader } from '../components/RoomIcon';
 import { celebrate, useCompletionCheer } from '../lib/celebrate';
 
@@ -182,7 +184,13 @@ export default function MoveOutWalkthrough({ unit }) {
           );
         })}
       </nav>
-      <Progress className="mb-6" value={(roomsDone / unit.rooms.length) * 100} />
+      <Progress className="mb-1" value={(roomsDone / unit.rooms.length) * 100} />
+      <div className="mb-4 flex justify-end">
+        <Explain label="OK, damaged or missing?" title="How to mark items">
+          <OptionList rows={STATUS_EXAMPLES.landlord} />
+          <p className="mt-5 text-sm leading-relaxed text-zinc-400">Compare with the move-in photo shown next to each item. Normal wear and tear counts as OK.</p>
+        </Explain>
+      </div>
 
       <div ref={scroller} onScroll={onScroll} className="snap-x-mandatory -mx-4 flex items-start overflow-x-auto">
         {unit.rooms.map((room) => {
@@ -211,7 +219,10 @@ export default function MoveOutWalkthrough({ unit }) {
                         ) : (
                           <div className="h-10 w-10 shrink-0 rounded-lg bg-white/[0.04]" title="No move-in photo" />
                         )}
-                        <div className="min-w-0 flex-1 text-[15px] font-medium leading-snug tracking-tight">{item.name}</div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[15px] font-medium leading-snug tracking-tight">{item.name}</div>
+                          {itemExample(item.name) && <div className="mt-0.5 text-[13px] leading-snug text-zinc-500">{itemExample(item.name)}</div>}
+                        </div>
                       </div>
                       <Segmented
                         value={s}
@@ -335,7 +346,12 @@ export default function MoveOutWalkthrough({ unit }) {
             )}
 
             <div>
-              <div className="mb-2 text-[13px] font-medium text-zinc-400">Finding</div>
+              <div className="mb-1 flex items-center justify-between">
+                <span className="text-[13px] font-medium text-zinc-400">Finding</span>
+                <Explain label="Examples" title="What each finding means">
+                  <OptionList rows={Object.entries(LANDLORD_TAG_EXAMPLES)} />
+                </Explain>
+              </div>
               <div className="flex flex-wrap gap-2">
                 {LANDLORD_TAGS.map((t) => (
                   <Chip key={t} tone="danger" active={sItem.moveOut.tags.includes(t)} onClick={() => toggleTag(t)}>
@@ -415,7 +431,9 @@ export default function MoveOutWalkthrough({ unit }) {
                           <span className="pl-1 text-xs text-zinc-500">yr</span>
                         </label>
                         <label className="flex h-12 items-center px-3.5">
-                          <span className="flex-1 text-sm text-zinc-500">Useful life</span>
+                          <span className="flex flex-1 items-center text-sm text-zinc-500">
+                            Useful life <Explain term="depreciation" size={14} className="h-7 w-7" />
+                          </span>
                           <input
                             type="number"
                             inputMode="numeric"
