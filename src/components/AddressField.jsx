@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { CircleAlert, CircleCheck, History, Loader2, MapPin } from 'lucide-react';
 import { useStore } from '../lib/store';
-import { checkAddress, localMatches, mapSuggestions, verifyOnMap } from '../lib/address';
+import { checkAddress, localMatches, mapSuggestions, tidyAddress, verifyOnMap } from '../lib/address';
 import { cx } from './ui';
 
 /**
@@ -21,7 +21,13 @@ export default function AddressField({ label, value, onChange, onPick, expectSta
   const [active, setActive] = useState(-1);
   const [map, setMap] = useState(null); // null | 'checking' | 'found' | 'street' | 'notfound' | 'unknown'
   const [dismissed, setDismissed] = useState(false);
+  const [didYouMean, setDidYouMean] = useState([]);
   const picked = useRef('');
+  const blurTimer = useRef(null);
+  const inputRef = useRef(null);
+  const latest = useRef(value || '');
+  latest.current = value || '';
+  useEffect(() => () => clearTimeout(blurTimer.current), []);
 
   const q = value || '';
   const local = focused ? localMatches(state, q) : [];
@@ -57,26 +63,43 @@ export default function AddressField({ label, value, onChange, onPick, expectSta
 
   // Once they leave the field, look the address up on the map (when allowed).
   useEffect(() => {
-    if (focused || !touched || !lookup || !online || check.errors.length || !check.parts.state || !check.parts.number) {
+    if (focused || !touched || !lookup || !online || check.errors.length || !check.parts.number) {
       if (!focused && !q.trim()) setMap(null);
+      setDidYouMean([]);
       return;
     }
     if (q === picked.current && map === 'found') return;
     const ctrl = new AbortController();
+    const offer = () =>
+      mapSuggestions(q, { signal: ctrl.signal, limit: 3 })
+        .then((r) => !ctrl.signal.aborted && setDidYouMean(r.filter((x) => x.exact && x.address !== q)))
+        .catch(() => {});
     setMap('checking');
-    verifyOnMap(q, { signal: ctrl.signal })
-      .then(setMap)
-      .catch(() => !ctrl.signal.aborted && setMap('unknown'));
+    setDidYouMean([]);
+    if (!check.parts.state || !check.parts.city) {
+      // Incomplete: look for the full address instead of checking a partial one.
+      offer().finally(() => !ctrl.signal.aborted && setMap(null));
+    } else {
+      verifyOnMap(q, { signal: ctrl.signal })
+        .then((m) => {
+          setMap(m);
+          if (m === 'notfound' || m === 'street') offer();
+        })
+        .catch(() => !ctrl.signal.aborted && setMap('unknown'));
+    }
     return () => ctrl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, focused, touched, lookup, online]);
 
   const pick = (s) => {
+    clearTimeout(blurTimer.current);
     picked.current = s.address;
+    latest.current = s.address;
     onChange(s.address);
     onPick?.(s);
     setActive(-1);
     setTouched(true);
+    setDidYouMean([]);
     setMap(s.exact ? 'found' : null);
   };
 
@@ -116,18 +139,32 @@ export default function AddressField({ label, value, onChange, onPick, expectSta
       <div className="relative">
         <input
           id={id}
+          ref={inputRef}
           value={q}
           onChange={(e) => {
             picked.current = '';
+            setFocused(true);
+            setDidYouMean([]);
             setDismissed(false);
             setActive(-1);
             setMap(null);
             onChange(e.target.value);
           }}
-          onFocus={() => setFocused(true)}
+          onFocus={() => {
+            clearTimeout(blurTimer.current);
+            setFocused(true);
+          }}
           onBlur={() => {
-            setFocused(false);
-            setTouched(true);
+            // Wait a moment: on iPhone the field blurs before a tap on a suggestion lands.
+            blurTimer.current = setTimeout(() => {
+              setFocused(false);
+              setTouched(true);
+              const now = latest.current;
+              if (now !== picked.current) {
+                const tidy = tidyAddress(now);
+                if (tidy !== now) onChange(tidy);
+              }
+            }, 250);
           }}
           onKeyDown={onKey}
           placeholder={placeholder}
@@ -164,7 +201,12 @@ export default function AddressField({ label, value, onChange, onPick, expectSta
               role="option"
               aria-selected={i === active}
               onPointerDown={(e) => e.preventDefault()}
-              onClick={() => pick(s)}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                pick(s);
+                setFocused(false);
+                inputRef.current?.blur(); // close the keyboard; the address is complete
+              }}
               className={cx('flex min-h-12 cursor-pointer items-center gap-3 px-3.5 py-2.5 text-sm', i === active ? 'bg-white/[0.08]' : 'active:bg-white/[0.06]')}
             >
               {s.source === 'saved' ? <History size={16} className="shrink-0 text-zinc-500" /> : <MapPin size={16} className="shrink-0 text-[var(--brand)]" />}
@@ -184,6 +226,24 @@ export default function AddressField({ label, value, onChange, onPick, expectSta
             </li>
           )}
         </ul>
+      )}
+
+      {showCheck && didYouMean.length > 0 && (
+        <div className="fade-in mt-2 overflow-hidden rounded-2xl bg-[color-mix(in_oklab,var(--brand)_10%,transparent)] ring-1 ring-inset ring-[color-mix(in_oklab,var(--brand)_25%,transparent)]">
+          <div className="px-3.5 pt-2.5 text-xs font-medium text-zinc-400">Did you mean</div>
+          {didYouMean.map((s) => (
+            <button
+              key={s.address}
+              type="button"
+              onClick={() => pick(s)}
+              className="press flex min-h-12 w-full items-center gap-3 px-3.5 py-2 text-left text-sm text-zinc-100"
+            >
+              <MapPin size={16} className="shrink-0 text-[var(--brand)]" />
+              <span className="min-w-0 flex-1">{s.address}</span>
+              <span className="shrink-0 text-xs font-semibold text-[var(--brand)]">Use</span>
+            </button>
+          ))}
+        </div>
       )}
 
       {msgs.length > 0 ? (

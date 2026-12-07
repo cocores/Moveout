@@ -231,6 +231,16 @@ try {
     await a.fill('input[placeholder="4B"]', '4B');
     await a.fill('input[placeholder="1500"]', '1500');
     assert.ok(await a.locator('button:has-text("Start walkthrough")').isDisabled());
+
+    // Typed without picking: tidied on leaving the field, then offered the full address.
+    await input.fill('');
+    await input.pressSequentially('418 linden ave', { delay: 10 });
+    await a.locator('text=Five fields').click();
+    await a.waitForSelector('text=Did you mean');
+    assert.equal(await input.inputValue(), '418 Linden Ave');
+    await a.click('button:has-text("418 Linden Ave, Portland, OR 97214")');
+    assert.equal(await input.inputValue(), '418 Linden Ave, Portland, OR 97214');
+    assert.ok(!(await a.locator('button:has-text("Start walkthrough")').isDisabled()));
   });
 
   await step('items and terms have examples', async () => {

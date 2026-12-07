@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkAddress, formatPhoton, localMatches, parseAddress, shortStreet, stateForZip } from '../src/lib/address';
+import { checkAddress, formatPhoton, localMatches, parseAddress, shortStreet, stateForZip, tidyAddress } from '../src/lib/address';
 
 describe('parseAddress', () => {
   it('splits a full address', () => {
@@ -55,4 +55,25 @@ describe('suggestions', () => {
     const state = { landlord: { units: [{ address: '2200 Willow Ct, Austin, TX 78704', moveOut: {} }] }, renter: { apartments: [] } };
     expect(localMatches(state, 'willow')[0]).toMatchObject({ address: '2200 Willow Ct, Austin, TX 78704', state: 'TX', source: 'saved' });
   });
+});
+
+describe('formatting', () => {
+  it('uses the borough as the city in New York City', () => {
+    const f = { properties: { countrycode: 'US', housenumber: '627', street: 'Gates Avenue', locality: 'Bedford-Stuyvesant', district: 'Brooklyn', city: 'New York', state: 'New York', postcode: '11221', type: 'house' } };
+    expect(formatPhoton(f).address).toBe('627 Gates Ave, Brooklyn, NY 11221');
+    const q = { properties: { ...f.properties, district: 'Queens', locality: 'Astoria', postcode: '11102' } };
+    expect(formatPhoton(q).address).toBe('627 Gates Ave, Astoria, NY 11102');
+    const m = { properties: { ...f.properties, district: 'Manhattan', postcode: '10001' } };
+    expect(formatPhoton(m).address).toBe('627 Gates Ave, New York, NY 10001');
+  });
+  it.each([
+    ['627 gates ave', '627 Gates Ave'],
+    ['627 gates avenue, brooklyn, ny 11221', '627 Gates Ave, Brooklyn, NY 11221'],
+    ['627 gates ave brooklyn ny 11221', '627 Gates Ave Brooklyn NY 11221'],
+    ['418 se linden ave apt 4,portland , or', '418 SE Linden Ave Apt 4, Portland, OR'],
+    ['12 w 5th st, new york, ny', '12 W 5th St, New York, NY'],
+    ['9 McDonald Ave, Brooklyn, NY 11218', '9 McDonald Ave, Brooklyn, NY 11218'],
+    ['5 main st, st louis, mo 63101', '5 Main St, St Louis, MO 63101'],
+    ['100 indiana ave, gary, in 46402', '100 Indiana Ave, Gary, IN 46402'],
+  ])('tidies %s', (a, b) => expect(tidyAddress(a)).toBe(b));
 });

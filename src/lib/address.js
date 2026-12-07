@@ -112,6 +112,52 @@ export function shortStreet(street = '') {
   return w.join(' ');
 }
 
+const BOROUGHS = ['Brooklyn', 'Bronx', 'The Bronx', 'Staten Island', 'Queens'];
+
+/** The city name mail uses. In New York City that's the borough (Brooklyn, Bronx, Staten Island), not "New York". */
+function mailingCity(p) {
+  const city = p.city || p.town || p.village || p.locality || p.county || '';
+  if (city === 'New York' && BOROUGHS.includes(p.district)) {
+    if (p.district === 'Queens') return p.locality && !/^Queens/.test(p.locality) ? p.locality : 'Queens';
+    return p.district === 'The Bronx' ? 'Bronx' : p.district;
+  }
+  return city;
+}
+
+const SUFFIX_FIX = { ...Object.fromEntries(Object.values(ABBR).map((a) => [a.toLowerCase(), a])), ...Object.fromEntries(Object.entries(ABBR)) };
+const DIR_FIX = { n: 'N', s: 'S', e: 'E', w: 'W', ne: 'NE', nw: 'NW', se: 'SE', sw: 'SW', ...DIRS };
+const UNIT_FIX = { apt: 'Apt', apartment: 'Apt', unit: 'Unit', ste: 'Ste', suite: 'Ste', fl: 'Fl', floor: 'Fl', bldg: 'Bldg' };
+
+/**
+ * Tidy what someone typed into the usual mailing format without moving anything around:
+ * "627 gates ave, brooklyn, ny 11221" → "627 Gates Ave, Brooklyn, NY 11221".
+ * Words already typed with capitals are left alone (McDonald, SE, PO).
+ */
+export function tidyAddress(raw = '') {
+  const s = String(raw).replace(/\s+/g, ' ').replace(/\s*,\s*/g, ', ').trim().replace(/,$/, '');
+  if (!s) return s;
+  const tokens = s.split(' ');
+  return tokens
+    .map((tok, i) => {
+      const comma = tok.endsWith(',') ? ',' : '';
+      const w = comma ? tok.slice(0, -1) : tok;
+      const lower = w.toLowerCase();
+      const prevComma = i > 0 && tokens[i - 1].endsWith(',');
+      const nextZip = /^\d{5}(-\d{4})?,?$/.test(tokens[i + 1] || '');
+      const isLast = i === tokens.length - 1;
+      let out = w;
+      if (/^\d+(st|nd|rd|th)$/i.test(w)) out = lower; // 5th, 21st
+      else if (/^[a-z]{2}$/i.test(w) && lawFor(w.toUpperCase()) && (nextZip || (prevComma && (isLast || nextZip)))) out = w.toUpperCase();
+      else if (w !== lower) out = w; // typed with capitals on purpose
+      else if (i > 0 && DIR_FIX[lower] && (i === 1 || /^\d/.test(tokens[i - 1]))) out = DIR_FIX[lower];
+      else if (i > 1 && SUFFIX_FIX[lower] && !prevComma) out = SUFFIX_FIX[lower];
+      else if (UNIT_FIX[lower]) out = UNIT_FIX[lower];
+      else if (/^[a-z]/.test(w)) out = w.replace(/(^|[-'])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+      return out + comma;
+    })
+    .join(' ');
+}
+
 /** Format a Photon feature as a one-line US address, or null if it isn't a usable US result. */
 export function formatPhoton(f, typedNumber = '') {
   const p = f?.properties || {};
@@ -120,7 +166,7 @@ export function formatPhoton(f, typedNumber = '') {
   const street = p.street || (p.type === 'street' ? p.name : '');
   if (!street || !state) return null;
   const number = p.housenumber || typedNumber;
-  const city = p.city || p.town || p.village || p.locality || p.county || '';
+  const city = mailingCity(p);
   const line = `${number ? number + ' ' : ''}${shortStreet(street)}${city ? ', ' + city : ''}, ${state}${p.postcode ? ' ' + p.postcode : ''}`;
   return { address: line, state, zip: p.postcode || '', exact: !!p.housenumber, source: 'map' };
 }
