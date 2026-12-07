@@ -43,6 +43,8 @@ Home shows what's coming up: deposit dispositions due (from the state deadline, 
 
 Settings → Appearance: System, Light or Dark. Reports and PDFs always print on white.
 
+The lime accent marks main actions, progress and selected options. Each room has an icon. Taps, sheets and screens have spring motion. Finishing a room, a walkthrough, a signature or a sent packet sets off confetti and a short vibration where the phone supports it. Animations and confetti are off when the system's Reduce Motion setting is on.
+
 ## Backup & storage
 All app data autosaves to `localStorage`, and photos are kept in IndexedDB on the device. **Backup and proof** saves one backup file (all data, photos and proofs) to share or download, and restores it on any device. It also shows storage use and can ask the browser to protect the data from automatic cleanup; the app asks automatically after the first photo. The home screen shows a "Backup due" reminder after 7 days. A service worker caches the app and the PDF engine for offline use.
 

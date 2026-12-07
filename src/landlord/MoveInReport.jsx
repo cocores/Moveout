@@ -5,6 +5,7 @@ import { Btn } from '../components/ui';
 import { DocHeader, DocSection, Fingerprint, KV, Page, ReportPhoto, ReportScreen, SignatureLine, useFingerprint } from '../components/Report';
 import { UNIT_TEMPLATES, fmtDate, fmtStamp, money } from '../lib/templates';
 import { useUnit } from './hooks';
+import { celebrate } from '../lib/celebrate';
 
 /** Landlord's signed move-in inspection, sent to the tenant so both sides hold the same baseline. */
 export default function MoveInReport({ unit }) {
@@ -55,7 +56,10 @@ ${company}`;
         ) : (
           <div className="flex items-center gap-3 rounded-2xl bg-zinc-900/70 p-3 pl-4 ring-1 ring-inset ring-white/[0.06]">
             <p className="flex-1 text-sm leading-snug text-zinc-400">Many states require giving the tenant a copy. Log when you sent it.</p>
-            <Btn variant="secondary" onClick={() => upd((u) => (u.moveInReportSentAt = Date.now()))}>
+            <Btn variant="secondary" onClick={() => {
+                upd((u) => (u.moveInReportSentAt = Date.now()));
+                celebrate();
+              }}>
               Mark sent
             </Btn>
           </div>

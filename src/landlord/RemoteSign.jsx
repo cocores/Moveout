@@ -7,6 +7,7 @@ import { fmtStamp } from '../lib/templates';
 import { mailto } from '../lib/exporter';
 import { buildSignRequest, buildSignedReply, decodePayload, expandSignature, summaryFingerprint, verifyReply } from '../lib/remoteSign';
 import { shortHash } from '../lib/photos';
+import { celebrate } from '../lib/celebrate';
 
 async function shareLink({ url, title, text, email, subject }) {
   if (navigator.share) {
@@ -139,7 +140,10 @@ export function SignRequestScreen({ data }) {
     );
 
   const photos = req.rooms.reduce((n, r) => n + r.items.reduce((m, i) => m + i.photos.length, 0), 0);
-  const sign = async () => setReply(await buildSignedReply(req, name.trim(), sig));
+  const sign = async () => {
+    setReply(await buildSignedReply(req, name.trim(), sig));
+    celebrate({ big: true });
+  };
 
   return (
     <Screen title="Sign move-in inspection" subtitle={req.unit} back="">
@@ -175,7 +179,7 @@ export function SignRequestScreen({ data }) {
       {reply ? (
         <div className="space-y-3 rounded-2xl bg-emerald-400/10 p-4 ring-1 ring-inset ring-emerald-400/30">
           <div className="flex items-center gap-2 text-[15px] font-medium text-emerald-300">
-            <Check size={16} /> Signed. Now send it back.
+            <Check size={16} className="pop-in" /> Signed! Now send it back.
           </div>
           <p className="text-sm text-zinc-300">Your signature is in this link. Send it to {req.company} so they can attach it.</p>
           <Btn
@@ -202,7 +206,7 @@ export function SignRequestScreen({ data }) {
           <Field label="Your name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
           <SignaturePad onChange={setSig} />
           <button type="button" onClick={() => setAgree(!agree)} className="flex min-h-12 w-full items-start gap-3 text-left text-sm leading-snug text-zinc-300">
-            <span className={cx('mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md ring-1 ring-inset', agree ? 'bg-zinc-50 text-zinc-950 ring-zinc-50' : 'ring-white/25')}>
+            <span className={cx('mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md ring-1 ring-inset', agree ? 'bg-[var(--brand)] text-[var(--brand-ink)] ring-[var(--brand)]' : 'ring-white/25')}>
               {agree && <Check size={13} strokeWidth={3} />}
             </span>
             I’ve reviewed the photos and notes, and they accurately show the unit’s condition at move-in.
@@ -238,6 +242,7 @@ export function SignedReplyScreen({ data }) {
       const u = s.landlord.units.find((x) => x.id === reply.unitId);
       u.moveInSignoff = { name: reply.name, signature: reply.signature, ts: reply.ts, remote: true, fp: reply.fp, receivedAt: Date.now() };
     });
+    celebrate({ big: true });
     go(`landlord/${reply.unitId}`);
   };
 

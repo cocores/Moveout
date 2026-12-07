@@ -5,6 +5,8 @@ import { useApt } from './hooks';
 import { BottomSheet, Btn, CameraInput, Chip, Lightbox, Photo, Progress, Screen, Segmented, Timer, VoiceNote, cx } from '../components/ui';
 import { RENTER_TAGS } from '../lib/templates';
 import { deletePhoto } from '../lib/photos';
+import RoomIcon, { RoomHeader } from '../components/RoomIcon';
+import { celebrate, useCompletionCheer } from '../lib/celebrate';
 
 const MAX_PHOTOS = 3;
 
@@ -72,7 +74,10 @@ export default function MoveInWalkthrough({ apt }) {
         });
     });
 
+  useCompletionCheer(apt.rooms.filter((r) => r.items.length && r.items.every((i) => i.status)).map((r) => r.id));
+
   const finish = () => {
+    celebrate({ big: true });
     upd((a) => {
       a.moveIn.completedAt = Date.now();
       if (a.moveIn.startedAt) a.moveIn.durationSec = Math.round((a.moveIn.completedAt - a.moveIn.startedAt) / 1000);
@@ -146,7 +151,7 @@ export default function MoveInWalkthrough({ apt }) {
                 i === idx ? 'bg-white/[0.08] font-medium text-zinc-50' : 'text-zinc-500'
               )}
             >
-              {complete && <Check size={14} className="text-emerald-400" strokeWidth={2.5} />}
+              {complete ? <Check size={14} className="pop-in text-emerald-400" strokeWidth={2.5} /> : <RoomIcon room={r} size={14} className="opacity-70" />}
               {r.name}
               {iss > 0 && <span className="tabular text-xs text-amber-400">{iss}</span>}
             </button>
@@ -161,12 +166,7 @@ export default function MoveInWalkthrough({ apt }) {
           const roomDone = room.items.length - remaining;
           return (
             <section key={room.id} className="w-full shrink-0 snap-center px-4" aria-label={room.name}>
-              <div className="mb-4 flex items-baseline justify-between">
-                <h2 className="text-2xl font-semibold tracking-tight">{room.name}</h2>
-                <span className="tabular text-sm text-zinc-500">
-                  {roomDone}/{room.items.length}
-                </span>
-              </div>
+              <RoomHeader room={room} done={roomDone} />
 
               <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
                 {room.items.map((item) => (

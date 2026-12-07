@@ -5,6 +5,8 @@ import { BottomSheet, Btn, CameraInput, Chip, Lightbox, Photo, Progress, Screen,
 import { LANDLORD_TAGS, depreciate, fmtStamp, lifeOf, money } from '../lib/templates';
 import { deletePhoto } from '../lib/photos';
 import { useUnit } from './hooks';
+import RoomIcon, { RoomHeader } from '../components/RoomIcon';
+import { celebrate, useCompletionCheer } from '../lib/celebrate';
 
 const EMPTY_OUT = { status: null, tags: [], photos: [], note: '', priceId: null, cost: 0, fullCost: 0, age: null, life: null, at: null };
 
@@ -107,7 +109,10 @@ export default function MoveOutWalkthrough({ unit }) {
       }
     });
 
+  useCompletionCheer(unit.rooms.filter((r) => r.roomOk || (r.items.length && r.items.every((x) => x.moveOut.status))).map((r) => r.id));
+
   const finish = () => {
+    celebrate({ big: true });
     upd((u) => {
       u.moveOut.completedAt = Date.now();
       if (!u.moveOut.date) u.moveOut.date = new Date().toISOString().slice(0, 10);
@@ -170,7 +175,7 @@ export default function MoveOutWalkthrough({ unit }) {
                 i === idx ? 'bg-white/[0.08] font-medium text-zinc-50' : 'text-zinc-500'
               )}
             >
-              {done && <Check size={14} className="text-emerald-400" strokeWidth={2.5} />}
+              {done ? <Check size={14} className="pop-in text-emerald-400" strokeWidth={2.5} /> : <RoomIcon room={r} size={14} className="opacity-70" />}
               {r.name}
               {n > 0 && <span className="tabular text-xs text-red-400">{n}</span>}
             </button>
@@ -185,10 +190,12 @@ export default function MoveOutWalkthrough({ unit }) {
           const roomTotal = room.items.reduce((t, i) => t + (i.moveOut.status === 'damaged' || i.moveOut.status === 'missing' ? Number(i.moveOut.cost) || 0 : 0), 0);
           return (
             <section key={room.id} className="w-full shrink-0 snap-center px-4" aria-label={room.name}>
-              <div className="mb-4 flex items-baseline justify-between">
-                <h2 className="text-2xl font-semibold tracking-tight">{room.name}</h2>
-                {roomTotal > 0 && <span className="tabular text-sm text-red-300">{money(roomTotal)}</span>}
-              </div>
+              <RoomHeader
+                room={room}
+                done={room.items.filter((x) => x.moveOut.status).length}
+                complete={allDone}
+                right={roomTotal > 0 ? <span className="tabular text-sm text-red-300">{money(roomTotal)}</span> : undefined}
+              />
               <Btn variant={allDone ? 'good' : 'primary'} className="mb-4 w-full" icon={Check} onClick={() => markRoomOk(room)}>
                 {allDone ? 'Room complete' : 'Mark room OK'}
               </Btn>
@@ -285,7 +292,7 @@ export default function MoveOutWalkthrough({ unit }) {
                       target.current = { roomId: sRoom.id, itemId: sItem.id, label: `${sRoom.name} — ${sItem.name}` };
                       camera.current?.open();
                     }}
-                    className="grid aspect-[4/3] w-full place-items-center rounded-xl bg-zinc-50 text-zinc-950 transition active:bg-zinc-300"
+                    className="grid aspect-[4/3] w-full place-items-center rounded-xl bg-[var(--brand)] text-[var(--brand-ink)] press"
                   >
                     <span className="flex flex-col items-center gap-1.5 text-sm font-medium">
                       <Camera size={22} /> Open camera

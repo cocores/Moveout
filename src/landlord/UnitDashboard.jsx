@@ -12,7 +12,7 @@ function Action({ n, title, desc, done, onClick, meta }) {
       <div
         className={cx(
           'grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-medium tabular ring-1 ring-inset',
-          done ? 'bg-zinc-50 text-zinc-950 ring-zinc-50' : 'text-zinc-400 ring-white/12'
+          done ? 'bg-[var(--brand)] text-[var(--brand-ink)] ring-[var(--brand)]' : 'text-zinc-400 ring-white/12'
         )}
       >
         {done ? <Check size={15} strokeWidth={2.5} /> : n}

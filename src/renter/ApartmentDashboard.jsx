@@ -12,7 +12,7 @@ function Step({ n, title, desc, done, active, onClick, children, last }) {
         <div
           className={cx(
             'z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-medium tabular ring-1 ring-inset',
-            done ? 'bg-zinc-50 text-zinc-950 ring-zinc-50' : active ? 'bg-zinc-950 text-zinc-50 ring-zinc-400' : 'bg-zinc-950 text-zinc-500 ring-white/10'
+            done ? 'bg-[var(--brand)] text-[var(--brand-ink)] ring-[var(--brand)]' : active ? 'bg-zinc-950 text-zinc-50 ring-zinc-400' : 'bg-zinc-950 text-zinc-500 ring-white/10'
           )}
         >
           {done ? <Check size={15} strokeWidth={2.5} /> : n}

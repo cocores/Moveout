@@ -106,7 +106,7 @@ export default function UnitSetup({ unit }) {
                 onClick={() => setF({ ...f, template: k })}
                 className={cx(
                   'min-h-16 rounded-xl px-2 text-left text-[15px] font-medium tracking-tight ring-1 ring-inset transition disabled:opacity-40',
-                  f.template === k ? 'bg-zinc-50 text-zinc-950 ring-zinc-50' : 'bg-zinc-900 text-zinc-200 ring-white/10'
+                  f.template === k ? 'bg-[var(--brand)] text-[var(--brand-ink)] ring-[var(--brand)]' : 'bg-zinc-900 text-zinc-200 ring-white/10'
                 )}
               >
                 <span className="block pl-1.5">{t.label}</span>

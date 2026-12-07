@@ -7,6 +7,8 @@ import { Btn, CameraInput, Field, Lightbox, Photo, Screen, SectionTitle, cx } fr
 import SignaturePad from '../components/SignaturePad';
 import { fmtStamp } from '../lib/templates';
 import { useUnit } from './hooks';
+import { RoomHeader } from '../components/RoomIcon';
+import { celebrate } from '../lib/celebrate';
 
 const CONDITIONS = ['New / just replaced.', 'Good condition.', 'Fair — minor wear.', 'Worn — noted at move-in.'];
 
@@ -64,7 +66,7 @@ export default function MoveInBaseline({ unit }) {
 
       {unit.rooms.map((room) => (
         <section key={room.id} className="mb-8">
-          <SectionTitle meta={`${room.items.filter((i) => i.moveIn.photos.length).length}/${room.items.length}`}>{room.name}</SectionTitle>
+          <RoomHeader room={room} done={room.items.filter((i) => i.moveIn.photos.length).length} />
           <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
             {room.items.map((item) => (
               <div key={item.id} className="p-4">
@@ -96,7 +98,7 @@ export default function MoveInBaseline({ unit }) {
                       onClick={() => upd((u) => (findItem(u, room.id, item.id).moveIn.note = c))}
                       className={cx(
                         'min-h-10 shrink-0 rounded-full px-3 text-[13px] ring-1 ring-inset transition',
-                        item.moveIn.note === c ? 'bg-zinc-50 text-zinc-950 ring-zinc-50' : 'text-zinc-400 ring-white/10'
+                        item.moveIn.note === c ? 'bg-[var(--brand)] text-[var(--brand-ink)] ring-[var(--brand)]' : 'text-zinc-400 ring-white/10'
                       )}
                     >
                       {c.split(/[ .—]/)[0] === 'New' ? 'New' : c.split(/[.—]/)[0].trim()}
@@ -128,7 +130,7 @@ export default function MoveInBaseline({ unit }) {
               <span
                 className={cx(
                   'mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md ring-1 ring-inset transition',
-                  agree ? 'bg-zinc-50 text-zinc-950 ring-zinc-50' : 'ring-white/25'
+                  agree ? 'bg-[var(--brand)] text-[var(--brand-ink)] ring-[var(--brand)]' : 'ring-white/25'
                 )}
               >
                 {agree && <Check size={13} strokeWidth={3} />}
@@ -139,7 +141,10 @@ export default function MoveInBaseline({ unit }) {
               className="w-full"
               icon={Lock}
               disabled={!sig || !agree || !name.trim()}
-              onClick={() => upd((u) => (u.moveInSignoff = { name: name.trim(), signature: sig, ts: Date.now() }))}
+              onClick={() => {
+                upd((u) => (u.moveInSignoff = { name: name.trim(), signature: sig, ts: Date.now() }));
+                celebrate({ big: true });
+              }}
             >
               Sign and lock baseline
             </Btn>

@@ -73,7 +73,7 @@ export function Screen({ title, subtitle, back, right, children, footer, wide })
           {back !== undefined && (
             <button
               onClick={() => (typeof back === 'function' ? back() : (location.hash = '#/' + back))}
-              className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-zinc-300 transition active:bg-white/10"
+              className="press grid h-12 w-12 shrink-0 place-items-center rounded-full text-zinc-300 active:bg-white/10"
               aria-label="Back"
             >
               <ChevronLeft size={24} strokeWidth={2} />
@@ -86,7 +86,7 @@ export function Screen({ title, subtitle, back, right, children, footer, wide })
           {right && <div className="flex shrink-0 items-center pr-1">{right}</div>}
         </div>
       </header>
-      <main className={cx('mx-auto px-4 pb-36 pt-5', width)}>{children}</main>
+      <main className={cx('screen-in mx-auto px-4 pb-36 pt-5', width)}>{children}</main>
       {footer && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.06] bg-zinc-950/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl no-print">
           <div className={cx('mx-auto flex gap-2 px-4 py-3', width)}>{footer}</div>
@@ -98,7 +98,7 @@ export function Screen({ title, subtitle, back, right, children, footer, wide })
 
 export function IconButton({ label, children, className, ...p }) {
   return (
-    <button {...p} aria-label={label} className={cx('grid h-12 w-12 place-items-center rounded-full text-zinc-300 transition active:bg-white/10', className)}>
+    <button {...p} aria-label={label} className={cx('press grid h-12 w-12 place-items-center rounded-full text-zinc-300 active:bg-white/10', className)}>
       {children}
     </button>
   );
@@ -109,7 +109,7 @@ export function IconButton({ label, children, className, ...p }) {
 /* ------------------------------------------------------------------ */
 
 const VARIANTS = {
-  primary: 'bg-zinc-50 text-zinc-950 active:bg-zinc-300 shadow-[0_1px_0_rgba(255,255,255,0.4)_inset]',
+  primary: 'bg-[var(--brand)] text-[var(--brand-ink)] brand-glow active:brightness-95 font-semibold',
   secondary: 'bg-zinc-900 text-zinc-100 ring-1 ring-inset ring-white/10 active:bg-zinc-800',
   ghost: 'text-zinc-300 active:bg-white/10',
   good: 'bg-emerald-400/10 text-emerald-300 ring-1 ring-inset ring-emerald-400/30',
@@ -123,7 +123,7 @@ export function Btn({ variant = 'primary', className, icon: Icon, children, big,
     <button
       {...p}
       className={cx(
-        'inline-flex min-h-12 select-none items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-medium tracking-tight transition-colors disabled:pointer-events-none disabled:opacity-35',
+        'press inline-flex min-h-12 select-none items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-medium tracking-tight disabled:pointer-events-none disabled:opacity-35 disabled:shadow-none',
         big && 'min-h-13',
         VARIANTS[variant],
         className
@@ -145,7 +145,7 @@ export function Segmented({ options, value, onChange, className }) {
           good: 'bg-emerald-400/15 text-emerald-300',
           issue: 'bg-amber-400/15 text-amber-300',
           danger: 'bg-red-400/15 text-red-300',
-          neutral: 'bg-zinc-700 text-zinc-50',
+          neutral: 'bg-zinc-700 text-zinc-50 shadow-sm',
         }[o.tone || 'neutral'];
         return (
           <button
@@ -154,7 +154,7 @@ export function Segmented({ options, value, onChange, className }) {
             onClick={() => onChange(o.value)}
             aria-pressed={active}
             className={cx(
-              'flex min-h-12 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-medium transition-colors',
+              'press flex min-h-12 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-medium',
               active ? tone : 'text-zinc-400 active:bg-white/5'
             )}
           >
@@ -193,7 +193,7 @@ export function Group({ title, action, children, className }) {
 export function Row({ onClick, children, className, ...p }) {
   const Tag = onClick ? 'button' : 'div';
   return (
-    <Tag {...p} onClick={onClick} className={cx('flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left', onClick && 'transition active:bg-white/[0.04]', className)}>
+    <Tag {...p} onClick={onClick} className={cx('flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left', onClick && 'transition-colors active:bg-white/[0.05] active:scale-[0.99] duration-150', className)}>
       {children}
     </Tag>
   );
@@ -223,7 +223,7 @@ export function Field({ label, hint, ...p }) {
 
 export function Chip({ active, onClick, children, tone = 'neutral' }) {
   const on = {
-    neutral: 'bg-zinc-50 text-zinc-950 ring-zinc-50',
+    neutral: 'bg-[var(--brand)] text-[var(--brand-ink)] ring-[var(--brand)]',
     issue: 'bg-amber-400/15 text-amber-200 ring-amber-400/40',
     danger: 'bg-red-400/15 text-red-200 ring-red-400/40',
   }[tone];
@@ -242,10 +242,10 @@ export function Chip({ active, onClick, children, tone = 'neutral' }) {
   );
 }
 
-export function Progress({ value, tone = 'bg-zinc-100', className }) {
+export function Progress({ value, tone = 'bg-[var(--brand)]', className }) {
   return (
-    <div className={cx('h-1 w-full overflow-hidden rounded-full bg-white/[0.08]', className)}>
-      <div className={cx('h-full rounded-full transition-all duration-500', tone)} style={{ width: `${Math.min(100, value)}%` }} />
+    <div className={cx('h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]', className)}>
+      <div className={cx('h-full rounded-full transition-[width] duration-700 ease-[cubic-bezier(0.34,1.4,0.64,1)]', tone)} style={{ width: `${Math.min(100, value)}%` }} />
     </div>
   );
 }
@@ -502,9 +502,13 @@ export function VoiceNote({ value, onChange, placeholder = 'Add a note' }) {
 
 export function Empty({ icon: Icon, title, children }) {
   return (
-    <div className="rounded-2xl px-6 py-12 text-center ring-1 ring-inset ring-white/[0.06]">
-      {Icon && <Icon className="mx-auto mb-3 text-zinc-600" size={28} strokeWidth={1.5} />}
-      <div className="font-medium">{title}</div>
+    <div className="rounded-3xl border border-dashed border-white/[0.12] px-6 py-12 text-center">
+      {Icon && (
+        <span className="pop-in mx-auto mb-4 grid h-16 w-16 rotate-[-6deg] place-items-center rounded-2xl bg-[color-mix(in_oklab,var(--brand)_16%,transparent)] text-[var(--brand)]">
+          <Icon size={30} strokeWidth={1.75} />
+        </span>
+      )}
+      <div className="text-lg font-semibold tracking-tight">{title}</div>
       <div className="mx-auto mt-1 max-w-xs text-sm text-zinc-500">{children}</div>
     </div>
   );

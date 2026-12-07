@@ -11,10 +11,25 @@ html { -webkit-tap-highlight-color: transparent; background: #09090b; color-sche
 body { font-family: var(--font-sans); font-feature-settings: "ss01", "cv11"; -webkit-font-smoothing: antialiased; letter-spacing: -0.006em; }
 .tabular { font-variant-numeric: tabular-nums; }
 
-@keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-.sheet-in { animation: sheet-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes screen-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes pop-in { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+/* Springy: overshoots slightly, then settles. */
+.sheet-in { animation: sheet-in 0.48s cubic-bezier(0.32, 1.28, 0.5, 1); }
 .fade-in { animation: fade-in 0.2s ease-out; }
+/* No fill mode: once done, <main> must not stay a stacking context, or fixed overlays inside it would sit under the header. */
+.screen-in { animation: screen-in 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+.pop-in { animation: pop-in 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.press { transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s, color 0.15s, box-shadow 0.15s; }
+.press:active { transform: scale(0.96); transition-duration: 0.08s; }
+.hover-wiggle:hover .wiggle-target { animation: wiggle 0.4s ease-in-out; }
+.brand-glow { box-shadow: 0 8px 24px -10px color-mix(in oklab, var(--brand) 70%, transparent), 0 1px 0 rgba(255,255,255,0.35) inset; }
+@media (prefers-reduced-motion: reduce) {
+  .sheet-in, .screen-in, .pop-in, .fade-in { animation: none; }
+  .press:active { transform: none; }
+}
 
 .snap-x-mandatory { scroll-snap-type: x mandatory; scrollbar-width: none; }
 .snap-x-mandatory::-webkit-scrollbar { display: none; }

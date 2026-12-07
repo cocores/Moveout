@@ -6,6 +6,7 @@ import { Btn, CameraInput, Field, Group, Lightbox, Photo, Progress, Screen, Sect
 import { EXIT_SHOTS, fmtDate, fmtStamp } from '../lib/templates';
 import { lawFor, stateDeadline, stateFromAddress } from '../lib/stateLaws';
 import { StateRuleCard } from '../components/StateRule';
+import { celebrate } from '../lib/celebrate';
 import { deletePhoto } from '../lib/photos';
 
 export default function MoveOutMode({ apt }) {
@@ -83,7 +84,7 @@ export default function MoveOutMode({ apt }) {
                   onClick={() => upd((a) => (a.moveOut.acknowledged = { ...(a.moveOut.acknowledged || {}), [it.id]: !ack[it.id] }))}
                   className={cx(
                     'grid h-12 w-12 shrink-0 place-items-center rounded-full ring-1 ring-inset transition',
-                    ack[it.id] ? 'bg-zinc-50 text-zinc-950 ring-zinc-50' : 'text-zinc-500 ring-white/12'
+                    ack[it.id] ? 'bg-[var(--brand)] text-[var(--brand-ink)] ring-[var(--brand)]' : 'text-zinc-500 ring-white/12'
                   )}
                   aria-label={`Mark ${it.name} as reviewed`}
                   aria-pressed={!!ack[it.id]}
@@ -124,7 +125,10 @@ export default function MoveOutMode({ apt }) {
                     type="checkbox"
                     className="h-5 w-5 accent-emerald-500"
                     checked={!!apt.depositReturnedAt}
-                    onChange={(e) => upd((a) => (a.depositReturnedAt = e.target.checked ? Date.now() : null))}
+                    onChange={(e) => {
+                      upd((a) => (a.depositReturnedAt = e.target.checked ? Date.now() : null));
+                      if (e.target.checked) celebrate({ big: true });
+                    }}
                   />
                   Deposit or itemized list received{apt.depositReturnedAt ? ` · ${fmtStamp(apt.depositReturnedAt)}` : ''}
                 </label>

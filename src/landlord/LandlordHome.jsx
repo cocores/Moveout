@@ -21,8 +21,8 @@ export default function LandlordHome() {
     >
       {units.length === 0 ? (
         <>
-          <Empty icon={Building2} title="No units yet">
-            Add a unit, enter the tenant and lease dates, and pick a room template.
+          <Empty icon={Building2} title="Your first unit goes here">
+            Add the tenant and lease dates, pick a layout, and you’re ready to walk through.
           </Empty>
           <Btn className="mt-4 w-full" icon={Plus} onClick={() => go('landlord/new')}>
             Add unit

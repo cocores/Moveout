@@ -41,7 +41,7 @@ try {
 
   const p = await phone();
   await p.goto(URL);
-  await p.waitForSelector('text=Continue as', { timeout: 30000 });
+  await p.waitForSelector('text=I’m a…', { timeout: 30000 });
 
   await step('seed data loads for both modes', async () => {
     await p.click('text=Renter');
@@ -172,7 +172,7 @@ try {
   await step('light theme applies, reports stay white', async () => {
     const l = await phone({ colorScheme: 'light' });
     await l.goto(URL);
-    await l.waitForSelector('text=Continue as');
+    await l.waitForSelector('text=I’m a…');
     assert.equal(await l.evaluate(() => document.documentElement.dataset.theme), 'light');
     const bg = await l.evaluate(() => getComputedStyle(document.querySelector('.min-h-dvh')).backgroundColor);
     assert.ok(!/oklch\(0\.1|rgb\(9, 9, 11\)/.test(bg), `page background is light (${bg})`);

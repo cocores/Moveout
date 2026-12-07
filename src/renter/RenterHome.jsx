@@ -19,8 +19,8 @@ export default function RenterHome() {
     >
       {apts.length === 0 ? (
         <>
-          <Empty icon={Home} title="No apartments yet">
-            Add your apartment to start a 60-second move-in walkthrough.
+          <Empty icon={Home} title="Let’s protect that deposit">
+            Add your place and do a quick move-in walkthrough. It takes about a minute per room.
           </Empty>
           <Btn className="mt-4 w-full" icon={Plus} onClick={() => go('renter/new')}>
             Add apartment
@@ -46,7 +46,7 @@ export default function RenterHome() {
                     </span>
                   </div>
                   <div className="mt-3 flex items-center gap-3">
-                    <Progress value={st.pct} tone={st.pct === 100 ? 'bg-emerald-400' : 'bg-zinc-200'} />
+                    <Progress value={st.pct} tone={st.pct === 100 ? 'bg-emerald-400' : undefined} />
                     <span className="tabular shrink-0 text-xs text-zinc-500">
                       {st.done}/{st.total}
                     </span>

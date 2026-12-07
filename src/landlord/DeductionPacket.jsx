@@ -6,6 +6,7 @@ import SignaturePad from '../components/SignaturePad';
 import { DocHeader, DocSection, Fingerprint, KV, Page, ReportPhoto, ReportScreen, SignatureLine, useFingerprint } from '../components/Report';
 import { addDays, fmtDate, fmtStamp, money, todayISO } from '../lib/templates';
 import { useUnit } from './hooks';
+import { celebrate } from '../lib/celebrate';
 import { LAW_DISCLAIMER, lawFor, stateDeadline, stateFromAddress } from '../lib/stateLaws';
 import { StateRuleCard } from '../components/StateRule';
 
@@ -100,7 +101,10 @@ ${company}`;
           ) : (
             <div className="flex items-center gap-3 rounded-2xl bg-zinc-900/70 p-3 pl-4 ring-1 ring-inset ring-white/[0.06]">
               <p className="flex-1 text-sm leading-snug text-zinc-400">Sent it? Log the date as proof you met the deadline.</p>
-              <Btn variant="secondary" onClick={() => upd((u) => (u.moveOut.packetSentAt = Date.now()))}>
+              <Btn variant="secondary" onClick={() => {
+                  upd((u) => (u.moveOut.packetSentAt = Date.now()));
+                  celebrate({ big: true });
+                }}>
                 Mark sent
               </Btn>
             </div>

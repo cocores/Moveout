@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { buildReminders, notifyDue } from './lib/reminders';
 import { fmtDate } from './lib/templates';
-import { BookOpen, Building2, ChevronRight, KeyRound, Loader2, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Building2, Camera, ChevronRight, Fingerprint, KeyRound, Loader2, ShieldCheck, Stamp } from 'lucide-react';
 import { useStore, useRoute, go } from './lib/store';
-import { Badge, Btn, Dot, SaveBadge, Wordmark } from './components/ui';
+import { Badge, Btn, Dot, SaveBadge, Wordmark, cx } from './components/ui';
 import Settings from './Settings';
 import Resources from './Resources';
 import { setTimestampingEnabled, startAnchoring } from './lib/anchor';
@@ -55,11 +55,35 @@ function ModeRow({ icon: Icon, title, desc, meta, onClick }) {
   );
 }
 
+const MODE_TONES = {
+  lime: { card: 'bg-[color-mix(in_oklab,var(--brand)_12%,var(--color-zinc-900))] ring-[color-mix(in_oklab,var(--brand)_28%,transparent)]', tile: 'bg-[var(--brand)] text-[var(--brand-ink)]' },
+  sky: { card: 'bg-[color-mix(in_oklab,var(--color-sky-400)_12%,var(--color-zinc-900))] ring-[color-mix(in_oklab,var(--color-sky-400)_28%,transparent)]', tile: 'bg-sky-400 text-zinc-950' },
+};
+
+function ModeCard({ icon: Icon, title, desc, meta, tone, onClick }) {
+  const t = MODE_TONES[tone];
+  return (
+    <button onClick={onClick} className={cx('press hover-wiggle group relative flex min-h-40 flex-col rounded-3xl p-4 text-left ring-1 ring-inset', t.card)}>
+      <div className="flex items-start justify-between">
+        <span className={cx('wiggle-target grid h-12 w-12 place-items-center rounded-2xl shadow-lg', t.tile)}>
+          <Icon size={22} strokeWidth={2} />
+        </span>
+        <ArrowUpRight size={20} className="text-zinc-500 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+      </div>
+      <div className="mt-auto pt-6">
+        <div className="text-lg font-semibold tracking-tight">{title}</div>
+        <div className="mt-0.5 text-[13px] leading-snug text-zinc-400">{desc}</div>
+        {meta ? <div className="tabular mt-2 text-xs font-medium text-zinc-500">{meta}</div> : null}
+      </div>
+    </button>
+  );
+}
+
 function ComingUp({ state }) {
   const items = buildReminders(state).filter((r) => r.id !== 'backup').slice(0, 4);
   if (!items.length) return null;
   return (
-    <div className="mb-8">
+    <div>
       <div className="mb-2 px-1 text-[13px] font-medium text-zinc-500">Coming up</div>
       <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
         {items.map((r) => (
@@ -95,39 +119,39 @@ function Home() {
           <Wordmark size={26} />
         </div>
 
-        <div className="pb-10 pt-14">
-          <h1 className="text-[34px] font-semibold leading-[1.08] tracking-[-0.03em]">
+        <div className="pb-8 pt-10">
+          <h1 className="text-[36px] font-semibold leading-[1.05] tracking-[-0.035em]">
             Snap it at move{"\u2011"}in.
             <br />
-            <span className="text-zinc-500">Get it back at move{"\u2011"}out.</span>
+            <span className="text-[var(--brand)]">Get it back</span>{' '}
+            <span className="text-zinc-500">at move{"\u2011"}out.</span>
           </h1>
           <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-zinc-400">
             Time-stamped move-in and move-out inspections that hold up when a security deposit is on the line.
           </p>
         </div>
 
-        <ComingUp state={state} />
-
-        <div className="mb-2 px-1 text-[13px] font-medium text-zinc-500">Continue as</div>
-        <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
-          <ModeRow icon={KeyRound} title="Renter" desc="Document what was already there." meta={apt} onClick={() => go('renter')} />
-          <ModeRow icon={Building2} title="Landlord" desc="Inspect units and itemize deductions." meta={units} onClick={() => go('landlord')} />
+        <div className="mb-2.5 px-1 text-[13px] font-medium text-zinc-500">I’m a…</div>
+        <div className="grid grid-cols-2 gap-3">
+          <ModeCard icon={KeyRound} tone="lime" title="Renter" desc="Protect your deposit." meta={apt ? `${apt} place${apt > 1 ? 's' : ''}` : ''} onClick={() => go('renter')} />
+          <ModeCard icon={Building2} tone="sky" title="Landlord" desc="Inspect and itemize." meta={units ? `${units} unit${units > 1 ? 's' : ''}` : ''} onClick={() => go('landlord')} />
         </div>
 
-        <dl className="mt-10 grid grid-cols-3 gap-4 border-t border-white/[0.06] pt-6 text-sm">
-          <div>
-            <dt className="text-zinc-500">Stamped</dt>
-            <dd className="mt-0.5 text-zinc-200">Date, time, address</dd>
-          </div>
-          <div>
-            <dt className="text-zinc-500">Fingerprinted</dt>
-            <dd className="mt-0.5 text-zinc-200">SHA-256 per photo</dd>
-          </div>
-          <div>
-            <dt className="text-zinc-500">Anchored</dt>
-            <dd className="mt-0.5 text-zinc-200">Bitcoin timestamp</dd>
-          </div>
-        </dl>
+        <ul className="mt-6 flex flex-wrap gap-2 text-[13px]">
+          {[
+            [Camera, 'Stamped photos'],
+            [Fingerprint, 'SHA-256 fingerprints'],
+            [Stamp, 'Bitcoin timestamps'],
+          ].map(([I, label]) => (
+            <li key={label} className="flex items-center gap-1.5 rounded-full bg-white/[0.05] px-3 py-1.5 text-zinc-300 ring-1 ring-inset ring-white/[0.06]">
+              <I size={14} className="text-[var(--brand)]" /> {label}
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-8 [&:empty]:hidden">
+          <ComingUp state={state} />
+        </div>
 
         <div className="mt-8 divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
           <ModeRow icon={BookOpen} title="Resources" desc="Deposit law by state, guides and letters." meta="" onClick={() => go('resources/renter')} />
