@@ -1,6 +1,6 @@
-<p align="center"><img src="public/icon-192.png" width="96" alt="Snapback logo"></p>
+<p align="center"><img src="public/icon-192.png" width="96" alt="Move Proof logo"></p>
 
-# Snapback
+# Move Proof
 
 **Snap it at move-in. Get it back at move-out.**
 

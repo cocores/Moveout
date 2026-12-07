@@ -88,9 +88,11 @@ export function DocHeader({ eyebrow, title, kicker, meta }) {
       <div>
         <div className="flex items-center gap-2 text-[11px] font-medium text-zinc-500">
           <svg width="14" height="14" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 10.5V8a4 4 0 0 1 4-4h2.5M21.5 4H24a4 4 0 0 1 4 4v2.5M28 21.5V24a4 4 0 0 1-4 4h-2.5M10.5 28H8a4 4 0 0 1-4-4v-2.5" />
-            <path d="M10.2 16.6a5.8 5.8 0 1 0 5.8-5.8 6.2 6.2 0 0 0-4.3 1.8l-1.5 1.5" />
-            <path d="M10.2 11.1v3.8H14" />
+            <rect x="3.5" y="16" width="21" height="12" rx="2.5" />
+            <path d="M3.5 20.5h21M14 16v4.5" />
+            <path d="M19 16V9.5A2.5 2.5 0 0 0 16.5 7h-6A2.5 2.5 0 0 0 8 9.5V16" />
+            <path d="M13.5 7v3.5" />
+            <circle cx="24.5" cy="8.5" r="5.5" fill="currentColor" stroke="none" />
           </svg>
           {eyebrow}
         </div>
@@ -174,7 +176,7 @@ export function Fingerprint({ value, generatedAt }) {
   return (
     <footer className="avoid-break mt-10 border-t border-zinc-200 pt-4 text-[10px] leading-relaxed text-zinc-500">
       <div className="mb-1 font-medium text-zinc-700">Integrity record</div>
-      Generated {fmtStamp(generatedAt)} with Snapback. Each photo’s date, time and address are written into the image itself, and the short code beside
+      Generated {fmtStamp(generatedAt)} with Move Proof. Each photo’s date, time and address are written into the image itself, and the short code beside
       each photo is the start of the SHA-256 fingerprint of the image file, which changes if the image is edited. Each fingerprint is also independently
       timestamped through the public OpenTimestamps service and anchored in the Bitcoin blockchain, which proves the photo existed no later than that time
       without relying on this phone’s clock. Original photos and their .ots proof files are available on request and can be checked with the free

@@ -15,14 +15,16 @@ export const cx = (...c) => c.filter(Boolean).join(' ');
 /* Brand                                                               */
 /* ------------------------------------------------------------------ */
 
-/** Snapback mark: camera viewfinder around a "get it back" arrow, with a flash dot in the brand accent. */
+/** Move Proof mark: stacked moving boxes with a check badge in the brand accent. */
 export function Logo({ size = 28, accent = true }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 10.5V8a4 4 0 0 1 4-4h2.5M21.5 4H24a4 4 0 0 1 4 4v2.5M28 21.5V24a4 4 0 0 1-4 4h-2.5M10.5 28H8a4 4 0 0 1-4-4v-2.5" />
-      <path d="M10.2 16.6a5.8 5.8 0 1 0 5.8-5.8 6.2 6.2 0 0 0-4.3 1.8l-1.5 1.5" />
-      <path d="M10.2 11.1v3.8H14" />
-      <circle cx="23" cy="9" r="1.6" fill={accent ? 'var(--brand)' : 'currentColor'} stroke="none" />
+      <rect x="3.5" y="16" width="21" height="12" rx="2.5" />
+      <path d="M3.5 20.5h21M14 16v4.5" />
+      <path d="M19 16V9.5A2.5 2.5 0 0 0 16.5 7h-6A2.5 2.5 0 0 0 8 9.5V16" />
+      <path d="M13.5 7v3.5" />
+      <circle cx="24.5" cy="8.5" r="5.5" fill={accent ? 'var(--brand)' : 'currentColor'} stroke="none" />
+      <path d="M22 8.6l1.7 1.7 3.2-3.4" stroke={accent ? 'var(--brand-ink)' : 'var(--color-zinc-950)'} strokeWidth="2" />
     </svg>
   );
 }
@@ -31,7 +33,7 @@ export function Wordmark({ size = 24 }) {
   return (
     <span className="inline-flex items-center gap-2">
       <Logo size={size} />
-      <span className="text-[17px] font-semibold tracking-[-0.03em]">Snapback</span>
+      <span className="text-[17px] font-semibold tracking-[-0.03em]">Move Proof</span>
     </span>
   );
 }

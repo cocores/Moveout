@@ -7,7 +7,7 @@ export async function buildBackup(state) {
   const photos = await getAllPhotos();
   const body = JSON.stringify({ format: FORMAT, version: 1, exportedAt: new Date().toISOString(), state, photos });
   const stamp = new Date().toISOString().slice(0, 10);
-  return { file: new File([body], `snapback-backup-${stamp}.json`, { type: 'application/json' }), photoCount: photos.length };
+  return { file: new File([body], `move-proof-backup-${stamp}.json`, { type: 'application/json' }), photoCount: photos.length };
 }
 
 export async function readBackup(file) {
@@ -15,10 +15,10 @@ export async function readBackup(file) {
   try {
     data = JSON.parse(await file.text());
   } catch {
-    throw new Error('That file isn’t a Snapback backup.');
+    throw new Error('That file isn’t a Move Proof backup.');
   }
   if (data?.format !== FORMAT || !data.state?.renter || !data.state?.landlord || !Array.isArray(data.photos)) {
-    throw new Error('That file isn’t a Snapback backup.');
+    throw new Error('That file isn’t a Move Proof backup.');
   }
   const photos = data.photos.filter((p) => p && typeof p.id === 'string' && typeof p.dataUrl === 'string' && p.dataUrl.startsWith('data:image/'));
   return { state: data.state, photos, exportedAt: data.exportedAt };

@@ -82,7 +82,7 @@ export function buildIcs(reminders, appUrl) {
     .map((r) =>
       [
         'BEGIN:VEVENT',
-        `UID:${r.id}@snapback`,
+        `UID:${r.id}@move-proof`,
         `DTSTAMP:${stamp}`,
         `DTSTART;VALUE=DATE:${ymd(r.date)}`,
         `DTEND;VALUE=DATE:${ymd(addDays(r.date, 1))}`,
@@ -96,7 +96,7 @@ export function buildIcs(reminders, appUrl) {
         'END:VEVENT',
       ].join('\r\n')
     );
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Snapback//EN', 'CALSCALE:GREGORIAN', ...events, 'END:VCALENDAR', ''].join('\r\n');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Move Proof//EN', 'CALSCALE:GREGORIAN', ...events, 'END:VCALENDAR', ''].join('\r\n');
 }
 
 /* ---------------- Notifications (shown when the app is opened) ---------------- */
