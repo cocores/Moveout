@@ -6,14 +6,18 @@ A mobile-first app for move-in and move-out inspections, with two modes:
 - **Landlord mode**: set up a unit from a Studio, 1BR/1BA or 2BR/2BA template. Take move-in baseline photos and get the tenant to sign on screen. The move-out walkthrough has swipeable rooms with `Mark Room OK`, `Damaged` and `Missing`. Each flagged item opens a bottom sheet with the move-in photo next to a live camera button. Costs fill in automatically from an editable Price Book. The app then builds an **Itemized Disposition of Security Deposit**: deposit − deductions = refund due (or balance owed), with side-by-side photos and the state refund deadline.
 
 ## Proof & tamper-evidence
-Every photo is shrunk, then the date, exact time (with time zone), unit address, item label and photo ID are written into the image pixels. The app records a SHA-256 fingerprint of each final image. Reports list each photo's fingerprint plus a fingerprint of the whole report.
+- **Stamped pixels:** each photo is shrunk, then the date, exact time (with time zone), unit address, item label and photo ID are written into the image itself.
+- **File fingerprint:** each photo's SHA-256 is computed over the JPEG file bytes, so it matches `sha256sum photo.jpg` on any computer.
+- **Independent timestamps:** when the phone is online, each fingerprint is sent to the public OpenTimestamps calendars. Only the hash is sent, never the photo. The calendars anchor it in a Bitcoin block within a few hours, which proves the photo existed by that time without trusting the phone's clock. Open any photo to download the original JPEG and its standard `.ots` proof, then check it with `ots verify photo.jpg.ots`. This can be turned off under **Backup and proof**.
+- **Live capture vs. imported:** the app reads EXIF `DateTimeOriginal` (or the file date). A photo taken more than 10 minutes before it was added needs confirmation, and is then stamped and labeled "imported photo, originally taken …" in the app and in every report.
+- **Report fingerprint:** each report also carries a SHA-256 fingerprint of all its entries.
 
-## Offline
-All app data autosaves to `localStorage`, and photos are kept in IndexedDB. Nothing is uploaded. A service worker caches the app shell in production builds.
+## Backup & storage
+All app data autosaves to `localStorage`, and photos are kept in IndexedDB on the device. **Backup and proof** saves one backup file (all data, photos and proofs) to share or download, and restores it on any device. It also shows storage use and can ask the browser to protect the data from automatic cleanup; the app asks automatically after the first photo. The home screen shows a "Backup due" reminder after 7 days. A service worker caches the app and the PDF engine for offline use.
 
 ## Export
-- **PDF / Print** uses print-optimized CSS (choose "Save as PDF").
-- **Share / Download** creates a self-contained HTML packet with all photos embedded. It uses the Web Share API on phones.
+- **Share PDF / Download PDF** builds a real letter-size PDF in the browser (jsPDF + html-to-image), with smart page breaks and page numbers. On phones it opens the share sheet, so you can attach it in Mail.
+- **Print** uses print-optimized CSS.
 - **Email** opens a pre-filled draft to the landlord or tenant.
 
 ## Sample data
