@@ -5,6 +5,7 @@ import { useApt } from './hooks';
 import { Badge, Empty, Field, Group, Photo, Row, Screen } from '../components/ui';
 import { DocHeader, DocSection, Fingerprint, Page, ReportPhoto, ReportScreen, SignatureLine, useFingerprint } from '../components/Report';
 import { EXIT_SHOTS, fmtDate, fmtStamp, money, todayISO, uid } from '../lib/templates';
+import { LAW_DISCLAIMER, lawFor, stateDeadline, stateFromAddress } from '../lib/stateLaws';
 
 // Which move-out proof shots are relevant to each renter room
 const EXIT_FOR_ROOM = {
@@ -74,6 +75,16 @@ export default function DisputeGenerator({ apt, itemId }) {
   );
   const amount = Number(dispute.amount) || 0;
   const firstTs = item.photos[0]?.ts || item.markedAt;
+  const law = lawFor(apt.state || stateFromAddress(apt.address));
+  const legalDeadline = law && apt.moveOut.date ? stateDeadline(apt.moveOut.date, law) : null;
+  const late = legalDeadline && dispute.noticeDate && dispute.noticeDate > legalDeadline;
+  const lawSentence = law
+    ? `Under ${law.statute}, a landlord must return the deposit or send an itemized statement within ${law.days} ${law.business ? 'business ' : ''}days of move-out${
+        legalDeadline ? ` (here, by ${fmtDate(legalDeadline)})` : ''
+      }, and wrongful withholding can make the landlord liable for ${law.penalty.charAt(0).toLowerCase() + law.penalty.slice(1)}.${
+        late ? ` Your deduction notice is dated ${fmtDate(dispute.noticeDate)}, after that deadline.` : ''
+      }`
+    : '';
 
   return (
     <ReportScreen
@@ -90,7 +101,7 @@ I dispute the ${amount ? money(amount) + ' ' : ''}deduction from my security dep
 
 This condition was documented as pre-existing at move-in on ${fmtStamp(firstTs)} with time-stamped photos (attached). ${apt.moveIn.sentAt ? `My move-in report was sent to you on ${fmtStamp(apt.moveIn.sentAt)}. ` : ''}
 
-Please refund ${amount ? money(amount) : 'this amount'} within 14 days.
+Please refund ${amount ? money(amount) : 'this amount'} within 14 days.${lawSentence ? ' ' + lawSentence : ''}
 
 Thank you,
 ${apt.tenantName || ''}`}
@@ -176,8 +187,9 @@ ${apt.tenantName || ''}`}
         <p className="mt-6 max-w-[64ch] text-zinc-800">
           A landlord may deduct only for damage caused during the tenancy beyond normal wear and tear. Because this condition was already there, I request that{' '}
           <span className="font-medium">{amount ? money(amount) : 'the full amount deducted'}</span> be refunded within 14 days of this letter. If it is not, I am
-          prepared to present this evidence in small claims court under my state’s security deposit law.
+          prepared to present this evidence in small claims court{law ? '' : ' under my state’s security deposit law'}.
         </p>
+        {law && <p className="mt-3 max-w-[64ch] text-zinc-800">{lawSentence}</p>}
 
         <div className="mt-12 grid grid-cols-2 gap-10">
           <SignatureLine label="Tenant" name={apt.tenantName} />
@@ -186,6 +198,7 @@ ${apt.tenantName || ''}`}
             <div className="mt-1 font-medium text-zinc-900">{apt.moveOut.forwardingAddress || '________________________'}</div>
           </div>
         </div>
+        {law && <p className="mt-4 text-[10px] leading-relaxed text-zinc-400">{LAW_DISCLAIMER}</p>}
         <Fingerprint value={fp} generatedAt={generatedAt} />
       </Page>
     </ReportScreen>

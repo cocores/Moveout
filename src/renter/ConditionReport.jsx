@@ -5,6 +5,7 @@ import { useApt } from './hooks';
 import { Btn } from '../components/ui';
 import { DocHeader, DocSection, Fingerprint, KV, Page, ReportPhoto, ReportScreen, SignatureLine, useFingerprint } from '../components/Report';
 import { EXIT_SHOTS, fmtDate, fmtStamp, money } from '../lib/templates';
+import { lawFor, stateDeadline, stateFromAddress } from '../lib/stateLaws';
 
 export default function ConditionReport({ apt, kind }) {
   const upd = useApt(apt.id);
@@ -19,6 +20,7 @@ export default function ConditionReport({ apt, kind }) {
     exit: isIn ? null : exitShots.map((s) => [s.key, s.photos.map((p) => p.hash)]),
   });
   const title = `${isIn ? 'Move-In' : 'Move-Out'} Condition Report — ${apt.fullAddress}`;
+  const law = lawFor(apt.state || stateFromAddress(apt.address));
   const sentAt = isIn ? apt.moveIn.sentAt : apt.moveOut.sentAt;
   const photoCount = st.issues.reduce((n, i) => n + i.photos.length, 0);
 
@@ -40,7 +42,7 @@ ${apt.tenantName || ''}`
 
 I moved out of ${apt.fullAddress} on ${fmtDate(apt.moveOut.date)}. Attached is my time-stamped Move-Out Exit Report with ${exitShots.reduce((n, s) => n + s.photos.length, 0)} photo(s) showing the unit left clean and intact, plus the pre-existing conditions documented at move-in.
 
-Please return my ${money(apt.deposit)} security deposit${apt.moveOut.forwardingAddress ? ' to: ' + apt.moveOut.forwardingAddress : ''} within the time required by state law, with an itemized statement of any deductions.
+Please return my ${money(apt.deposit)} security deposit${apt.moveOut.forwardingAddress ? ' to: ' + apt.moveOut.forwardingAddress : ''} ${law && apt.moveOut.date ? `by ${fmtDate(stateDeadline(apt.moveOut.date, law))}, as ${law.statute} requires (${law.days} ${law.business ? 'business ' : ''}days after move-out),` : 'within the time required by state law,'} with an itemized statement of any deductions.
 
 Report fingerprint: ${fp.slice(0, 16)}
 

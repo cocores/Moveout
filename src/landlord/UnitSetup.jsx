@@ -3,15 +3,21 @@ import { ArrowRight, Save } from 'lucide-react';
 import { go, useStore } from '../lib/store';
 import { Btn, Field, Screen, cx } from '../components/ui';
 import { UNIT_TEMPLATES, buildLandlordRooms, todayISO, uid } from '../lib/templates';
+import { lawFor, stateFromAddress } from '../lib/stateLaws';
+import { StateRuleCard, StateSelect } from '../components/StateRule';
 
 export default function UnitSetup({ unit }) {
   const { update } = useStore();
   const [f, setF] = useState(
     unit
-      ? { name: unit.name, address: unit.address, tenantName: unit.tenantName, tenantEmail: unit.tenantEmail || '', leaseStart: unit.leaseStart, leaseEnd: unit.leaseEnd || '', deposit: String(unit.deposit), refundDays: String(unit.refundDays || 30), template: unit.template }
-      : { name: '', address: '', tenantName: '', tenantEmail: '', leaseStart: todayISO(), leaseEnd: '', deposit: '', refundDays: '30', template: '1br1ba' }
+      ? { name: unit.name, address: unit.address, tenantName: unit.tenantName, tenantEmail: unit.tenantEmail || '', leaseStart: unit.leaseStart, leaseEnd: unit.leaseEnd || '', deposit: String(unit.deposit), refundDays: String(unit.refundDays || 30), template: unit.template, state: unit.state || stateFromAddress(unit.address) }
+      : { name: '', address: '', tenantName: '', tenantEmail: '', leaseStart: todayISO(), leaseEnd: '', deposit: '', refundDays: '30', template: '1br1ba', state: '' }
   );
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const setState = (code) => {
+    const law = lawFor(code);
+    setF((x) => ({ ...x, state: code, refundDays: law ? String(law.days) : x.refundDays }));
+  };
   const valid = f.name.trim() && f.tenantName.trim() && f.leaseStart && f.deposit !== '';
   const templateLocked = unit && unit.rooms.some((r) => r.items.some((i) => i.moveIn.photos.length || i.moveOut.status));
 
@@ -25,6 +31,7 @@ export default function UnitSetup({ unit }) {
       leaseEnd: f.leaseEnd,
       deposit: Number(f.deposit) || 0,
       refundDays: Number(f.refundDays) || 30,
+      state: f.state,
     };
     if (unit) {
       update((s) => {
@@ -65,7 +72,19 @@ export default function UnitSetup({ unit }) {
     >
       <form className="space-y-5" onSubmit={(e) => (e.preventDefault(), valid && save())}>
         <Field label="Unit name" placeholder="Willow Court #12" value={f.name} onChange={set('name')} required />
-        <Field label="Full address" placeholder="2200 Willow Ct, Unit 12, Austin, TX" value={f.address} onChange={set('address')} hint="Written into every photo stamp." />
+        <Field
+          label="Full address"
+          placeholder="2200 Willow Ct, Unit 12, Austin, TX 78704"
+          value={f.address}
+          onChange={(e) => {
+            const address = e.target.value;
+            const guess = !f.state && stateFromAddress(address);
+            setF((x) => ({ ...x, address, ...(guess ? { state: guess, refundDays: String(lawFor(guess).days) } : {}) }));
+          }}
+          hint="Written into every photo stamp."
+        />
+        <StateSelect value={f.state} onChange={setState} hint="Sets the refund deadline and the rules cited in your packet." />
+        <StateRuleCard code={f.state} />
         <Field label="Tenant name" value={f.tenantName} onChange={set('tenantName')} required />
         <Field label="Tenant email" type="email" inputMode="email" value={f.tenantEmail} onChange={set('tenantEmail')} />
         <div className="grid grid-cols-2 gap-3">
@@ -74,7 +93,7 @@ export default function UnitSetup({ unit }) {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Deposit ($)" type="number" inputMode="decimal" min="0" value={f.deposit} onChange={set('deposit')} required />
-          <Field label="Refund deadline (days)" type="number" inputMode="numeric" min="1" value={f.refundDays} onChange={set('refundDays')} hint="Check your state’s law (often 14–30)." />
+          <Field label="Refund deadline (days)" type="number" inputMode="numeric" min="1" value={f.refundDays} onChange={set('refundDays')} hint={f.state ? `${lawFor(f.state)?.name} default. Shorten it if your lease or city requires.` : 'Pick a state to fill this in.'} />
         </div>
         <div>
           <span className="mb-1.5 block text-[13px] font-medium text-zinc-400">Room template</span>

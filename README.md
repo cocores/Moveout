@@ -12,6 +12,17 @@ A mobile-first app for move-in and move-out inspections, with two modes:
 - **Live capture vs. imported:** the app reads EXIF `DateTimeOriginal` (or the file date). A photo taken more than 10 minutes before it was added needs confirmation, and is then stamped and labeled "imported photo, originally taken …" in the app and in every report.
 - **Report fingerprint:** each report also carries a SHA-256 fingerprint of all its entries.
 
+## State deposit law
+
+Pick the state when setting up a unit or apartment (it's guessed from the address). The app uses that state's return deadline (business days where the statute counts them), and the deduction packet, move-out report and dispute letter cite the statute and the penalty for wrongful withholding. The table in `src/lib/stateLaws.js` covers all 50 states and DC as of December 2026. States where sources disagreed are flagged to check. This is a starting point, not legal advice: cities and leases can add rules.
+
+## Inspection tools
+
+- **Custom rooms and items**: "Edit rooms and items" on any apartment or unit. Rename, reorder, add presets (laundry, patio, garage, dining, hallway, extra bedrooms) or your own rooms.
+- **Photo markup**: open a photo and tap Mark up to circle, point at or draw on damage. Markup is a separate layer; the original image, its fingerprint and its timestamp proof are unchanged, and reports say the markup was added afterwards.
+- **Depreciation**: price-book entries carry a useful life. Enter an item's age in the move-out sheet and the charge is prorated (e.g. a 3-year-old repaint with a 4-year life is charged at 25%). The packet shows the full cost, age and life.
+- **Landlord move-in report**: a signed copy of the move-in inspection to send the tenant.
+
 ## Backup & storage
 All app data autosaves to `localStorage`, and photos are kept in IndexedDB on the device. **Backup and proof** saves one backup file (all data, photos and proofs) to share or download, and restores it on any device. It also shows storage use and can ask the browser to protect the data from automatic cleanup; the app asks automatically after the first photo. The home screen shows a "Backup due" reminder after 7 days. A service worker caches the app and the PDF engine for offline use.
 

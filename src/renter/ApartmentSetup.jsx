@@ -3,13 +3,15 @@ import { ArrowRight, Save } from 'lucide-react';
 import { go, useStore } from '../lib/store';
 import { Btn, Field, Screen } from '../components/ui';
 import { buildRenterRooms, todayISO, uid } from '../lib/templates';
+import { stateFromAddress } from '../lib/stateLaws';
+import { StateRuleCard, StateSelect } from '../components/StateRule';
 
 export default function ApartmentSetup({ apt }) {
   const { update } = useStore();
   const [f, setF] = useState(
     apt
-      ? { address: apt.address, unit: apt.unit, landlordEmail: apt.landlordEmail, leaseStart: apt.leaseStart, deposit: String(apt.deposit), tenantName: apt.tenantName || '', landlordName: apt.landlordName || '' }
-      : { address: '', unit: '', landlordEmail: '', leaseStart: todayISO(), deposit: '', tenantName: '', landlordName: '' }
+      ? { address: apt.address, unit: apt.unit, landlordEmail: apt.landlordEmail, leaseStart: apt.leaseStart, deposit: String(apt.deposit), tenantName: apt.tenantName || '', landlordName: apt.landlordName || '', state: apt.state || stateFromAddress(apt.address) }
+      : { address: '', unit: '', landlordEmail: '', leaseStart: todayISO(), deposit: '', tenantName: '', landlordName: '', state: '' }
   );
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const valid = f.address.trim() && f.unit.trim() && f.leaseStart && f.deposit !== '';
@@ -25,6 +27,7 @@ export default function ApartmentSetup({ apt }) {
       tenantName: f.tenantName.trim(),
       leaseStart: f.leaseStart,
       deposit: Number(f.deposit) || 0,
+      state: f.state,
     };
     if (apt) {
       update((s) => Object.assign(s.renter.apartments.find((a) => a.id === apt.id), fields));
@@ -61,7 +64,17 @@ export default function ApartmentSetup({ apt }) {
         <p className="mb-6 text-sm leading-relaxed text-zinc-400">Five fields, then you’re walking the rooms. Everything stays on this phone.</p>
       )}
       <form className="space-y-5" onSubmit={(e) => (e.preventDefault(), valid && save())}>
-        <Field label="Street address" placeholder="418 Linden Ave, Portland, OR 97214" value={f.address} onChange={set('address')} autoComplete="street-address" required />
+        <Field label="Street address" placeholder="418 Linden Ave, Portland, OR 97214" value={f.address}
+          onChange={(e) => {
+            const address = e.target.value;
+            const guess = !f.state && stateFromAddress(address);
+            setF((x) => ({ ...x, address, ...(guess ? { state: guess } : {}) }));
+          }}
+          autoComplete="street-address"
+          required
+        />
+        <StateSelect value={f.state} onChange={(state) => setF((x) => ({ ...x, state }))} hint="So your reports can cite your state’s deposit law." />
+        <StateRuleCard code={f.state} audience="renter" />
         <Field label="Unit #" placeholder="4B" value={f.unit} onChange={set('unit')} required />
         <Field label="Landlord or manager email" type="email" inputMode="email" placeholder="leasing@example.com" value={f.landlordEmail} onChange={set('landlordEmail')} hint="Your move-in report goes here, creating a dated paper trail." />
         <div className="grid grid-cols-2 gap-3">

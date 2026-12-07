@@ -6,6 +6,8 @@ import SignaturePad from '../components/SignaturePad';
 import { DocHeader, DocSection, Fingerprint, KV, Page, ReportPhoto, ReportScreen, SignatureLine, useFingerprint } from '../components/Report';
 import { addDays, fmtDate, fmtStamp, money, todayISO } from '../lib/templates';
 import { useUnit } from './hooks';
+import { LAW_DISCLAIMER, lawFor, stateDeadline, stateFromAddress } from '../lib/stateLaws';
+import { StateRuleCard } from '../components/StateRule';
 
 export default function DeductionPacket({ unit }) {
   const { state, update } = useStore();
@@ -16,7 +18,9 @@ export default function DeductionPacket({ unit }) {
   const generatedAt = useMemo(() => Date.now(), []);
   const [signing, setSigning] = useState(false);
   const moveOutDate = unit.moveOut.date || todayISO();
-  const deadline = addDays(moveOutDate, unit.refundDays || 30);
+  const stateCode = unit.state || stateFromAddress(unit.address);
+  const law = lawFor(stateCode);
+  const deadline = law ? stateDeadline(moveOutDate, { ...law, days: unit.refundDays || law.days }) : addDays(moveOutDate, unit.refundDays || 30);
   const daysLeft = Math.ceil((new Date(deadline + 'T23:59:59') - Date.now()) / 86400000);
   const deposit = Number(unit.deposit) || 0;
   const refund = ls.net >= 0;
@@ -86,6 +90,12 @@ ${company}`;
             )}
           </div>
 
+          {law ? (
+            <StateRuleCard code={stateCode} />
+          ) : (
+            <p className="px-1 text-xs text-zinc-500">Set the unit’s state (edit unit) to use its legal deadline and cite the statute.</p>
+          )}
+
           <details className="group rounded-2xl ring-1 ring-inset ring-white/[0.06]">
             <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-sm text-zinc-300">
               Packet details and signature <span className="inline-block text-lg text-zinc-600 transition group-open:rotate-45">+</span>
@@ -132,6 +142,7 @@ ${company}`;
               ['Move-in inspection', unit.moveInSignoff ? `Signed ${fmtStamp(unit.moveInSignoff.ts)}` : 'Not signed'],
               ['Move-out inspection', unit.moveOut.completedAt ? fmtStamp(unit.moveOut.completedAt) : 'In progress'],
               ['Forwarding address', unit.moveOut.forwardingAddress],
+              ...(law ? [['Governing law', law.statute]] : []),
             ]}
           />
         </div>
@@ -213,6 +224,7 @@ ${company}`;
           {refund
             ? `The net refund of ${money(ls.net)} will be ${unit.moveOut.forwardingAddress ? 'mailed to the forwarding address above' : 'sent to the tenant'} on or before ${fmtDate(deadline)}.`
             : `The tenant owes a balance of ${money(-ls.net)}, payable within 30 days.`}
+          {law ? ` This statement is provided under ${law.statute}, within the ${law.days}-${law.business ? 'business-' : ''}day period it allows.` : ''}
         </p>
 
         <div className="mt-14 grid gap-10 sm:grid-cols-2">
@@ -224,6 +236,7 @@ ${company}`;
           />
           <SignatureLine label="Tenant, receipt acknowledged" name={unit.tenantName} />
         </div>
+        {law && <p className="mt-4 text-[10px] leading-relaxed text-zinc-400">{LAW_DISCLAIMER}</p>}
         {ls.deductions.length === 0 && <Fingerprint value={fp} generatedAt={generatedAt} />}
       </Page>
 

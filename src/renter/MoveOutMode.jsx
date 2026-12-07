@@ -3,7 +3,9 @@ import { Camera, Check, Plus, X } from 'lucide-react';
 import { go, renterStats } from '../lib/store';
 import { useApt } from './hooks';
 import { Btn, CameraInput, Field, Group, Lightbox, Photo, Progress, Screen, SectionTitle, cx } from '../components/ui';
-import { EXIT_SHOTS, fmtStamp } from '../lib/templates';
+import { EXIT_SHOTS, fmtDate, fmtStamp } from '../lib/templates';
+import { lawFor, stateDeadline, stateFromAddress } from '../lib/stateLaws';
+import { StateRuleCard } from '../components/StateRule';
 import { deletePhoto } from '../lib/photos';
 
 export default function MoveOutMode({ apt }) {
@@ -104,6 +106,21 @@ export default function MoveOutMode({ apt }) {
           value={apt.moveOut.forwardingAddress || ''}
           onChange={(e) => upd((a) => (a.moveOut.forwardingAddress = e.target.value))}
         />
+        {(() => {
+          const code = apt.state || stateFromAddress(apt.address);
+          const law = lawFor(code);
+          if (!law) return null;
+          return (
+            <>
+              {apt.moveOut.date && (
+                <p className="px-1 text-sm text-zinc-300">
+                  Deposit or itemized list due by <span className="font-semibold text-zinc-50">{fmtDate(stateDeadline(apt.moveOut.date, law))}</span>.
+                </p>
+              )}
+              <StateRuleCard code={code} audience="renter" />
+            </>
+          );
+        })()}
       </section>
 
       {/* 3. Proof shots */}
