@@ -1,7 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { buildReminders, notifyDue } from './lib/reminders';
+import { fmtDate } from './lib/templates';
 import { Building2, ChevronRight, KeyRound, Loader2, ShieldCheck } from 'lucide-react';
 import { useStore, useRoute, go } from './lib/store';
-import { Badge, Btn, Logo, SaveBadge } from './components/ui';
+import { Badge, Btn, Dot, Logo, SaveBadge } from './components/ui';
 import Settings from './Settings';
 import { setTimestampingEnabled, startAnchoring } from './lib/anchor';
 import RenterHome from './renter/RenterHome';
@@ -20,6 +22,7 @@ import MoveInBaseline from './landlord/MoveInBaseline';
 import MoveOutWalkthrough from './landlord/MoveOutWalkthrough';
 import DeductionPacket from './landlord/DeductionPacket';
 import LandlordRooms from './landlord/RoomsEditor';
+import { SignRequestScreen, SignedReplyScreen } from './landlord/RemoteSign';
 import MoveInReport from './landlord/MoveInReport';
 
 function NotFound() {
@@ -51,6 +54,33 @@ function ModeRow({ icon: Icon, title, desc, meta, onClick }) {
   );
 }
 
+function ComingUp({ state }) {
+  const items = buildReminders(state).filter((r) => r.id !== 'backup').slice(0, 4);
+  if (!items.length) return null;
+  return (
+    <div className="mb-8">
+      <div className="mb-2 px-1 text-[13px] font-medium text-zinc-500">Coming up</div>
+      <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
+        {items.map((r) => (
+          <button key={r.id} onClick={() => go(r.to)} className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition active:bg-white/[0.04]">
+            <Dot tone={r.tone} />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[15px] font-medium tracking-tight">{r.title}</div>
+              <div className="truncate text-sm text-zinc-500">{r.detail}</div>
+            </div>
+            {r.days != null && (
+              <span className={`tabular shrink-0 text-sm ${r.days < 0 ? 'text-red-300' : r.days <= 7 ? 'text-amber-300' : 'text-zinc-500'}`}>
+                {r.days < 0 ? `${-r.days}d late` : r.days === 0 ? 'Today' : r.days <= 60 ? `${r.days}d` : fmtDate(r.date)}
+              </span>
+            )}
+            <ChevronRight size={18} className="shrink-0 text-zinc-600" />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Home() {
   const { state } = useStore();
   const lastBackup = state.settings?.lastBackupAt;
@@ -76,6 +106,8 @@ function Home() {
           </p>
         </div>
 
+        <ComingUp state={state} />
+
         <div className="mb-2 px-1 text-[13px] font-medium text-zinc-500">Continue as</div>
         <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
           <ModeRow icon={KeyRound} title="Renter" desc="Document what was already there." meta={apt} onClick={() => go('renter')} />
@@ -100,8 +132,8 @@ function Home() {
         <div className="mt-8 overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
           <ModeRow
             icon={ShieldCheck}
-            title="Backup and proof"
-            desc={lastBackup ? 'Save a backup, check timestamps.' : 'Photos live only on this phone. Save a backup.'}
+            title="Settings"
+            desc={lastBackup ? 'Backup, timestamps, appearance.' : 'Photos live only on this phone. Save a backup.'}
             meta={backupDue ? <Badge tone="issue">Backup due</Badge> : ''}
             onClick={() => go('settings')}
           />
@@ -119,6 +151,8 @@ export default function App() {
   const { state } = useStore();
   const r = useRoute();
   const ready = !!state;
+  const stateRef = useRef(state);
+  stateRef.current = state;
   const timestamping = state?.settings?.timestamping !== false;
 
   useEffect(() => {
@@ -128,6 +162,7 @@ export default function App() {
   useEffect(() => {
     if (!ready) return;
     const stop = startAnchoring();
+    notifyDue(stateRef.current).catch(() => {});
     // Ask the browser not to evict photos once the user has started capturing evidence.
     const protect = () => navigator.storage?.persist?.().catch(() => {});
     window.addEventListener('ds:photo-added', protect, { once: true });
@@ -149,6 +184,8 @@ export default function App() {
   const [mode, a, b, c] = r;
   if (!mode) return <Home />;
   if (mode === 'settings') return <Settings />;
+  if (mode === 'sign' && a) return <SignRequestScreen data={a} />;
+  if (mode === 'signed' && a) return <SignedReplyScreen data={a} />;
 
   if (mode === 'renter') {
     if (!a) return <RenterHome />;

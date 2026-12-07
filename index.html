@@ -11,6 +11,15 @@
   </head>
   <body class="bg-zinc-950">
     <div id="root"></div>
+    <script>
+      try {
+        var t = localStorage.getItem('ds-theme') || 'system';
+        if (t === 'light' || (t === 'system' && matchMedia('(prefers-color-scheme: light)').matches)) {
+          document.documentElement.dataset.theme = 'light';
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f6f6f7');
+        }
+      } catch (e) {}
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

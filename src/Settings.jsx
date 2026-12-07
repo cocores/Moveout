@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Download, HardDrive, Loader2, RefreshCw, RotateCcw, Upload } from 'lucide-react';
+import { Bell, CalendarPlus, Download, HardDrive, Loader2, Monitor, Moon, RefreshCw, RotateCcw, Sun, Upload } from 'lucide-react';
 import { useStore } from './lib/store';
-import { Badge, Btn, Group, Row, Screen, cx } from './components/ui';
+import { Badge, Btn, Group, Row, Screen, Segmented, cx } from './components/ui';
+import { getThemePref, setThemePref } from './lib/theme';
+import { buildIcs, buildReminders, notifyDue } from './lib/reminders';
+import { downloadFile } from './lib/exporter';
 import { buildBackup, readBackup, restoreBackup } from './lib/backup';
 import { shareOrDownloadFile } from './lib/exporter';
 import { getAllPhotos } from './lib/photos';
@@ -26,7 +29,7 @@ function Toggle({ on, onChange, label }) {
       className="grid h-12 w-14 shrink-0 place-items-center"
     >
       <span className={cx('relative h-7 w-12 rounded-full transition-colors', on ? 'bg-emerald-400' : 'bg-zinc-700')}>
-        <span className={cx('absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all', on ? 'left-[22px]' : 'left-0.5')} />
+        <span className={cx('absolute top-0.5 h-6 w-6 rounded-full bg-[#fff] shadow transition-all', on ? 'left-[22px]' : 'left-0.5')} />
       </span>
     </button>
   );
@@ -41,6 +44,7 @@ export default function Settings() {
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
   const fileInput = useRef(null);
+  const [theme, setTheme] = useState(getThemePref);
 
   const refresh = useCallback(async () => {
     const photos = await getAllPhotos();
@@ -121,12 +125,67 @@ export default function Settings() {
   const stale = !lastBackup || Date.now() - lastBackup > 7 * 864e5;
 
   return (
-    <Screen title="Backup and proof" back="">
+    <Screen title="Settings" back="">
       {msg && (
         <div className="mb-6 rounded-xl bg-white/[0.04] px-4 py-3 text-sm text-zinc-300 ring-1 ring-inset ring-white/[0.06]" role="status">
           {msg}
         </div>
       )}
+
+      <Group title="Appearance">
+        <div className="p-1">
+          <Segmented
+            value={theme}
+            onChange={(v) => {
+              setTheme(v);
+              setThemePref(v);
+            }}
+            options={[
+              { value: 'system', label: 'System', icon: Monitor },
+              { value: 'light', label: 'Light', icon: Sun },
+              { value: 'dark', label: 'Dark', icon: Moon },
+            ]}
+          />
+        </div>
+      </Group>
+
+      <Group title="Reminders">
+        <Row>
+          <Bell size={16} className="shrink-0 text-zinc-400" />
+          <div className="min-w-0 flex-1">
+            <div className="text-[15px] font-medium tracking-tight">Deadline notifications</div>
+            <div className="text-sm leading-snug text-zinc-500">
+              {typeof Notification === 'undefined'
+                ? 'Not supported in this browser. Add deadlines to your calendar instead.'
+                : 'Alerts when a deposit deadline is 3 days away, shown when you open the app.'}
+            </div>
+          </div>
+          <Toggle
+            label="Deadline notifications"
+            on={!!settings.notifications}
+            onChange={async (v) => {
+              if (v && typeof Notification !== 'undefined' && Notification.permission !== 'granted') {
+                const p = await Notification.requestPermission();
+                if (p !== 'granted') return setMsg('Notifications are blocked for this site. Allow them in your browser settings.');
+              }
+              update((s) => (s.settings = { ...(s.settings || {}), notifications: v }));
+              if (v) notifyDue({ ...state, settings: { ...settings, notifications: true } });
+            }}
+          />
+        </Row>
+        <Row
+          onClick={() => {
+            const rs = buildReminders(state).filter((r) => r.date && r.calendar);
+            if (!rs.length) return setMsg('No dated deadlines yet. They appear once a move-out date or lease end is set.');
+            const url = location.href.split('#')[0];
+            downloadFile(new File([buildIcs(rs, url)], 'deposit-shield-deadlines.ics', { type: 'text/calendar' }));
+            setMsg(`Calendar file saved with ${rs.length} deadline${rs.length > 1 ? 's' : ''}. Open it to add them to your calendar, with an alert 3 days before each.`);
+          }}
+        >
+          <CalendarPlus size={16} className="shrink-0 text-zinc-400" />
+          <span className="flex-1 text-sm">Add deadlines to calendar</span>
+        </Row>
+      </Group>
 
       <Group title="Backup">
         <Row>

@@ -53,7 +53,7 @@ export default function SignaturePad({ onChange, height = 180 }) {
 
   return (
     <div>
-      <div className="relative overflow-hidden rounded-2xl bg-zinc-50 ring-1 ring-white/10">
+      <div className="relative overflow-hidden rounded-2xl bg-[#fafafa] ring-1 ring-white/10">
         <canvas
           ref={canvas}
           style={{ height, touchAction: 'none' }}

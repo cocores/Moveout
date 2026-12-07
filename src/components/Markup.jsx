@@ -111,7 +111,7 @@ export function MarkupEditor({ id, onClose }) {
   };
 
   return (
-    <div className="fade-in fixed inset-0 z-[80] flex flex-col bg-black text-zinc-100 no-print" role="dialog" aria-label="Mark up photo">
+    <div className="theme-dark fade-in fixed inset-0 z-[80] flex flex-col bg-black text-zinc-100 no-print" role="dialog" aria-label="Mark up photo">
       <div className="flex items-center justify-between px-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
         <button onClick={onClose} className="min-h-12 px-3 text-[15px] text-zinc-300">
           Cancel

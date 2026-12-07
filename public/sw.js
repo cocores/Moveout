@@ -39,3 +39,16 @@ self.addEventListener('fetch', (e) => {
     )
   );
 });
+
+// Reminder notifications: open (or focus) the app on the screen the reminder points to.
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL(`./#/${e.notification.data?.to || ''}`, self.registration.scope).href;
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const win = list.find((c) => c.url.startsWith(self.registration.scope));
+      if (win) return win.navigate(url).then((w) => (w || win).focus());
+      return self.clients.openWindow(url);
+    })
+  );
+});

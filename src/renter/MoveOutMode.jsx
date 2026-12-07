@@ -118,6 +118,17 @@ export default function MoveOutMode({ apt }) {
                 </p>
               )}
               <StateRuleCard code={code} audience="renter" />
+              {apt.moveOut.date && (
+                <label className="flex min-h-12 items-center gap-3 px-1 text-sm text-zinc-300">
+                  <input
+                    type="checkbox"
+                    className="h-5 w-5 accent-emerald-500"
+                    checked={!!apt.depositReturnedAt}
+                    onChange={(e) => upd((a) => (a.depositReturnedAt = e.target.checked ? Date.now() : null))}
+                  />
+                  Deposit or itemized list received{apt.depositReturnedAt ? ` · ${fmtStamp(apt.depositReturnedAt)}` : ''}
+                </label>
+              )}
             </>
           );
         })()}

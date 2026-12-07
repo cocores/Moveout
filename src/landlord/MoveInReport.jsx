@@ -84,7 +84,7 @@ ${company}`;
               ['Lease term', `${fmtDate(unit.leaseStart)} – ${fmtDate(unit.leaseEnd)}`],
               ['Security deposit', money(unit.deposit)],
               ['Photos', String(photoCount)],
-              ['Tenant signed', signoff ? fmtStamp(signoff.ts) : 'Not signed'],
+              ['Tenant signed', signoff ? `${fmtStamp(signoff.ts)}${signoff.remote ? ' (remotely)' : ''}` : 'Not signed'],
             ]}
           />
         </div>

@@ -1,0 +1,198 @@
+// End-to-end smoke test: builds the app, serves it, and drives the main flows in a mobile browser.
+// Run with `npm run test:e2e`. Needs Playwright with Chromium installed (npx playwright install chromium).
+import { build, preview } from 'vite';
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require('playwright');
+const PORT = 4179;
+const URL = `http://localhost:${PORT}/`;
+
+await build({ logLevel: 'error' });
+const server = await preview({ preview: { port: PORT, strictPort: true }, logLevel: 'error' });
+const browser = await chromium.launch();
+const results = [];
+const errors = [];
+
+async function phone(opts = {}) {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1, acceptDownloads: true, ...opts });
+  // Capture share-sheet calls instead of opening the OS sheet.
+  await ctx.addInitScript(() => {
+    window.__shared = [];
+    navigator.share = async (d) => void window.__shared.push(d.url || d.files?.[0]?.name);
+  });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('dialog', (d) => d.accept());
+  return page;
+}
+
+async function step(name, fn) {
+  try {
+    await fn();
+    results.push(['✓', name]);
+  } catch (e) {
+    results.push(['✗', name, e.message.split('\n')[0]]);
+  }
+}
+
+try {
+
+  const p = await phone();
+  await p.goto(URL);
+  await p.waitForSelector('text=Continue as', { timeout: 30000 });
+
+  await step('seed data loads for both modes', async () => {
+    await p.click('text=Renter');
+    await p.waitForSelector('text=Apt 4B - Move-In Day');
+    await p.goto(URL + '#/landlord');
+    await p.waitForSelector('text=Willow Court #12');
+    await p.waitForSelector('text=Harbor Lofts #3');
+  });
+
+  await step('renter walkthrough marks an item good', async () => {
+    await p.goto(URL + '#/renter');
+    await p.click('text=Apt 4B - Move-In Day');
+    await p.click('text=Move-in walkthrough');
+    await p.waitForSelector('button:has-text("Mark remaining")');
+    const before = await p.locator('button:has-text("Mark remaining")').count();
+    await p.locator('button:has-text("Mark remaining")').first().click();
+    await p.waitForFunction((n) => document.querySelectorAll('button').length && [...document.querySelectorAll('button')].filter((b) => b.textContent.includes('Mark remaining')).length < n, before);
+  });
+
+  await step('photo markup is saved and survives reopening', async () => {
+    await p.goto(URL + '#/landlord');
+    await p.click('text=Willow Court #12');
+    await p.locator('button:has-text("Move-in baseline")').first().click();
+    await p.locator('figure.cursor-zoom-in').first().click();
+    await p.click('button:has-text("Mark up")');
+    const box = await p.locator('svg.touch-none').boundingBox();
+    await p.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
+    await p.mouse.down();
+    await p.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.6, { steps: 4 });
+    await p.mouse.up();
+    await p.click('button:has-text("Save")');
+    await p.waitForSelector('button:has-text("Edit markup")');
+    await p.click('[aria-label="Close photo"]');
+    assert.ok((await p.locator('figure svg ellipse').count()) > 0, 'thumbnail shows markup');
+  });
+
+  await step('add a custom room', async () => {
+    const unitUrl = p.url().replace('/baseline', '');
+    await p.goto(unitUrl + '/rooms');
+    await p.click('button:has-text("Add room")');
+    await p.fill('[aria-label="Custom room name"]', 'Sunroom');
+    await p.click('[role=dialog] button:has-text("Add")');
+    assert.equal(await p.locator('input[aria-label="Room name"]').last().inputValue(), 'Sunroom');
+  });
+
+  await step('depreciation prorates a move-out charge', async () => {
+    await p.goto(p.url().replace('/rooms', '/moveout'));
+    await p.locator('button:has-text("Damaged")').nth(3).click();
+    await p.selectOption('[aria-label="Price book item"]', 'pb_wall');
+    await p.fill('[aria-label="Age of the item in years"]', '3');
+    await p.waitForSelector('[role=dialog] >> text=$37.50');
+  });
+
+  await step('deduction packet cites Texas law and exports a PDF', async () => {
+    await p.goto(p.url().replace('/moveout', '/packet'));
+    await p.waitForSelector('text=Tex. Prop. Code');
+    const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 60000 }), p.click('button:has-text("PDF")')]);
+    assert.match(dl.suggestedFilename(), /\.pdf$/);
+  });
+
+  await step('remote signing round trip attaches a verified signature', async () => {
+    await p.goto(URL + '#/landlord');
+    await p.click('text=Harbor Lofts #3');
+    await p.locator('button:has-text("Move-in baseline")').first().click();
+    await p.click('button:has-text("Send signing link")');
+    await p.waitForFunction(() => window.__shared.length > 0);
+    const link = (await p.evaluate(() => window.__shared))[0];
+
+    const t = await phone(); // the tenant's own phone
+    await t.goto(link);
+    await t.waitForSelector('text=Inspection fingerprint');
+    const pad = t.locator('canvas');
+    await pad.scrollIntoViewIfNeeded();
+    const b = await pad.boundingBox();
+    await t.mouse.move(b.x + 20, b.y + 60);
+    await t.mouse.down();
+    for (let i = 1; i < 10; i++) await t.mouse.move(b.x + 20 + i * 25, b.y + 60 + (i % 2 ? -30 : 30));
+    await t.mouse.up();
+    await t.click('text=I’ve reviewed');
+    await t.locator('button:has-text("Sign")').last().click();
+    await t.click('button:has-text("Send signed link")');
+    await t.waitForFunction(() => window.__shared.length > 0);
+    const reply = (await t.evaluate(() => window.__shared))[0];
+    assert.ok(reply.length < 4000, `reply link is short (${reply.length})`);
+
+    await p.goto(reply);
+    await p.waitForSelector('text=Matches the inspection you sent');
+    await p.click('button:has-text("Attach signature")');
+    await p.waitForSelector('text=Occupied');
+  });
+
+  await step('remote signature is refused if the baseline changed', async () => {
+    await p.goto(URL + '#/landlord');
+    // Unsigned unit with a pending request: create one, edit a note, then replay a reply for the old version.
+    await p.click('text=Harbor Lofts #3');
+    const harbor = p.url();
+    await p.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('deposit-shield-state-v1'));
+      const u = s.landlord.units.find((x) => x.name === 'Harbor Lofts #3');
+      u.moveInSignoff = null;
+      localStorage.setItem('deposit-shield-state-v1', JSON.stringify(s));
+    });
+    await p.goto(harbor + '/baseline');
+    await p.reload();
+    await p.click('button:has-text("Send a new signing link")');
+    await p.waitForTimeout(500);
+    const link = (await p.evaluate(() => window.__shared)).at(-1);
+    const t = await phone();
+    await t.goto(link);
+    await t.waitForSelector('text=Inspection fingerprint');
+    await t.locator('canvas').scrollIntoViewIfNeeded();
+    const bb = await t.locator('canvas').boundingBox();
+    await t.mouse.move(bb.x + 20, bb.y + 50);
+    await t.mouse.down();
+    await t.mouse.move(bb.x + 200, bb.y + 90, { steps: 5 });
+    await t.mouse.up();
+    await t.click('text=I’ve reviewed');
+    await t.locator('button:has-text("Sign")').last().click();
+    await t.click('button:has-text("Send signed link")');
+    await t.waitForFunction(() => window.__shared.length > 0);
+    const reply = (await t.evaluate(() => window.__shared))[0];
+    await p.locator('button:has-text("Good condition")').first().click(); // landlord edits the baseline afterwards
+    await p.goto(reply);
+    await p.waitForSelector('text=baseline changed after the link was sent');
+    assert.equal(await p.locator('button:has-text("Attach signature")').count(), 0);
+  });
+
+  await step('light theme applies, reports stay white', async () => {
+    const l = await phone({ colorScheme: 'light' });
+    await l.goto(URL);
+    await l.waitForSelector('text=Continue as');
+    assert.equal(await l.evaluate(() => document.documentElement.dataset.theme), 'light');
+    const bg = await l.evaluate(() => getComputedStyle(document.querySelector('.min-h-dvh')).backgroundColor);
+    assert.ok(!/oklch\(0\.1|rgb\(9, 9, 11\)/.test(bg), `page background is light (${bg})`);
+    await l.goto(URL + '#/settings');
+    await l.click('button:has-text("Dark")');
+    assert.equal(await l.evaluate(() => document.documentElement.dataset.theme), 'dark');
+  });
+
+  await step('home lists upcoming deadlines', async () => {
+    await p.goto(URL);
+    await p.waitForSelector('text=Coming up');
+    await p.waitForSelector('text=Send deposit disposition');
+  });
+} finally {
+  await browser.close();
+  await server.close();
+}
+
+for (const [mark, name, why] of results) console.log(`${mark} ${name}${why ? `\n    ${why}` : ''}`);
+if (errors.length) console.log('\nPage errors:\n' + errors.map((e) => '  ' + e).join('\n'));
+const failed = results.filter((r) => r[0] === '✗').length + errors.length;
+console.log(`\n${results.length - results.filter((r) => r[0] === '✗').length}/${results.length} passed`);
+process.exit(failed ? 1 : 0);

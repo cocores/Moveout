@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { Camera, Check, Lock, Plus } from 'lucide-react';
-import { go, landlordStats } from '../lib/store';
+import { go, landlordStats, useStore } from '../lib/store';
+import { SendForSignature } from './RemoteSign';
+import { shortHash } from '../lib/photos';
 import { Btn, CameraInput, Field, Lightbox, Photo, Screen, SectionTitle, cx } from '../components/ui';
 import SignaturePad from '../components/SignaturePad';
 import { fmtStamp } from '../lib/templates';
@@ -16,6 +18,8 @@ export default function MoveInBaseline({ unit }) {
   const [sig, setSig] = useState(null);
   const [name, setName] = useState(unit.tenantName || '');
   const [agree, setAgree] = useState(false);
+  const { state } = useStore();
+  const company = state.landlord.company;
   const signed = !!unit.moveInSignoff;
   const ls = landlordStats(unit);
 
@@ -109,9 +113,10 @@ export default function MoveInBaseline({ unit }) {
         <SectionTitle>Tenant sign-off</SectionTitle>
         {signed ? (
           <div className="rounded-2xl bg-zinc-900/70 p-4 ring-1 ring-inset ring-white/[0.06]">
-            <img src={unit.moveInSignoff.signature} alt="Tenant signature" className="h-24 w-full rounded-xl bg-zinc-50 object-contain" />
+            <img src={unit.moveInSignoff.signature} alt="Tenant signature" className="h-24 w-full rounded-xl bg-[#fafafa] object-contain" />
             <div className="mt-3 text-sm text-zinc-400">
               <span className="font-medium text-zinc-100">{unit.moveInSignoff.name}</span> · {fmtStamp(unit.moveInSignoff.ts)}
+              {unit.moveInSignoff.remote && <> · signed remotely, fingerprint <span className="font-mono">{shortHash(unit.moveInSignoff.fp)}</span></>}
             </div>
           </div>
         ) : (
@@ -138,6 +143,7 @@ export default function MoveInBaseline({ unit }) {
             >
               Sign and lock baseline
             </Btn>
+            <SendForSignature unit={unit} upd={upd} company={company} />
           </div>
         )}
       </section>

@@ -23,6 +23,18 @@ Pick the state when setting up a unit or apartment (it's guessed from the addres
 - **Depreciation**: price-book entries carry a useful life. Enter an item's age in the move-out sheet and the charge is prorated (e.g. a 3-year-old repaint with a 4-year life is charged at 25%). The packet shows the full cost, age and life.
 - **Landlord move-in report**: a signed copy of the move-in inspection to send the tenant.
 
+## Remote signing
+
+If the tenant isn't there for the move-in walkthrough, tap **Send signing link** under Tenant sign-off. The link carries the checklist (rooms, items, notes and each photo's fingerprint) and a SHA-256 fingerprint of all of it; no server is involved. The tenant opens it on their own phone, signs, and sends back a short reply link. Opening that link on the landlord's phone attaches the signature, but only if the fingerprint still matches the baseline: if photos or notes changed after the link went out, the reply is refused and a new link has to be sent. Send the move-in report PDF alongside so the tenant can see the photos.
+
+## Reminders
+
+Home shows what's coming up: deposit dispositions due (from the state deadline, until the packet is marked sent), leases ending, unsigned baselines, move-in reports not yet sent, and, for renters, when the deposit is due back. In Settings you can export the dated ones to your calendar (.ics, with an alert 3 days before) and turn on notifications, which appear when the app is opened within 3 days of a deadline.
+
+## Appearance
+
+Settings → Appearance: System, Light or Dark. Reports and PDFs always print on white.
+
 ## Backup & storage
 All app data autosaves to `localStorage`, and photos are kept in IndexedDB on the device. **Backup and proof** saves one backup file (all data, photos and proofs) to share or download, and restores it on any device. It also shows storage use and can ask the browser to protect the data from automatic cleanup; the app asks automatically after the first photo. The home screen shows a "Backup due" reminder after 7 days. A service worker caches the app and the PDF engine for offline use.
 
@@ -37,6 +49,13 @@ On first load the app creates sample data, and photos are generated on the fly:
 - Landlord: **Willow Court #12** (occupied, signed move-in baseline with 15 photos, ready for move-out) and **Harbor Lofts #3** (studio, waiting for its move-in baseline).
 
 Use "Reset to sample data" under **Backup and proof** to start over.
+
+## Tests
+
+```
+npm test            # unit tests (Vitest): depreciation, state rules, reminders, OpenTimestamps, remote signing
+npm run test:e2e    # builds, serves and drives the main flows in mobile Chromium (needs Playwright)
+```
 
 ## Run
 ```bash

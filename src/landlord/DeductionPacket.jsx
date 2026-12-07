@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { PenLine } from 'lucide-react';
+import { Check, PenLine } from 'lucide-react';
 import { landlordStats, useStore } from '../lib/store';
 import { Btn, Dot, Field } from '../components/ui';
 import SignaturePad from '../components/SignaturePad';
@@ -21,7 +21,7 @@ export default function DeductionPacket({ unit }) {
   const stateCode = unit.state || stateFromAddress(unit.address);
   const law = lawFor(stateCode);
   const deadline = law ? stateDeadline(moveOutDate, { ...law, days: unit.refundDays || law.days }) : addDays(moveOutDate, unit.refundDays || 30);
-  const daysLeft = Math.ceil((new Date(deadline + 'T23:59:59') - Date.now()) / 86400000);
+  const daysLeft = Math.round((new Date(deadline + 'T12:00:00') - new Date(todayISO() + 'T12:00:00')) / 86400000);
   const deposit = Number(unit.deposit) || 0;
   const refund = ls.net >= 0;
 
@@ -89,6 +89,22 @@ ${company}`;
               </span>
             )}
           </div>
+
+          {unit.moveOut.packetSentAt ? (
+            <p className="flex items-center gap-2 px-1 text-sm text-emerald-300">
+              <Check size={16} /> Sent to tenant {fmtStamp(unit.moveOut.packetSentAt)}
+              <button className="ml-auto min-h-12 px-2 text-zinc-500" onClick={() => upd((u) => (u.moveOut.packetSentAt = null))}>
+                Undo
+              </button>
+            </p>
+          ) : (
+            <div className="flex items-center gap-3 rounded-2xl bg-zinc-900/70 p-3 pl-4 ring-1 ring-inset ring-white/[0.06]">
+              <p className="flex-1 text-sm leading-snug text-zinc-400">Sent it? Log the date as proof you met the deadline.</p>
+              <Btn variant="secondary" onClick={() => upd((u) => (u.moveOut.packetSentAt = Date.now()))}>
+                Mark sent
+              </Btn>
+            </div>
+          )}
 
           {law ? (
             <StateRuleCard code={stateCode} />

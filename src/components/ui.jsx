@@ -335,7 +335,7 @@ export function Lightbox({ id, onClose }) {
   const savePhoto = () => downloadFile(new File([dataUrlBytes(rec.dataUrl)], `${base}.jpg`, { type: 'image/jpeg' }));
   const saveProof = () => downloadFile(new File([otsFile(rec.ots)], `${base}.jpg.ots`, { type: 'application/octet-stream' }));
   return (
-    <div className="fade-in fixed inset-0 z-[60] flex flex-col bg-black no-print" onClick={onClose}>
+    <div className="theme-dark fade-in fixed inset-0 z-[60] flex flex-col bg-black no-print" onClick={onClose}>
       <div className="flex justify-end p-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
         <IconButton label="Close photo" className="bg-white/10 text-white">
           <X size={20} />
