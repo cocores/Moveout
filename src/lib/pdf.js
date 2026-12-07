@@ -34,7 +34,7 @@ function breakPoints(el, totalH) {
   return cuts;
 }
 
-export async function buildPdf(rootId, { title = 'Report', author = 'Deposit Shield' } = {}) {
+export async function buildPdf(rootId, { title = 'Report', author = 'Snapback' } = {}) {
   const root = document.getElementById(rootId);
   if (!root) throw new Error('Report not found');
   await document.fonts?.ready;
@@ -45,7 +45,7 @@ export async function buildPdf(rootId, { title = 'Report', author = 'Deposit Shi
   document.body.appendChild(host);
 
   const pdf = new jsPDF({ unit: 'in', format: 'letter', compress: true });
-  pdf.setProperties({ title, author, creator: 'Deposit Shield' });
+  pdf.setProperties({ title, author, creator: 'Snapback' });
   let first = true;
 
   try {

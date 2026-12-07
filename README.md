@@ -1,4 +1,8 @@
-# Deposit Shield
+<p align="center"><img src="public/icon-192.png" width="96" alt="Snapback logo"></p>
+
+# Snapback
+
+**Snap it at move-in. Get it back at move-out.**
 
 A mobile-first app for move-in and move-out inspections, with two modes:
 

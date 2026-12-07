@@ -3,7 +3,7 @@ import { buildReminders, notifyDue } from './lib/reminders';
 import { fmtDate } from './lib/templates';
 import { BookOpen, Building2, ChevronRight, KeyRound, Loader2, ShieldCheck } from 'lucide-react';
 import { useStore, useRoute, go } from './lib/store';
-import { Badge, Btn, Dot, Logo, SaveBadge } from './components/ui';
+import { Badge, Btn, Dot, SaveBadge, Wordmark } from './components/ui';
 import Settings from './Settings';
 import Resources from './Resources';
 import { setTimestampingEnabled, startAnchoring } from './lib/anchor';
@@ -91,16 +91,15 @@ function Home() {
   return (
     <div className="min-h-dvh bg-zinc-950 px-5 pb-12 pt-[max(1.25rem,env(safe-area-inset-top))] text-zinc-100">
       <div className="mx-auto max-w-xl">
-        <div className="flex h-12 items-center gap-2.5">
-          <Logo size={24} />
-          <span className="text-[15px] font-semibold tracking-tight">Deposit Shield</span>
+        <div className="flex h-12 items-center">
+          <Wordmark size={26} />
         </div>
 
         <div className="pb-10 pt-14">
           <h1 className="text-[34px] font-semibold leading-[1.08] tracking-[-0.03em]">
-            Proof of condition,
+            Snap it at move{"\u2011"}in.
             <br />
-            <span className="text-zinc-500">in under a minute.</span>
+            <span className="text-zinc-500">Get it back at move{"\u2011"}out.</span>
           </h1>
           <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-zinc-400">
             Time-stamped move-in and move-out inspections that hold up when a security deposit is on the line.

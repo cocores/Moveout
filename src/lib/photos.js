@@ -184,7 +184,7 @@ export async function stampAndStore(source, { address, label, ts = Date.now(), k
   });
   // Corner mark
   ctx.font = `600 ${Math.round(fs * 0.8)}px ui-sans-serif, system-ui, sans-serif`;
-  const badge = imported ? 'Deposit Shield · imported photo' : 'Deposit Shield · live capture';
+  const badge = imported ? 'Snapback · imported photo' : 'Snapback · live capture';
   const bw = ctx.measureText(badge).width + fs * 1.4;
   const bh = fs * 1.7;
   ctx.fillStyle = 'rgba(0,0,0,0.5)';

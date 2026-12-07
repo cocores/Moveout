@@ -1,5 +1,5 @@
 // Offline app shell: network-first for pages, cache-first for built assets.
-const CACHE = 'deposit-shield-v1';
+const CACHE = 'snapback-v2';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './icon.svg', './manifest.webmanifest'])));
   self.skipWaiting();

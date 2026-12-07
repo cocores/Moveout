@@ -76,7 +76,7 @@ ${apt.tenantName || ''}`;
     >
       <Page>
         <DocHeader
-          eyebrow="Deposit Shield · Renter protection packet"
+          eyebrow="Snapback · Renter condition report"
           title={isIn ? 'Move-in condition report' : 'Move-out condition report'}
           kicker={apt.fullAddress}
           meta={

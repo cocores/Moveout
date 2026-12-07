@@ -73,7 +73,7 @@ export default function Settings() {
     setMsg('');
     try {
       const { file, photoCount } = await buildBackup(state);
-      const r = await shareOrDownloadFile(file, 'Deposit Shield backup');
+      const r = await shareOrDownloadFile(file, 'Snapback backup');
       if (r !== 'cancelled') {
         update((s) => (s.settings = { ...(s.settings || {}), lastBackupAt: Date.now() }));
         setMsg(`Backup saved: ${photoCount} photos, ${mb(file.size)}. Keep it somewhere other than this phone, like email, iCloud or Google Drive.`);
@@ -178,7 +178,7 @@ export default function Settings() {
             const rs = buildReminders(state).filter((r) => r.date && r.calendar);
             if (!rs.length) return setMsg('No dated deadlines yet. They appear once a move-out date or lease end is set.');
             const url = location.href.split('#')[0];
-            downloadFile(new File([buildIcs(rs, url)], 'deposit-shield-deadlines.ics', { type: 'text/calendar' }));
+            downloadFile(new File([buildIcs(rs, url)], 'snapback-deadlines.ics', { type: 'text/calendar' }));
             setMsg(`Calendar file saved with ${rs.length} deadline${rs.length > 1 ? 's' : ''}. Open it to add them to your calendar, with an alert 3 days before each.`);
           }}
         >

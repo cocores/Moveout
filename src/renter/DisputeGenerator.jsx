@@ -118,7 +118,7 @@ ${apt.tenantName || ''}`}
     >
       <Page>
         <DocHeader
-          eyebrow="Deposit Shield · Security deposit dispute"
+          eyebrow="Snapback · Security deposit dispute"
           title="Dispute of deduction for a pre-existing condition"
           meta={
             <>
