@@ -1,9 +1,34 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, CircleAlert, Images } from 'lucide-react';
-import SampleArt, { SAMPLE_CAPTIONS } from './SampleArt';
+import SampleArt, { SAMPLE_CAPTIONS, samplePhoto } from './SampleArt';
 import { BottomSheet, cx } from './ui';
 import { itemExample } from '../lib/examples';
+
+const LICENSES = { 'CC BY 2.0': 'https://creativecommons.org/licenses/by/2.0/', 'CC BY-SA 2.0': 'https://creativecommons.org/licenses/by-sa/2.0/' };
+
+/** Attribution the photo's license asks for: author, license, and a link to the original. */
+function Credit({ photo }) {
+  if (!photo) return null;
+  const [title, author, license, url] = photo.credit;
+  return (
+    <span className="mt-1 block text-[11px] leading-snug text-zinc-500">
+      Photo:{' '}
+      <a href={url} target="_blank" rel="noreferrer" className="underline" title={title}>
+        {author}
+      </a>
+      ,{' '}
+      {LICENSES[license] ? (
+        <a href={LICENSES[license]} target="_blank" rel="noreferrer" className="underline">
+          {license}
+        </a>
+      ) : (
+        license
+      )}
+      , cropped
+    </span>
+  );
+}
 
 /** Side-by-side "looks fine" and "problem" pictures with captions. */
 export function SamplePair({ kind, goodLabel = 'Looks fine', badLabel = 'Problem' }) {
@@ -21,6 +46,7 @@ export function SamplePair({ kind, goodLabel = 'Looks fine', badLabel = 'Problem
               <Icon size={14} strokeWidth={2.5} /> {label}
             </span>
             <span className="mt-0.5 block text-xs leading-snug text-zinc-400">{caption}</span>
+            <Credit photo={samplePhoto(kind, isBad)} />
           </figcaption>
         </figure>
       ))}
@@ -59,7 +85,7 @@ export default function SampleButton({ kind, item, mode = 'issue', className }) 
                 ? 'Compare with the move-in photo. Only charge for what’s worse than at move-in and beyond normal wear.'
                 : mode === 'baseline'
                 ? 'If it looks like the problem picture, photograph it close up and pick Worn or Fair, so it’s on record before the tenant moves in.'
-                : 'If yours looks like the problem picture, tap Pre-existing issue and take a wide photo, then a close-up. Open the photo and tap Mark up to circle it, like these.'}
+                : 'If yours looks like the problem picture, tap Pre-existing issue and take a wide photo, then a close-up. Open the photo and tap Mark up to circle the problem.'}
             </p>
           </BottomSheet>,
           document.body

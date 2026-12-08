@@ -1,6 +1,8 @@
-// Illustrated examples of what to look for: each kind has a "looks fine" and a "problem" version.
-// Problems are circled in red, the same way photo markup works, so people learn what to photograph and circle.
-// Drawn as SVG so they're tiny, work offline and look the same in both themes.
+// Examples of what to look for: each kind has a "looks fine" and a "problem" version.
+// Kinds with openly licensed photos (public/samples, credited in sampleCredits.js) show those;
+// the rest are SVG drawings with the problem circled in red, the same way photo markup works.
+import { SAMPLE_CREDITS } from '../lib/sampleCredits';
+import { cx } from './ui';
 
 const RED = '#ff3b30';
 
@@ -659,13 +661,13 @@ const SCENES = {
 /** Captions shown under each picture. */
 export const SAMPLE_CAPTIONS = {
   wall: ['Clean, even paint. A few tiny pin holes are normal wear.', 'Nail holes and a long scuff, circled.'],
-  carpet: ['Even color, no spots.', 'Coffee stain: shoot it close up and from standing height.'],
-  wood: ['Even finish, boards flat.', 'Deep scratches and a gouge.'],
+  carpet: ['Even color, no spots or worn paths.', 'A large stain. Shoot it close up and from standing height.'],
+  wood: ['Even finish, no deep scratches.', 'Scratches and worn finish across the floor.'],
   counter: ['No burns, chips or deep scratches.', 'Burn ring from a hot pan and a chipped front edge.'],
   stove: ['Drip pans clean and silver.', 'Drip pans stained and burnt.'],
   oven: ['Both racks in place.', 'One rack missing (dashed outline), rust on the other.'],
-  fridge: ['Shelves intact, both crisper drawers there.', 'Cracked shelf and a missing drawer.'],
-  blinds: ['Slats straight and even.', 'Bent slats.'],
+  fridge: ['Shelves and crisper drawers whole.', 'The frame under the crisper drawers, cracked through.'],
+  blinds: ['Slats straight and even.', 'Slats bent and twisted out of line.'],
   screen: ['Mesh tight with no holes.', 'Torn mesh.'],
   window: ['Glass clear and unbroken.', 'Cracked pane, and fog between the panes.'],
   grout: ['Grout and caulk clean and whole.', 'Mold in the caulk line and a missing piece of grout.'],
@@ -700,11 +702,19 @@ export const SAMPLE_TITLES = {
   closet: 'Closet doors', garagedoor: 'Garage door',
 };
 
-/** An example picture. bad = the "problem" version. */
+/** Real photo for a picture (`kind-good` / `kind-bad`), credited in SAMPLE_CREDITS, or undefined. */
+export const samplePhoto = (kind, bad) => {
+  const slot = `${kind}-${bad ? 'bad' : 'good'}`;
+  return SAMPLE_CREDITS[slot] && { src: `${import.meta.env.BASE_URL}samples/${slot}.webp`, credit: SAMPLE_CREDITS[slot] };
+};
+
+/** An example picture: a real photo where there is one, otherwise a drawing. bad = the "problem" version. */
 export default function SampleArt({ kind, bad = false, className, title }) {
   const scene = SCENES[kind];
   if (!scene) return null;
-  const label = title || SAMPLE_CAPTIONS[kind]?.[bad ? 1 : 0] || '';
+  const label = title ?? SAMPLE_CAPTIONS[kind]?.[bad ? 1 : 0] ?? '';
+  const photo = samplePhoto(kind, bad);
+  if (photo) return <img src={photo.src} alt={label} loading="lazy" decoding="async" className={cx('bg-zinc-800 object-cover', className)} />;
   return (
     <svg viewBox="0 0 320 240" className={className} role="img" aria-label={label} preserveAspectRatio="xMidYMid slice">
       {scene(bad)}

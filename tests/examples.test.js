@@ -55,3 +55,19 @@ describe('item matching edge cases', () => {
   it('does not read "toilet" as oil', () => expect(itemSample('Toilet')).toBe('toilet'));
   it('does not read "cracks" as oven racks', () => expect(itemSample('Shower grout & caulk (mold/cracks)')).toBe('grout'));
 });
+
+describe('example photos', () => {
+  it('every photo file is credited and every credit has its file, in good/bad pairs', async () => {
+    const { readdirSync } = await import('node:fs');
+    const { SAMPLE_CREDITS } = await import('../src/lib/sampleCredits');
+    const { SAMPLE_KINDS } = await import('../src/components/SampleArt');
+    const files = readdirSync('public/samples').map((f) => f.replace(/\.webp$/, '')).sort();
+    expect(files).toEqual(Object.keys(SAMPLE_CREDITS).sort());
+    for (const slot of files) {
+      const [kind, side] = slot.split('-');
+      expect(SAMPLE_KINDS).toContain(kind);
+      expect(files).toContain(`${kind}-${side === 'good' ? 'bad' : 'good'}`);
+      expect(SAMPLE_CREDITS[slot].every(Boolean)).toBe(true);
+    }
+  });
+});
