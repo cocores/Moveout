@@ -33,7 +33,7 @@ export async function decodePayload(str) {
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
-export const appBase = () => location.href.split('#')[0];
+const appBase = () => location.href.split('#')[0];
 
 /** The inspection summary the tenant is asked to sign. Deterministic for a given unit state and request time. */
 export function moveInSummary(unit, company, requestedAt) {
@@ -63,7 +63,7 @@ export async function buildSignRequest(unit, company) {
 }
 
 /** Pack the signature as a compressed 1-bit bitmap (a few hundred bytes) so the reply link stays short. */
-export async function compactSignature(dataUrl, width = 320) {
+async function compactSignature(dataUrl, width = 320) {
   const img = await new Promise((res, rej) => {
     const i = new Image();
     i.onload = () => res(i);

@@ -41,11 +41,11 @@ export default function SampleButton({ kind, item, mode = 'issue', className }) 
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={`See example pictures for ${item}`}
+        aria-label={`Examples for ${item}`}
         className={cx('press group relative shrink-0 overflow-hidden rounded-lg ring-1 ring-inset ring-white/10', className || 'h-12 w-16')}
       >
         <SampleArt kind={kind} bad className="h-full w-full" title="" />
-        <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-0.5 bg-black/55 py-0.5 text-[10px] font-medium text-white">
+        <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-0.5 bg-black/55 py-0.5 text-[10px] font-medium text-[#fff]">
           <Images size={10} /> Examples
         </span>
       </button>

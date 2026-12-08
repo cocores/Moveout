@@ -3,7 +3,7 @@ import { go, renterStats, useStore } from '../lib/store';
 import { IconButton, Progress, Screen, cx } from '../components/ui';
 import { fmtDate, fmtStamp, money } from '../lib/templates';
 import { deletePhoto } from '../lib/photos';
-import { stateFromAddress } from '../lib/stateLaws';
+import { stateFromAddress } from '../lib/address';
 
 function Step({ n, title, desc, done, active, onClick, children, last }) {
   return (

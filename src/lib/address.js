@@ -12,9 +12,9 @@ const ZIP3 = {
   HI: [[967, 968]], ID: [[832, 838]], IL: [[600, 629]], IN: [[460, 479]], IA: [[500, 528]], KS: [[660, 679]], KY: [[400, 427]],
   LA: [[700, 714]], ME: [[39, 49]], MD: [[206, 219]], MA: [[10, 27], [55, 55]], MI: [[480, 499]], MN: [[550, 567]],
   MS: [[386, 397]], MO: [[630, 658]], MT: [[590, 599]], NE: [[680, 693]], NV: [[889, 898]], NH: [[30, 38]], NJ: [[70, 89]],
-  NM: [[870, 884]], NY: [[5, 5], [100, 149]], NC: [[270, 289]], ND: [[580, 588]], OH: [[430, 459]], OK: [[730, 749]],
+  NM: [[870, 884]], NY: [[5, 5], [100, 149]], NC: [[270, 289]], ND: [[580, 588]], OH: [[430, 459]], OK: [[730, 732], [734, 749]],
   OR: [[970, 979]], PA: [[150, 196]], RI: [[28, 29]], SC: [[290, 299]], SD: [[570, 577]], TN: [[370, 385]],
-  TX: [[750, 799], [885, 885]], UT: [[840, 847]], VT: [[50, 54], [56, 59]], VA: [[201, 201], [220, 246]], WA: [[980, 994]],
+  TX: [[733, 733], [750, 799], [885, 885]], UT: [[840, 847]], VT: [[50, 54], [56, 59]], VA: [[201, 201], [220, 246]], WA: [[980, 994]],
   WV: [[247, 268]], WI: [[530, 549]], WY: [[820, 831]],
 };
 
@@ -40,16 +40,17 @@ export function parseAddress(raw = '') {
   const parts = rest.split(',').map((p) => p.trim()).filter(Boolean);
   if (parts.length > 1) {
     const last = parts[parts.length - 1];
-    const code = last.toUpperCase();
-    if (/^[A-Z]{2}$/.test(code)) {
-      out.state = code;
+    // Two letters count as a state when typed in capitals or followed by a ZIP, so a city being typed
+    // ("Mi" on the way to "Miami") isn't mistaken for one.
+    if (/^[A-Z]{2}$/.test(last) || (out.zip && /^[a-z]{2}$/i.test(last))) {
+      out.state = last.toUpperCase();
       parts.pop();
     } else if (STATE_BY_NAME[last.toLowerCase()]) {
       out.state = STATE_BY_NAME[last.toLowerCase()];
       parts.pop();
     } else {
       const m = last.match(/^(.*\S)\s+([A-Za-z]{2})$/); // "Austin TX"
-      if (m && lawFor(m[2].toUpperCase())) {
+      if (m && lawFor(m[2].toUpperCase()) && (/^[A-Z]{2}$/.test(m[2]) || out.zip)) {
         out.state = m[2].toUpperCase();
         parts[parts.length - 1] = m[1];
       }
@@ -57,7 +58,7 @@ export function parseAddress(raw = '') {
   }
   if (parts.length > 1) out.city = parts.pop();
   const first = parts.shift() || '';
-  const num = first.match(/^(\d+[A-Za-z]?(?:-\d+)?|\d+\s\d\/\d)\s+(.*)$/);
+  const num = first.match(/^(\d+\s\d\/\d|\d+[A-Za-z]?(?:-\d+)?)\s+(.*)$/);
   if (num) {
     out.number = num[1];
     out.street = num[2];
@@ -70,6 +71,12 @@ export function parseAddress(raw = '') {
     out.unit = inline[2];
   }
   return out;
+}
+
+/** The state code in an address ("…, Austin, TX 78704" or "…, Austin, Texas"), or ''. */
+export function stateFromAddress(addr = '') {
+  const { state } = parseAddress(addr);
+  return lawFor(state) ? state : '';
 }
 
 /**
@@ -108,7 +115,7 @@ const DIRS = { north: 'N', south: 'S', east: 'E', west: 'W', northeast: 'NE', no
 export function shortStreet(street = '') {
   const w = street.split(' ');
   if (w.length > 1 && ABBR[w[w.length - 1].toLowerCase()]) w[w.length - 1] = ABBR[w[w.length - 1].toLowerCase()];
-  if (w.length > 1 && DIRS[w[0].toLowerCase()]) w[0] = DIRS[w[0].toLowerCase()];
+  if (w.length > 2 && DIRS[w[0].toLowerCase()]) w[0] = DIRS[w[0].toLowerCase()]; // "South St" is a street named South
   return w.join(' ');
 }
 
@@ -127,6 +134,12 @@ function mailingCity(p) {
 const SUFFIX_FIX = { ...Object.fromEntries(Object.values(ABBR).map((a) => [a.toLowerCase(), a])), ...Object.fromEntries(Object.entries(ABBR)) };
 const DIR_FIX = { n: 'N', s: 'S', e: 'E', w: 'W', ne: 'NE', nw: 'NW', se: 'SE', sw: 'SW', ...DIRS };
 const UNIT_FIX = { apt: 'Apt', apartment: 'Apt', unit: 'Unit', ste: 'Ste', suite: 'Ste', fl: 'Fl', floor: 'Fl', bldg: 'Bldg' };
+
+/** True when the word at i is the street's name, as in "12 North St": the next word is the last one and a suffix. */
+function streetNamed(tokens, i) {
+  const next = tokens[i + 1] || '';
+  return !!SUFFIX_FIX[next.replace(/,$/, '').toLowerCase()] && (i + 2 >= tokens.length || next.endsWith(','));
+}
 
 /**
  * Tidy what someone typed into the usual mailing format without moving anything around:
@@ -147,9 +160,9 @@ export function tidyAddress(raw = '') {
       const isLast = i === tokens.length - 1;
       let out = w;
       if (/^\d+(st|nd|rd|th)$/i.test(w)) out = lower; // 5th, 21st
-      else if (/^[a-z]{2}$/i.test(w) && lawFor(w.toUpperCase()) && (nextZip || (prevComma && (isLast || nextZip)))) out = w.toUpperCase();
+      else if (/^[a-z]{2}$/i.test(w) && lawFor(w.toUpperCase()) && (nextZip || (prevComma && isLast))) out = w.toUpperCase();
       else if (w !== lower) out = w; // typed with capitals on purpose
-      else if (i > 0 && DIR_FIX[lower] && (i === 1 || /^\d/.test(tokens[i - 1]))) out = DIR_FIX[lower];
+      else if (i > 0 && DIR_FIX[lower] && (i === 1 || /^\d/.test(tokens[i - 1])) && !streetNamed(tokens, i)) out = DIR_FIX[lower];
       else if (i > 1 && SUFFIX_FIX[lower] && !prevComma) out = SUFFIX_FIX[lower];
       else if (UNIT_FIX[lower]) out = UNIT_FIX[lower];
       else if (/^[a-z]/.test(w)) out = w.replace(/(^|[-'])([a-z])/g, (m, a, b) => a + b.toUpperCase());
@@ -185,7 +198,10 @@ export function localMatches(state, q) {
   return all
     .filter((a) => a.toLowerCase().includes(needle) && a.toLowerCase() !== needle && !seen.has(a) && seen.add(a))
     .slice(0, 3)
-    .map((a) => ({ address: a, state: parseAddress(a).state, zip: parseAddress(a).zip, exact: true, source: 'saved' }));
+    .map((a) => {
+      const { state, zip } = parseAddress(a);
+      return { address: a, state, zip, exact: true, source: 'saved' };
+    });
 }
 
 const PHOTON = 'https://photon.komoot.io/api/';

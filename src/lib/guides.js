@@ -131,7 +131,7 @@ I moved out of ${apt.fullAddress || '[address]'} on ${apt.moveOutDate || '[move-
 
 ${law ? `${law.name} law requires a landlord to return the deposit, or provide an itemized statement of deductions, within ${law.days} ${law.business ? 'business ' : ''}days after the tenancy ends${due}.` : `State law requires a landlord to return the deposit, or provide an itemized statement of deductions, within a set number of days after the tenancy ends${due}.`} [I have not received my deposit or a statement. / The deductions you made are for normal wear and tear or conditions that existed when I moved in, as shown in my move-in report.]
 
-Please return ${amount || '[amount]'} within 14 days of this letter. If I don’t receive it, I will file a claim in small claims court${statute}${law ? `, where a landlord who wrongfully withholds a deposit may be liable for ${law.penalty.charAt(0).toLowerCase() + law.penalty.slice(1)}` : ''}.
+Please return ${amount || '[amount]'} within 14 days of this letter. If I don’t receive it, I will file a claim in small claims court${statute}.${law ? ` In ${law.name}, the penalty for wrongfully withholding a deposit is: ${law.penalty}.` : ''}
 
 I have dated move-in and move-out photos and reports, and I am happy to share them.
 

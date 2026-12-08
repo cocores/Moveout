@@ -34,7 +34,7 @@ function guess(name = '') {
   return LayoutGrid;
 }
 
-export const roomIcon = (room) => ICONS[room?.key] || guess(room?.name);
+const roomIcon = (room) => ICONS[room?.key] || guess(room?.name);
 
 export default function RoomIcon({ room, size = 16, className }) {
   const I = roomIcon(room);

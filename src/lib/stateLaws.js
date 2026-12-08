@@ -1,3 +1,5 @@
+import { localISO } from './templates';
+
 // Security deposit return rules by US state, compiled December 2026 from state statutes.
 // A starting point, not legal advice: cities (e.g. Chicago, Seattle) and leases can add rules, and statutes change.
 // days: deadline after move-out to return the deposit or send the itemized statement (business: counted in business days).
@@ -58,12 +60,6 @@ export const STATE_LAWS = [
 
 export const lawFor = (code) => STATE_LAWS.find((s) => s.code === code) || null;
 
-/** Guess the state from an address ending like "Austin, TX 78704". */
-export function stateFromAddress(addr = '') {
-  const m = String(addr).match(/,\s*([A-Z]{2})\b(?:\s+\d{5})?\s*$/) || String(addr).match(/\b([A-Z]{2})\s+\d{5}\b/);
-  return m && lawFor(m[1]) ? m[1] : '';
-}
-
 /** Deadline date (ISO) for a state's rule, counting business days where the statute does. */
 export function stateDeadline(moveOutISO, law, fallbackDays = 30) {
   const days = law?.days ?? fallbackDays;
@@ -75,7 +71,7 @@ export function stateDeadline(moveOutISO, law, fallbackDays = 30) {
       if (d.getDay() !== 0 && d.getDay() !== 6) n++;
     }
   } else d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
+  return localISO(d);
 }
 
 export const LAW_DISCLAIMER =

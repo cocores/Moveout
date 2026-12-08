@@ -18,7 +18,7 @@ describe('guides', () => {
     expect(text).toContain('Texas law requires');
     expect(text).toContain('within 30 days after the tenancy ends by Jan 6, 2027');
     expect(text).toContain('Tex. Prop. Code §§ 92.103-.109');
-    expect(text).toContain('liable for $100 + 3×');
+    expect(text).toContain('the penalty for wrongfully withholding a deposit is: $100 + 3×');
     expect(text).toContain('Please return $1,650.00');
     expect(text.trim().endsWith('Alex')).toBe(true);
   });

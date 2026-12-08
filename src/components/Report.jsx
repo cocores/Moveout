@@ -203,4 +203,3 @@ export function SignatureLine({ label, name, image, date }) {
   );
 }
 
-export { shortHash };

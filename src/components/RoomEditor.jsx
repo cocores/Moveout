@@ -14,6 +14,7 @@ import {
 } from '../lib/templates';
 
 const itemPhotos = (mode, it) => (mode === 'renter' ? it.photos : [...it.moveIn.photos, ...it.moveOut.photos]);
+const LOCKED_MSG = 'This has photos in a signed or sent move-in record, so it can’t be deleted. Existing proof stays as it was.';
 const roomPhotos = (mode, r) => r.items.flatMap((it) => itemPhotos(mode, it));
 
 async function removePhotos(list) {
@@ -35,7 +36,8 @@ function NameInput({ value, onChange, className, label }) {
  * mode: 'renter' | 'landlord'. rooms: the current rooms. updRooms(fn): mutate the rooms array in a draft.
  * book: landlord price book (for the default charge of each item).
  */
-export default function RoomEditor({ mode, title, back, rooms, updRooms, book = [] }) {
+// locked: the move-in record was sent or signed, so rooms and items with photos can't be deleted.
+export default function RoomEditor({ mode, title, back, rooms, updRooms, book = [], locked = false }) {
   const [adding, setAdding] = useState(false);
   const [customName, setCustomName] = useState('');
 
@@ -61,6 +63,7 @@ export default function RoomEditor({ mode, title, back, rooms, updRooms, book = 
 
   const removeRoom = async (room) => {
     const ph = roomPhotos(mode, room);
+    if (locked && ph.length) return alert(LOCKED_MSG);
     const msg = ph.length
       ? `Delete “${room.name}”? Its ${ph.length} photo${ph.length > 1 ? 's' : ''} will be deleted from this device too.`
       : `Delete “${room.name}”?`;
@@ -71,6 +74,7 @@ export default function RoomEditor({ mode, title, back, rooms, updRooms, book = 
 
   const removeItem = async (room, it) => {
     const ph = itemPhotos(mode, it);
+    if (locked && ph.length) return alert(LOCKED_MSG);
     if (ph.length && !confirm(`Delete “${it.name}” and its ${ph.length} photo${ph.length > 1 ? 's' : ''}?`)) return;
     await removePhotos(ph);
     updRooms((rs) => {

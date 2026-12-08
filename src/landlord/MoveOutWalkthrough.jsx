@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Camera, Check, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
 import { go, landlordStats, useStore } from '../lib/store';
 import { BottomSheet, Btn, CameraInput, Chip, Lightbox, Photo, Progress, Screen, Segmented, Timer, VoiceNote, cx } from '../components/ui';
-import { LANDLORD_TAGS, depreciate, fmtStamp, lifeOf, money } from '../lib/templates';
+import { LANDLORD_TAGS, depreciate, emptyMoveOut, fmtStamp, lifeOf, money } from '../lib/templates';
 import { deletePhoto } from '../lib/photos';
 import { useUnit } from './hooks';
 import { LANDLORD_TAG_EXAMPLES, STATUS_EXAMPLES, itemExample, itemSample } from '../lib/examples';
@@ -11,7 +11,6 @@ import RoomIcon, { RoomHeader } from '../components/RoomIcon';
 import SampleButton from '../components/Samples';
 import { celebrate, useCompletionCheer } from '../lib/celebrate';
 
-const EMPTY_OUT = { status: null, tags: [], photos: [], note: '', priceId: null, cost: 0, fullCost: 0, age: null, life: null, at: null };
 
 /** Set the charge from a price-book entry, keeping any age already entered, and prorate for depreciation. */
 function applyPrice(mo, p) {
@@ -67,7 +66,7 @@ export default function MoveOutWalkthrough({ unit }) {
   const markOk = (room, item) =>
     upd((u) => {
       const it = findItem(u, room.id, item.id);
-      it.moveOut = { ...EMPTY_OUT, photos: it.moveOut.photos, status: 'ok', at: Date.now() };
+      it.moveOut = { ...emptyMoveOut(), photos: it.moveOut.photos, status: 'ok', at: Date.now() };
     });
 
   const markRoomOk = (room) =>
@@ -75,7 +74,7 @@ export default function MoveOutWalkthrough({ unit }) {
       const r = u.rooms.find((x) => x.id === room.id);
       r.roomOk = true;
       r.items.forEach((it) => {
-        if (!it.moveOut.status) it.moveOut = { ...EMPTY_OUT, status: 'ok', at: Date.now() };
+        if (!it.moveOut.status) it.moveOut = { ...emptyMoveOut(), status: 'ok', at: Date.now() };
       });
     });
 

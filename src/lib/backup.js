@@ -1,5 +1,5 @@
 // Full backup: app state + every photo (with its stamp, fingerprint and timestamp proof) in one file.
-import { clearPhotos, getAllPhotos, putPhoto } from './photos';
+import { getAllPhotos, replaceAllPhotos } from './photos';
 
 const FORMAT = 'deposit-shield-backup';
 
@@ -25,6 +25,5 @@ export async function readBackup(file) {
 }
 
 export async function restoreBackup({ photos }) {
-  await clearPhotos();
-  for (const p of photos) await putPhoto(p);
+  await replaceAllPhotos(photos);
 }

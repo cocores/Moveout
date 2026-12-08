@@ -3,7 +3,8 @@ import { BookOpen, Check, ChevronDown, Copy, ExternalLink, FileText, Gavel, Hand
 import { go, renterStats, useStore } from './lib/store';
 import { Group, Screen, Segmented, cx } from './components/ui';
 import { StateRuleCard, StateSelect } from './components/StateRule';
-import { lawFor, stateDeadline, stateFromAddress } from './lib/stateLaws';
+import { lawFor, stateDeadline } from './lib/stateLaws';
+import { stateFromAddress } from './lib/address';
 import { resourcesFor } from './lib/stateResources';
 import { WEAR_VS_DAMAGE, demandLetter, landlordGuides, renterGuides, walkthroughNotice } from './lib/guides';
 import { DEFAULT_PRICE_BOOK, fmtDate, lifeOf, money, todayISO } from './lib/templates';
@@ -148,7 +149,7 @@ export default function Resources({ role: roleParam, stateParam, contextId }) {
   const law = lawFor(code);
   const res = resourcesFor(code);
 
-  const setRole = (r) => go(`resources/${r}/${code || '_'}${contextId && r === role ? `/${contextId}` : ''}`);
+  const setRole = (r) => go(`resources/${r}/${code || '_'}${contextId && (r === role || contextId === 'home') ? `/${contextId}` : ''}`);
   const pickState = (c) => {
     setCode(c);
     // Keep the URL in step (without a navigation) so the page can be bookmarked or shared.
@@ -157,7 +158,7 @@ export default function Resources({ role: roleParam, stateParam, contextId }) {
   };
 
   const guides = role === 'renter' ? renterGuides(law) : landlordGuides(law);
-  const back = apt ? `renter/${apt.id}` : unit ? `landlord/${unit.id}` : role;
+  const back = apt ? `renter/${apt.id}` : unit ? `landlord/${unit.id}` : contextId === 'home' ? '' : role;
 
   const renterLetter = useMemo(() => {
     if (role !== 'renter') return '';

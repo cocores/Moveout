@@ -12,7 +12,7 @@ const OP_SHA256 = 0x08;
 const OP_APPEND = 0xf0;
 const OP_PREPEND = 0xf1;
 
-export const CALENDARS = ['https://a.pool.opentimestamps.org', 'https://b.pool.opentimestamps.org'];
+const CALENDARS = ['https://a.pool.opentimestamps.org', 'https://b.pool.opentimestamps.org'];
 // Upgrade requests only go to known public calendars (the URI comes from a receipt).
 const TRUSTED_CALENDAR = /^https:\/\/([a-z0-9-]+\.)*(opentimestamps\.org|eternitywall\.com|catallaxy\.com)$/i;
 
@@ -27,7 +27,7 @@ const concat = (...arrs) => {
   }
   return out;
 };
-export async function sha256Bytes(bytes) {
+async function sha256Bytes(bytes) {
   return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
 }
 

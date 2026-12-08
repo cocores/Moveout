@@ -1,5 +1,5 @@
 import { ChevronRight, Home, Plus, BookOpen } from 'lucide-react';
-import { stateFromAddress } from '../lib/stateLaws';
+import { stateFromAddress } from '../lib/address';
 import { go, renterStats, useStore } from '../lib/store';
 import { Badge, Btn, Empty, Group, IconButton, Progress, Row, Screen } from '../components/ui';
 import { fmtDate, money } from '../lib/templates';

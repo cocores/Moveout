@@ -15,14 +15,14 @@ const ITEM_RULES = [
   [/front door|door, frame|strike/, 'Example: scratches on the door, cracked frame, strike plate pulled loose.', 'door'],
   [/closet/, 'Example: sliding door off its track, missing rod or shelf, chipped paint.', 'closet'],
   [/wall|paint|scuff/, 'Example: nail holes from old pictures, black scuffs behind the couch, chipped corners.', 'wall'],
-  [/oil/, 'Example: dark oil spots where a car was parked.', 'oil'],
+  [/\boil\b/, 'Example: dark oil spots where a car was parked.', 'oil'],
   [/decking|concrete|surface/, 'Example: rust rings from planters, cracked boards, oil stains.', 'deck'],
   [/carpet|floor|flooring|stain/, 'Example: a coffee stain by the couch, worn path in the hallway, scratched wood near the door.', 'floor'],
   [/baseboard|trim/, 'Example: chipped paint, a loose or missing section, gaps along the floor.', 'baseboard'],
   [/towel|tp holder|paper/, 'Example: towel bar loose or pulled out of the wall, missing toilet paper holder.', 'towel'],
   [/outlet|switch|light|fixture/, 'Example: cracked switch plate, outlet that doesn’t work, burned-out or missing bulb.', 'outlet'],
   [/smoke/, 'Press the test button. Example: no beep, missing battery, detector missing from the ceiling.', 'smoke'],
-  [/oven|range|rack/, 'Example: racks missing or rusted, burner doesn’t light, baked-on grease inside.', 'oven'],
+  [/oven|range|\bracks?\b/, 'Example: racks missing or rusted, burner doesn’t light, baked-on grease inside.', 'oven'],
   [/drip pan|burner|grate/, 'Example: drip pans stained black, a grate cracked or missing.', 'stove'],
   [/fridge|refrigerator|crisper/, 'Open the door. Example: cracked shelf, missing crisper drawer, smell or mold on the seal.', 'fridge'],
   [/counter/, 'Example: burn ring from a hot pan, chipped edge, knife scratches.', 'counter'],
@@ -40,10 +40,12 @@ const ITEM_RULES = [
   [/dirty|clean/, 'Example: grease on the stove, hair in the drains, crumbs in the drawers.', 'stove'],
 ];
 
+const matchRule = (n) => ITEM_RULES.find(([re]) => re.test(n));
+
 /** Which example picture fits a checklist item (a SampleArt kind), or '' when none does. */
 export function itemSample(name = '') {
   const n = name.toLowerCase();
-  const hit = ITEM_RULES.find(([re]) => re.test(n));
+  const hit = matchRule(n);
   if (!hit) return '';
   if (hit[2] === 'floor') return /carpet/.test(n) ? 'carpet' : /stain/.test(n) && !/floor/.test(n) ? 'carpet' : 'wood';
   return hit[2];
@@ -54,8 +56,7 @@ export const EXIT_SAMPLES = { door: 'door', living: 'wall', kitchen: 'counter', 
 
 /** Example text for a checklist item, or '' when nothing matches. */
 export function itemExample(name = '') {
-  const n = name.toLowerCase();
-  const hit = ITEM_RULES.find(([re]) => re.test(n));
+  const hit = matchRule(name.toLowerCase());
   return hit ? hit[1] : '';
 }
 

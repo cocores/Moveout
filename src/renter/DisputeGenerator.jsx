@@ -5,7 +5,8 @@ import { useApt } from './hooks';
 import { Badge, Empty, Field, Group, Photo, Row, Screen } from '../components/ui';
 import { DocHeader, DocSection, Fingerprint, Page, ReportPhoto, ReportScreen, SignatureLine, useFingerprint } from '../components/Report';
 import { EXIT_SHOTS, fmtDate, fmtStamp, money, todayISO, uid } from '../lib/templates';
-import { LAW_DISCLAIMER, lawFor, stateDeadline, stateFromAddress } from '../lib/stateLaws';
+import { LAW_DISCLAIMER, lawFor, stateDeadline } from '../lib/stateLaws';
+import { stateFromAddress } from '../lib/address';
 
 // Which move-out proof shots are relevant to each renter room
 const EXIT_FOR_ROOM = {
@@ -55,7 +56,7 @@ export default function DisputeGenerator({ apt, itemId }) {
   const room = itemId && apt.rooms.find((r) => r.items.some((i) => i.id === itemId));
   const item = room?.items.find((i) => i.id === itemId);
   const dispute = apt.disputes.find((d) => d.itemId === itemId) || { amount: '', claim: '', noticeDate: '' };
-  const generatedAt = useMemo(() => Date.now(), []);
+  const generatedAt = useMemo(() => Date.now(), [itemId]); // eslint-disable-line react-hooks/exhaustive-deps
   const fp = useFingerprint({ itemId, amount: dispute.amount, claim: dispute.claim, photos: item?.photos.map((p) => p.hash) });
 
   if (!item) return <Picker apt={apt} />;

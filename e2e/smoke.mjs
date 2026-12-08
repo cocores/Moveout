@@ -254,7 +254,7 @@ try {
     await p.goto(URL + '#/renter');
     await p.click('text=Apt 4B - Move-In Day');
     await p.click('text=Move-in walkthrough');
-    await p.locator('button[aria-label="See example pictures for Keys & fobs received"]').click();
+    await p.locator('button[aria-label="Examples for Keys & fobs received"]').click();
     await p.waitForSelector('[role=dialog] svg[aria-label^="Keys and fob missing"]');
     await p.waitForSelector('[role=dialog] >> text=Looks fine');
     await p.click('[role=dialog] [aria-label=Close]');

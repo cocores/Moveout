@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { STATE_LAWS, lawFor, stateDeadline, stateFromAddress } from '../src/lib/stateLaws';
+import { STATE_LAWS, lawFor, stateDeadline } from '../src/lib/stateLaws';
+import { stateFromAddress } from '../src/lib/address';
+import { localISO } from '../src/lib/templates';
 
 describe('state law table', () => {
   it('covers all 50 states and DC exactly once', () => {
@@ -26,7 +28,16 @@ describe('stateFromAddress', () => {
     ['1 Main St, Washington, DC 20001', 'DC'],
     ['12 Elm St, Springfield', ''],
     ['5 Oak Rd, Somewhere, ZZ 12345', ''],
+    ['2200 Willow Ct, Austin, Texas 78704', 'TX'],
+    ['2200 Willow Ct, Austin, tx 78704', 'TX'],
+    ['12 Bay St, Mi', ''], // still typing "Miami"
   ])('%s → %s', (addr, code) => expect(stateFromAddress(addr)).toBe(code));
+});
+
+describe('localISO', () => {
+  it('uses the local calendar date, not UTC', () => {
+    expect(localISO(new Date(2026, 0, 1, 0, 30))).toBe('2026-01-01');
+  });
 });
 
 describe('stateDeadline', () => {

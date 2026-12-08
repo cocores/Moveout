@@ -108,9 +108,10 @@ export default function MoveInBaseline({ unit }) {
                   {CONDITIONS.map((c) => (
                     <button
                       key={c}
+                      disabled={signed}
                       onClick={() => upd((u) => (findItem(u, room.id, item.id).moveIn.note = c))}
                       className={cx(
-                        'min-h-10 shrink-0 rounded-full px-3 text-[13px] ring-1 ring-inset transition',
+                        'min-h-10 shrink-0 rounded-full px-3 text-[13px] ring-1 ring-inset transition disabled:opacity-60',
                         item.moveIn.note === c ? 'bg-[var(--brand)] text-[var(--brand-ink)] ring-[var(--brand)]' : 'text-zinc-400 ring-white/10'
                       )}
                     >

@@ -13,6 +13,7 @@ export default function LandlordRooms({ unit }) {
       rooms={unit.rooms}
       book={state.landlord.priceBook}
       updRooms={(fn) => upd((u) => fn(u.rooms))}
+      locked={!!unit.moveInSignoff}
     />
   );
 }

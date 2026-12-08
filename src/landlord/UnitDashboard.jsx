@@ -1,9 +1,10 @@
 import { Check, ChevronRight, FileText, LayoutList, Pencil, RotateCcw, Trash2, BookOpen } from 'lucide-react';
 import { go, landlordStats, useStore } from '../lib/store';
 import { Badge, Group, IconButton, Row, Screen, cx } from '../components/ui';
-import { UNIT_TEMPLATES, addDays, fmtDate, fmtStamp, money } from '../lib/templates';
+import { UNIT_TEMPLATES, emptyMoveOut, fmtDate, fmtStamp, money } from '../lib/templates';
+import { landlordDeadline } from '../lib/reminders';
 import { deletePhoto } from '../lib/photos';
-import { stateFromAddress } from '../lib/stateLaws';
+import { stateFromAddress } from '../lib/address';
 import { unitStatus, useUnit } from './hooks';
 
 function Action({ n, title, desc, done, onClick, meta }) {
@@ -32,7 +33,7 @@ export default function UnitDashboard({ unit }) {
   const updUnit = useUnit(unit.id);
   const ls = landlordStats(unit);
   const st = unitStatus(unit);
-  const deadline = unit.moveOut.date ? addDays(unit.moveOut.date, unit.refundDays || 30) : null;
+  const deadline = landlordDeadline(unit); // business days and state rules, as in reminders and the packet
 
   const allPhotos = () => unit.rooms.flatMap((r) => r.items.flatMap((i) => [...i.moveIn.photos, ...i.moveOut.photos]));
 
@@ -49,7 +50,7 @@ export default function UnitDashboard({ unit }) {
     updUnit((u) => {
       u.rooms.forEach((r) => {
         r.roomOk = false;
-        r.items.forEach((i) => (i.moveOut = { status: null, tags: [], photos: [], note: '', priceId: null, cost: 0, at: null }));
+        r.items.forEach((i) => (i.moveOut = emptyMoveOut()));
       });
       Object.assign(u.moveOut, { startedAt: null, completedAt: null, durationSec: null, landlordSignature: null });
     });

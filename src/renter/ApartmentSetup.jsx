@@ -3,7 +3,7 @@ import { ArrowRight, Save } from 'lucide-react';
 import { go, useStore } from '../lib/store';
 import { Btn, Field, Screen } from '../components/ui';
 import { buildRenterRooms, todayISO, uid } from '../lib/templates';
-import { stateFromAddress } from '../lib/stateLaws';
+import { stateFromAddress } from '../lib/address';
 import { StateRuleCard, StateSelect } from '../components/StateRule';
 import AddressField from '../components/AddressField';
 import { checkAddress } from '../lib/address';

@@ -1,6 +1,7 @@
 // Upcoming deadlines and to-dos across apartments and units, for the Home screen, calendar export and notifications.
 import { addDays, fmtDate, todayISO } from './templates';
-import { lawFor, stateDeadline, stateFromAddress } from './stateLaws';
+import { lawFor, stateDeadline } from './stateLaws';
+import { stateFromAddress } from './address';
 
 /** Whole calendar days from today to the date (0 = due today, negative = overdue). */
 const daysUntil = (iso) => Math.round((new Date(iso + 'T12:00:00') - new Date(todayISO() + 'T12:00:00')) / 864e5);
@@ -11,7 +12,7 @@ export function landlordDeadline(unit) {
   return law ? stateDeadline(unit.moveOut.date, { ...law, days: unit.refundDays || law.days }) : addDays(unit.moveOut.date, unit.refundDays || 30);
 }
 
-export function renterDeadline(apt) {
+function renterDeadline(apt) {
   if (!apt.moveOut?.date) return null;
   const law = lawFor(apt.state || stateFromAddress(apt.address));
   return law ? stateDeadline(apt.moveOut.date, law) : addDays(apt.moveOut.date, 30);
@@ -72,7 +73,7 @@ export function buildReminders(state) {
 
 /* ---------------- Calendar (.ics) ---------------- */
 
-const esc = (s) => String(s).replace(/[\;,]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
+const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/[;,]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
 const ymd = (iso) => iso.replaceAll('-', '');
 
 export function buildIcs(reminders, appUrl) {
@@ -122,6 +123,7 @@ export async function notifyDue(state) {
     else new Notification(r.title, { body, tag: r.id });
     seen[r.id] = today;
   }
-  localStorage.setItem(NOTIFIED_KEY, JSON.stringify(seen));
+  // Keep only today's entries so the record doesn't grow forever.
+  localStorage.setItem(NOTIFIED_KEY, JSON.stringify(Object.fromEntries(Object.entries(seen).filter(([, d]) => d === today))));
   return due.length;
 }

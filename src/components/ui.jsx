@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { ChevronLeft, Download, FileCheck2, Loader2, Mic, PenLine, Square, X } from 'lucide-react';
 import { useStore } from '../lib/store';
-import { captureFromFile, dataUrlBytes, shortHash, usePhoto } from '../lib/photos';
+import { captureFromFile, dataUrlBytes, usePhoto } from '../lib/photos';
 import { otsFile } from '../lib/ots';
 import { proofStatus } from '../lib/proof';
 import { downloadFile } from '../lib/exporter';
@@ -16,7 +16,7 @@ export const cx = (...c) => c.filter(Boolean).join(' ');
 /* ------------------------------------------------------------------ */
 
 /** Move Proof mark: stacked moving boxes with a check badge in the brand accent. */
-export function Logo({ size = 28, accent = true }) {
+function Logo({ size = 28, accent = true }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <rect x="3.5" y="16" width="21" height="12" rx="2.5" />
@@ -88,9 +88,9 @@ export function Screen({ title, subtitle, back, right, children, footer, wide })
       </header>
       <main className={cx('screen-in mx-auto px-4 pb-36 pt-5', width)}>{children}</main>
       {footer && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.06] bg-zinc-950/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl no-print">
+        <section aria-label="Actions" className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.06] bg-zinc-950/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl no-print">
           <div className={cx('mx-auto flex gap-2 px-4 py-3', width)}>{footer}</div>
-        </div>
+        </section>
       )}
     </div>
   );
@@ -163,14 +163,6 @@ export function Segmented({ options, value, onChange, className }) {
           </button>
         );
       })}
-    </div>
-  );
-}
-
-export function Card({ className, children, ...p }) {
-  return (
-    <div {...p} className={cx('rounded-2xl bg-zinc-900/70 p-4 ring-1 ring-inset ring-white/[0.06]', className)}>
-      {children}
     </div>
   );
 }
@@ -286,21 +278,40 @@ export function Timer({ startedAt, stoppedAt }) {
 /* Overlays                                                            */
 /* ------------------------------------------------------------------ */
 
-export function BottomSheet({ open, onClose, title, subtitle, children, footer }) {
+// Open overlays, newest last: Escape closes only the top one.
+const layers = [];
+
+/** Modal behavior for an overlay: Escape closes the top layer, focus moves in and returns when it closes. */
+function useLayer(open, onClose, ref) {
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     if (!open) return;
-    const prev = document.body.style.overflow;
+    const token = {};
+    layers.push(token);
+    const prevFocus = document.activeElement;
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onKey = (e) => e.key === 'Escape' && onClose?.();
+    ref.current?.focus({ preventScroll: true });
+    const onKey = (e) => {
+      if (e.key === 'Escape' && layers[layers.length - 1] === token) close.current?.();
+    };
     window.addEventListener('keydown', onKey);
     return () => {
-      document.body.style.overflow = prev;
+      layers.splice(layers.indexOf(token), 1);
+      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKey);
+      prevFocus?.focus?.({ preventScroll: true });
     };
-  }, [open, onClose]);
+  }, [open, ref]);
+}
+
+export function BottomSheet({ open, onClose, title, subtitle, children, footer }) {
+  const ref = useRef(null);
+  useLayer(open, onClose, ref);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 no-print" role="dialog" aria-modal="true" aria-label={title}>
+    <div ref={ref} tabIndex={-1} className="fixed inset-0 z-50 no-print outline-none" role="dialog" aria-modal="true" aria-label={title}>
       <div className="fade-in absolute inset-0 bg-black/60 backdrop-blur-[2px]" onClick={onClose} />
       <div className="sheet-in absolute inset-x-0 bottom-0 mx-auto flex max-h-[92dvh] max-w-xl flex-col rounded-t-[28px] bg-zinc-900 ring-1 ring-white/10">
         <div className="mx-auto mt-2.5 h-1 w-9 rounded-full bg-white/20" />
@@ -324,7 +335,16 @@ export function BottomSheet({ open, onClose, title, subtitle, children, footer }
 export function Photo({ id, className, onClick, imgClass }) {
   const rec = usePhoto(id);
   return (
-    <figure className={cx('overflow-hidden rounded-xl bg-zinc-800 ring-1 ring-inset ring-white/[0.06]', onClick && 'cursor-zoom-in', className)} onClick={onClick}>
+    <figure
+      className={cx('overflow-hidden rounded-xl bg-zinc-800 ring-1 ring-inset ring-white/[0.06]', onClick && 'cursor-zoom-in', className)}
+      onClick={onClick}
+      {...(onClick && {
+        role: 'button',
+        tabIndex: 0,
+        'aria-label': rec?.label ? `Open photo: ${rec.label}` : 'Open photo',
+        onKeyDown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onClick()),
+      })}
+    >
       {rec ? (
         <div className="relative h-full w-full">
           <img src={rec.dataUrl} alt={rec.label || 'Inspection photo'} className={cx('block h-full w-full object-cover', imgClass)} />
@@ -342,6 +362,8 @@ export function Photo({ id, className, onClick, imgClass }) {
 export function Lightbox({ id, onClose }) {
   const rec = usePhoto(id);
   const [editing, setEditing] = useState(false);
+  const ref = useRef(null);
+  useLayer(!!id && !editing, onClose, ref);
   if (!id) return null;
   if (editing) return <MarkupEditor id={id} onClose={() => setEditing(false)} />;
   const st = proofStatus(rec);
@@ -349,9 +371,9 @@ export function Lightbox({ id, onClose }) {
   const savePhoto = () => downloadFile(new File([dataUrlBytes(rec.dataUrl)], `${base}.jpg`, { type: 'image/jpeg' }));
   const saveProof = () => downloadFile(new File([otsFile(rec.ots)], `${base}.jpg.ots`, { type: 'application/octet-stream' }));
   return (
-    <div className="theme-dark fade-in fixed inset-0 z-[60] flex flex-col bg-black no-print" onClick={onClose}>
+    <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Photo" className="theme-dark fade-in fixed inset-0 z-[60] flex flex-col bg-black no-print outline-none" onClick={onClose}>
       <div className="flex justify-end p-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <IconButton label="Close photo" className="bg-white/10 text-white">
+        <IconButton label="Close photo" className="bg-white/10 text-[#fff]">
           <X size={20} />
         </IconButton>
       </div>
@@ -488,7 +510,7 @@ export function VoiceNote({ value, onChange, placeholder = 'Add a note' }) {
           onClick={toggle}
           className={cx(
             'absolute bottom-2 right-2 grid h-12 w-12 place-items-center rounded-full transition',
-            listening ? 'bg-red-500 text-white' : 'bg-white/[0.08] text-zinc-200 active:bg-white/15'
+            listening ? 'bg-red-500 text-[#fff]' : 'bg-white/[0.08] text-zinc-200 active:bg-white/15'
           )}
           aria-label={listening ? 'Stop dictation' : 'Dictate note'}
         >
@@ -514,4 +536,3 @@ export function Empty({ icon: Icon, title, children }) {
   );
 }
 
-export { shortHash };

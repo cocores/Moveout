@@ -7,7 +7,8 @@ import { DocHeader, DocSection, Fingerprint, KV, Page, ReportPhoto, ReportScreen
 import { addDays, fmtDate, fmtStamp, money, todayISO } from '../lib/templates';
 import { useUnit } from './hooks';
 import { celebrate } from '../lib/celebrate';
-import { LAW_DISCLAIMER, lawFor, stateDeadline, stateFromAddress } from '../lib/stateLaws';
+import { LAW_DISCLAIMER, lawFor, stateDeadline } from '../lib/stateLaws';
+import { stateFromAddress } from '../lib/address';
 import AddressField from '../components/AddressField';
 import { StateRuleCard } from '../components/StateRule';
 
@@ -125,7 +126,7 @@ ${company}`;
             <div className="space-y-4 px-4 pb-4">
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Move-out date" type="date" value={unit.moveOut.date || ''} onChange={(e) => upd((u) => (u.moveOut.date = e.target.value))} />
-                <Field label="Deadline (days)" type="number" inputMode="numeric" value={unit.refundDays} onChange={(e) => upd((u) => (u.refundDays = Number(e.target.value) || 0))} />
+                <Field label="Deadline (days)" type="number" inputMode="numeric" value={unit.refundDays} onChange={(e) => upd((u) => (u.refundDays = e.target.value === '' ? '' : Number(e.target.value)))} />
               </div>
               <AddressField label="Tenant forwarding address" value={unit.moveOut.forwardingAddress || ''} onChange={(v) => upd((u) => (u.moveOut.forwardingAddress = v))} />
               <Field label="Company name on packet" value={company} onChange={(e) => update((s) => (s.landlord.company = e.target.value))} />

@@ -209,7 +209,7 @@ export const DEFAULT_PRICE_BOOK = [
   { id: 'pb_trash', label: 'Trash / Junk Removal', cost: 200, life: null },
 ];
 
-export const DEFAULT_LIFE = Object.fromEntries(DEFAULT_PRICE_BOOK.map((p) => [p.id, p.life]));
+const DEFAULT_LIFE = Object.fromEntries(DEFAULT_PRICE_BOOK.map((p) => [p.id, p.life]));
 /** Useful life for a price-book entry, falling back to defaults for books saved before depreciation existed. */
 export const lifeOf = (p) => (p ? (p.life !== undefined ? p.life : DEFAULT_LIFE[p.id] ?? null) : null);
 /** Prorated charge: full cost × remaining life. Age and life in years. */
@@ -335,13 +335,16 @@ export const LL_ROOMS = {
   },
 };
 
+/** A landlord item's move-out record before anything is recorded. */
+export const emptyMoveOut = () => ({ status: null, tags: [], photos: [], note: '', priceId: null, cost: 0, fullCost: 0, age: null, life: null, at: null });
+
 export const newLandlordItem = (name, dmg = 'pb_wall', miss = dmg) => ({
   id: uid('item'),
   name,
   priceDamaged: dmg,
   priceMissing: miss,
   moveIn: { photos: [], note: '' },
-  moveOut: { status: null, tags: [], photos: [], note: '', priceId: null, cost: 0, at: null },
+  moveOut: emptyMoveOut(),
 });
 
 export function landlordRoomFromPreset(key, nameOverride) {
@@ -399,13 +402,13 @@ export const fmtStamp = (ts) =>
       })
     : '—';
 
-export const todayISO = () => {
-  const d = new Date();
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-};
+/** A Date as YYYY-MM-DD in local time (toISOString would use UTC and can land on the wrong day). */
+export const localISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+export const todayISO = () => localISO(new Date());
 
 export const addDays = (iso, n) => {
   const d = new Date(iso + 'T12:00:00');
   d.setDate(d.getDate() + n);
-  return d.toISOString().slice(0, 10);
+  return localISO(d);
 };

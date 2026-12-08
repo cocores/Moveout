@@ -280,7 +280,7 @@ export default function MoveInWalkthrough({ apt }) {
                             it.photos = it.photos.filter((x) => x.id !== p.id);
                           });
                         }}
-                        className="absolute right-1 top-1 grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white backdrop-blur"
+                        className="absolute right-1 top-1 grid h-8 w-8 place-items-center rounded-full bg-black/60 text-[#fff] backdrop-blur"
                         aria-label="Remove photo"
                       >
                         <X size={14} />

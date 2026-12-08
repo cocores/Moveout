@@ -6,7 +6,7 @@ const COLORS = ['#c4f03b', '#34d399', '#fbbf24', '#38bdf8', '#f472b6', '#a78bfa'
 
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function buzz(pattern = 12) {
+function buzz(pattern = 12) {
   try {
     navigator.vibrate?.(pattern);
   } catch {

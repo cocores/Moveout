@@ -31,22 +31,45 @@ async function tx(mode, fn) {
 const cache = new Map();
 const listeners = new Map();
 
-export async function putPhoto(record) {
-  await tx('readwrite', (s) => s.put(record));
+function changed(record) {
   cache.set(record.id, record);
   (listeners.get(record.id) || []).forEach((fn) => fn(record));
 }
 
-/** Merge fields into the latest stored record, so concurrent writers (timestamping, markup) don't overwrite each other. */
+async function putPhoto(record) {
+  await tx('readwrite', (s) => s.put(record));
+  changed(record);
+}
+
+/**
+ * Merge fields into the stored record. The read and the write share one transaction, so concurrent
+ * writers (timestamping, markup) can't overwrite each other's fields.
+ */
 export async function patchPhoto(id, fields) {
-  const cur = await tx('readonly', (s) => s.get(id));
-  if (!cur) return null;
-  const next = { ...cur, ...fields };
-  await putPhoto(next);
+  let next = null;
+  await tx('readwrite', (s) => {
+    const req = s.get(id);
+    req.onsuccess = () => {
+      if (!req.result) return;
+      next = { ...req.result, ...fields };
+      s.put(next);
+    };
+  });
+  if (next) changed(next);
   return next;
 }
 
-export async function getPhoto(id) {
+/** Replace every photo in one transaction: if any write fails, nothing is cleared. */
+export async function replaceAllPhotos(photos) {
+  await tx('readwrite', (s) => {
+    s.clear();
+    photos.forEach((p) => s.put(p));
+  });
+  cache.clear();
+  photos.forEach(changed);
+}
+
+async function getPhoto(id) {
   if (cache.has(id)) return cache.get(id);
   const rec = await tx('readonly', (s) => s.get(id));
   if (rec) cache.set(id, rec);
@@ -84,10 +107,12 @@ export function usePhoto(id) {
   return rec;
 }
 
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+
 export async function sha256(text) {
   try {
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    return hex(buf);
   } catch {
     // Non-secure context fallback (FNV-1a, 64-bit-ish). Clearly labeled weaker.
     let h1 = 0x811c9dc5, h2 = 0x01000193;
@@ -110,7 +135,7 @@ export function dataUrlBytes(dataUrl) {
 export async function sha256File(dataUrl) {
   if (!crypto?.subtle) return sha256(dataUrl);
   const buf = await crypto.subtle.digest('SHA-256', dataUrlBytes(dataUrl));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return hex(buf);
 }
 
 export const shortHash = (h) => (h ? h.replace(/^fnv-/, '').slice(0, 12).toUpperCase() : '');
@@ -209,4 +234,3 @@ export async function captureFromFile(file, meta) {
   return stampAndStore(img, meta);
 }
 
-export { readFile, loadImage };

@@ -49,7 +49,7 @@ function parseTiff(v, start) {
   }
 }
 
-export const LIVE_WINDOW_MS = 10 * 60 * 1000;
+const LIVE_WINDOW_MS = 10 * 60 * 1000;
 
 /** Returns { takenAt, origin: 'camera' | 'imported', basis: 'exif' | 'file' }. */
 export async function inspectCapture(file) {

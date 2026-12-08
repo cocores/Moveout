@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { itemExample, RENTER_TAG_EXAMPLES, LANDLORD_TAG_EXAMPLES } from '../src/lib/examples';
+import { itemExample, itemSample, RENTER_TAG_EXAMPLES, LANDLORD_TAG_EXAMPLES } from '../src/lib/examples';
 import { RENTER_ROOMS, RENTER_EXTRA_ROOMS, RENTER_TAGS, LANDLORD_TAGS, LL_ROOMS } from '../src/lib/templates';
 
 describe('item examples', () => {
@@ -49,4 +49,9 @@ describe('example pictures', async () => {
 it('every picture has a gallery title', async () => {
   const { SAMPLE_KINDS, SAMPLE_TITLES } = await import('../src/components/SampleArt.jsx');
   for (const k of SAMPLE_KINDS) expect(SAMPLE_TITLES[k], k).toBeTruthy();
+});
+
+describe('item matching edge cases', () => {
+  it('does not read "toilet" as oil', () => expect(itemSample('Toilet')).toBe('toilet'));
+  it('does not read "cracks" as oven racks', () => expect(itemSample('Shower grout & caulk (mold/cracks)')).toBe('grout'));
 });

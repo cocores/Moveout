@@ -5,7 +5,8 @@ import { useApt } from './hooks';
 import { Btn } from '../components/ui';
 import { DocHeader, DocSection, Fingerprint, KV, Page, ReportPhoto, ReportScreen, SignatureLine, useFingerprint } from '../components/Report';
 import { EXIT_SHOTS, fmtDate, fmtStamp, money } from '../lib/templates';
-import { lawFor, stateDeadline, stateFromAddress } from '../lib/stateLaws';
+import { lawFor, stateDeadline } from '../lib/stateLaws';
+import { stateFromAddress } from '../lib/address';
 
 export default function ConditionReport({ apt, kind }) {
   const upd = useApt(apt.id);
@@ -143,7 +144,7 @@ ${apt.tenantName || ''}`;
             {apt.rooms.map((r) =>
               r.items
                 .filter((i) => i.status === 'issue')
-                .map((i, n) => (
+                .map((i) => (
                   <div key={i.id} className="avoid-break border-t border-zinc-200 pt-4">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                       <div className="font-medium text-zinc-950">

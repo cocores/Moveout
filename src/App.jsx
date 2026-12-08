@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { GLOSSARY } from './lib/glossary';
-import { TermBody } from './components/Explain';
+import { useEffect, useRef } from 'react';
+import Explain from './components/Explain';
 import { buildReminders, notifyDue } from './lib/reminders';
 import { fmtDate } from './lib/templates';
 import { ArrowUpRight, BookOpen, Building2, Camera, ChevronRight, CircleHelp, Fingerprint, KeyRound, Loader2, ShieldCheck, Stamp } from 'lucide-react';
 import { useStore, useRoute, go } from './lib/store';
-import { Badge, BottomSheet, Btn, Dot, SaveBadge, Wordmark, cx } from './components/ui';
+import { Badge, Btn, Dot, SaveBadge, Wordmark, cx } from './components/ui';
 import Settings from './Settings';
 import Resources from './Resources';
 import { setTimestampingEnabled, startAnchoring } from './lib/anchor';
@@ -30,12 +29,13 @@ import MoveInReport from './landlord/MoveInReport';
 
 function NotFound() {
   return (
-    <div className="grid min-h-dvh place-items-center bg-zinc-950 p-6 text-center text-zinc-100">
+    <main className="grid min-h-dvh place-items-center bg-zinc-950 p-6 text-center text-zinc-100">
       <div>
+        <h1 className="mb-2 text-xl font-semibold">Page not found</h1>
         <p className="mb-5 text-zinc-400">This page doesn’t exist. It may have been deleted.</p>
         <Btn onClick={() => go('')}>Go home</Btn>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -75,7 +75,7 @@ function ModeCard({ icon: Icon, title, desc, meta, tone, onClick }) {
       <div className="mt-auto pt-6">
         <div className="text-lg font-semibold tracking-tight">{title}</div>
         <div className="mt-0.5 text-[13px] leading-snug text-zinc-400">{desc}</div>
-        {meta ? <div className="tabular mt-2 text-xs font-medium text-zinc-500">{meta}</div> : null}
+        {meta ? <div className="tabular mt-2 text-xs font-medium text-zinc-400">{meta}</div> : null}
       </div>
     </button>
   );
@@ -83,21 +83,17 @@ function ModeCard({ icon: Icon, title, desc, meta, tone, onClick }) {
 
 /** A feature label that explains itself when tapped. */
 function ExplainChip({ icon: I, label, term }) {
-  const [open, setOpen] = useState(false);
-  const g = GLOSSARY[term];
   return (
-    <>
-      <button
-        onClick={() => setOpen(true)}
-        className="press flex items-center gap-1.5 rounded-full bg-white/[0.05] px-3 py-1.5 text-zinc-300 ring-1 ring-inset ring-white/[0.06]"
-      >
-        <I size={14} className="text-[var(--brand)]" /> {label}
-        <CircleHelp size={13} className="text-zinc-500" />
-      </button>
-      <BottomSheet open={open} onClose={() => setOpen(false)} title={g.term}>
-        <TermBody entry={g} />
-      </BottomSheet>
-    </>
+    <Explain
+      term={term}
+      className="press flex items-center gap-1.5 rounded-full bg-white/[0.05] px-3 py-1.5 text-zinc-300 ring-1 ring-inset ring-white/[0.06]"
+      trigger={
+        <>
+          <I size={14} className="text-[var(--brand)]" /> {label}
+          <CircleHelp size={13} className="text-zinc-500" />
+        </>
+      }
+    />
   );
 }
 
@@ -135,7 +131,7 @@ function Home() {
   const apt = state.renter.apartments.length;
   const units = state.landlord.units.length;
   return (
-    <div className="min-h-dvh bg-zinc-950 px-5 pb-12 pt-[max(1.25rem,env(safe-area-inset-top))] text-zinc-100">
+    <main className="min-h-dvh bg-zinc-950 px-5 pb-12 pt-[max(1.25rem,env(safe-area-inset-top))] text-zinc-100">
       <div className="mx-auto max-w-xl">
         <div className="flex h-12 items-center">
           <Wordmark size={26} />
@@ -176,7 +172,7 @@ function Home() {
         </div>
 
         <div className="mt-8 divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
-          <ModeRow icon={BookOpen} title="Resources" desc="Deposit law by state, guides and letters." meta="" onClick={() => go('resources/renter')} />
+          <ModeRow icon={BookOpen} title="Resources" desc="Deposit law by state, guides and letters." meta="" onClick={() => go('resources/renter/_/home')} />
           <ModeRow
             icon={ShieldCheck}
             title="Settings"
@@ -190,7 +186,7 @@ function Home() {
           <SaveBadge />
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 

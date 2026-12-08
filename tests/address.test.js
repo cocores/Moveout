@@ -77,3 +77,12 @@ describe('formatting', () => {
     ['100 indiana ave, gary, in 46402', '100 Indiana Ave, Gary, IN 46402'],
   ])('tidies %s', (a, b) => expect(tidyAddress(a)).toBe(b));
 });
+
+describe('QA regressions', () => {
+  it('reads a half address number', () => expect(parseAddress('12 1/2 Main St, Austin, TX 78704').number).toBe('12 1/2'));
+  it('keeps a street named for a direction', () => {
+    expect(tidyAddress('12 north st, austin, tx 78704')).toMatch(/^12 North St, Austin, TX 78704$/);
+    expect(shortStreet('South Street')).toBe('South St');
+  });
+  it('knows Austin ZIPs starting 733', () => expect(stateForZip('73301')).toBe('TX'));
+});
