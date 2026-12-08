@@ -9,7 +9,8 @@ import { fmtStamp } from '../lib/templates';
 import { useUnit } from './hooks';
 import { RoomHeader } from '../components/RoomIcon';
 import { celebrate } from '../lib/celebrate';
-import { CONDITION_EXAMPLES, itemExample } from '../lib/examples';
+import { CONDITION_EXAMPLES, itemExample, itemSample } from '../lib/examples';
+import SampleButton from '../components/Samples';
 import Explain, { OptionList } from '../components/Explain';
 
 const CONDITIONS = ['New / just replaced.', 'Good condition.', 'Fair — minor wear.', 'Worn — noted at move-in.'];
@@ -86,6 +87,7 @@ export default function MoveInBaseline({ unit }) {
                     <div className="text-sm text-zinc-500">{item.moveIn.note ? item.moveIn.note.replace(/\.$/, '') : 'No condition noted'}</div>
                     {itemExample(item.name) && <div className="mt-1 text-[13px] leading-snug text-zinc-600">{itemExample(item.name)}</div>}
                   </div>
+                  <SampleButton kind={itemSample(item.name)} item={item.name} mode="baseline" className="h-11 w-14" />
                   <Btn
                     variant={item.moveIn.photos.length ? 'ghost' : 'secondary'}
                     className="px-3"

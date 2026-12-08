@@ -4,10 +4,11 @@ import { go } from '../lib/store';
 import { useApt } from './hooks';
 import { BottomSheet, Btn, CameraInput, Chip, Lightbox, Photo, Progress, Screen, Segmented, Timer, VoiceNote, cx } from '../components/ui';
 import { RENTER_TAGS } from '../lib/templates';
-import { RENTER_TAG_EXAMPLES, STATUS_EXAMPLES, itemExample } from '../lib/examples';
+import { RENTER_TAG_EXAMPLES, STATUS_EXAMPLES, itemExample, itemSample } from '../lib/examples';
 import Explain, { OptionList } from '../components/Explain';
 import { deletePhoto } from '../lib/photos';
 import RoomIcon, { RoomHeader } from '../components/RoomIcon';
+import SampleButton from '../components/Samples';
 import { celebrate, useCompletionCheer } from '../lib/celebrate';
 
 const MAX_PHOTOS = 3;
@@ -179,7 +180,8 @@ export default function MoveInWalkthrough({ apt }) {
               <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
                 {room.items.map((item) => (
                   <div key={item.id} className="p-4">
-                    <div className="mb-3">
+                    <div className="mb-3 flex items-start gap-3">
+                      <div className="min-w-0 flex-1">
                       <div className="text-[15px] font-medium leading-snug tracking-tight">{item.name}</div>
                       {itemExample(item.name) && <div className="mt-1 text-[13px] leading-snug text-zinc-500">{itemExample(item.name)}</div>}
                       {item.trap && !item.status && (
@@ -191,6 +193,8 @@ export default function MoveInWalkthrough({ apt }) {
                           </span>
                         </div>
                       )}
+                      </div>
+                      <SampleButton kind={itemSample(item.name)} item={item.name} />
                     </div>
 
                     {item.status === 'issue' ? (

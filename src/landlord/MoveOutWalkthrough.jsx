@@ -5,9 +5,10 @@ import { BottomSheet, Btn, CameraInput, Chip, Lightbox, Photo, Progress, Screen,
 import { LANDLORD_TAGS, depreciate, fmtStamp, lifeOf, money } from '../lib/templates';
 import { deletePhoto } from '../lib/photos';
 import { useUnit } from './hooks';
-import { LANDLORD_TAG_EXAMPLES, STATUS_EXAMPLES, itemExample } from '../lib/examples';
+import { LANDLORD_TAG_EXAMPLES, STATUS_EXAMPLES, itemExample, itemSample } from '../lib/examples';
 import Explain, { OptionList } from '../components/Explain';
 import RoomIcon, { RoomHeader } from '../components/RoomIcon';
+import SampleButton from '../components/Samples';
 import { celebrate, useCompletionCheer } from '../lib/celebrate';
 
 const EMPTY_OUT = { status: null, tags: [], photos: [], note: '', priceId: null, cost: 0, fullCost: 0, age: null, life: null, at: null };
@@ -223,6 +224,7 @@ export default function MoveOutWalkthrough({ unit }) {
                           <div className="text-[15px] font-medium leading-snug tracking-tight">{item.name}</div>
                           {itemExample(item.name) && <div className="mt-0.5 text-[13px] leading-snug text-zinc-500">{itemExample(item.name)}</div>}
                         </div>
+                        <SampleButton kind={itemSample(item.name)} item={item.name} mode="damage" />
                       </div>
                       <Segmented
                         value={s}

@@ -10,6 +10,8 @@ import { DEFAULT_PRICE_BOOK, fmtDate, lifeOf, money, todayISO } from './lib/temp
 import { mailto } from './lib/exporter';
 import { GLOSSARY, GLOSSARY_ORDER } from './lib/glossary';
 import { Example } from './components/Explain';
+import { SamplePair } from './components/Samples';
+import { SAMPLE_KINDS, SAMPLE_TITLES } from './components/SampleArt';
 
 const search = (q) => `https://www.google.com/search?q=${encodeURIComponent(q)}`;
 const host = (u) => {
@@ -308,6 +310,20 @@ export default function Resources({ role: roleParam, stateParam, contextId }) {
               </p>
             </Guide>
           )}
+          <Guide
+            g={{ id: 'pictures', title: 'Example pictures', summary: 'What fine and problem conditions look like, room by room.' }}
+            open={open === 'pictures'}
+            onToggle={() => setOpen(open === 'pictures' ? '' : 'pictures')}
+          >
+            <div className="space-y-7">
+              {SAMPLE_KINDS.map((k) => (
+                <section key={k}>
+                  <h3 className="mb-2.5 text-[15px] font-medium text-zinc-100">{SAMPLE_TITLES[k]}</h3>
+                  <SamplePair kind={k} badLabel={role === 'landlord' ? 'Damaged' : 'Problem'} />
+                </section>
+              ))}
+            </div>
+          </Guide>
           <Guide
             g={{ id: 'terms', title: 'What the terms mean', summary: 'Every term in the app, with an example.' }}
             open={open === 'terms'}

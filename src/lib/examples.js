@@ -4,41 +4,53 @@
 
 // Ordered: the first pattern that matches an item name wins.
 const ITEM_RULES = [
-  [/key|fob/, 'Count every key, fob and mailbox key. Example: “2 door keys, 1 mailbox key, 1 pool fob.”'],
-  [/garage door/, 'Example: door doesn’t open all the way, dented panel, missing remote.'],
-  [/remote/, 'Check it opens the gate or garage. Example: “1 garage remote, works.”'],
-  [/peephole|chain|doorstop/, 'Example: doorstop missing, so the handle has dented the wall behind the door.'],
-  [/sliding door/, 'Example: door is hard to slide, track is bent, screen is torn.'],
-  [/screen/, 'Example: torn mesh, bent frame, screen missing from a window.'],
-  [/window|glass|latch/, 'Example: cracked pane, fog between the panes, latch that won’t lock.'],
-  [/deadbolt|handle|lock/, 'Example: deadbolt sticks, handle is loose, lock turns only from inside.'],
-  [/front door|door, frame|strike/, 'Example: scratches on the door, cracked frame, strike plate pulled loose.'],
-  [/closet/, 'Example: sliding door off its track, missing rod or shelf, chipped paint.'],
-  [/wall|paint|scuff/, 'Example: nail holes from old pictures, black scuffs behind the couch, chipped corners.'],
-  [/oil/, 'Example: dark oil spots where a car was parked.'],
-  [/decking|concrete|surface/, 'Example: rust rings from planters, cracked boards, oil stains.'],
-  [/carpet|floor|flooring|stain/, 'Example: a coffee stain by the couch, worn path in the hallway, scratched wood near the door.'],
-  [/baseboard|trim/, 'Example: chipped paint, a loose or missing section, gaps along the floor.'],
-  [/towel|tp holder|paper/, 'Example: towel bar loose or pulled out of the wall, missing toilet paper holder.'],
-  [/outlet|switch|light|fixture/, 'Example: cracked switch plate, outlet that doesn’t work, burned-out or missing bulb.'],
-  [/smoke/, 'Press the test button. Example: no beep, missing battery, detector missing from the ceiling.'],
-  [/oven|range|rack/, 'Example: racks missing or rusted, burner doesn’t light, baked-on grease inside.'],
-  [/drip pan|burner|grate/, 'Example: drip pans stained black, a grate cracked or missing.'],
-  [/fridge|refrigerator|crisper/, 'Open the door. Example: cracked shelf, missing crisper drawer, smell or mold on the seal.'],
-  [/counter/, 'Example: burn ring from a hot pan, chipped edge, knife scratches.'],
-  [/sink|faucet|stopper|disposal/, 'Run the water. Example: dripping faucet, missing stopper, disposal hums but doesn’t spin.'],
-  [/mirror|medicine/, 'Example: cracked mirror, cabinet door won’t close, rusted shelves.'],
-  [/cabinet|drawer|shelving/, 'Example: door hangs crooked, drawer off its track, water damage under the sink.'],
-  [/dishwasher/, 'Example: rack rusted, door won’t latch, water left in the bottom.'],
-  [/vent|lint/, 'Example: lint trap torn, vent hose crushed or disconnected.'],
-  [/washer|dryer/, 'Run both briefly. Example: leaks, error code on the display, dryer doesn’t heat.'],
-  [/grout|caulk|tub|shower/, 'Example: black mold in the caulk, cracked or missing grout, chipped tub.'],
-  [/toilet/, 'Flush it. Example: runs nonstop, cracked seat, wobbles on the floor.'],
-  [/exhaust|fan/, 'Turn it on. Example: fan doesn’t run, loud rattle, dust-caked cover.'],
-  [/blind/, 'Pull them up and down. Example: bent or missing slats, broken cord, wand missing.'],
-  [/railing/, 'Example: loose railing, rust, peeling paint.'],
-  [/dirty|clean/, 'Example: grease on the stove, hair in the drains, crumbs in the drawers.'],
+  [/key|fob/, 'Count every key, fob and mailbox key. Example: “2 door keys, 1 mailbox key, 1 pool fob.”', 'keys'],
+  [/garage door/, 'Example: door doesn’t open all the way, dented panel, missing remote.', 'garagedoor'],
+  [/remote/, 'Check it opens the gate or garage. Example: “1 garage remote, works.”', 'keys'],
+  [/peephole|chain|doorstop/, 'Example: doorstop missing, so the handle has dented the wall behind the door.', 'doorstop'],
+  [/sliding door/, 'Example: door is hard to slide, track is bent, screen is torn.', 'screen'],
+  [/screen/, 'Example: torn mesh, bent frame, screen missing from a window.', 'screen'],
+  [/window|glass|latch/, 'Example: cracked pane, fog between the panes, latch that won’t lock.', 'window'],
+  [/deadbolt|handle|lock/, 'Example: deadbolt sticks, handle is loose, lock turns only from inside.', 'door'],
+  [/front door|door, frame|strike/, 'Example: scratches on the door, cracked frame, strike plate pulled loose.', 'door'],
+  [/closet/, 'Example: sliding door off its track, missing rod or shelf, chipped paint.', 'closet'],
+  [/wall|paint|scuff/, 'Example: nail holes from old pictures, black scuffs behind the couch, chipped corners.', 'wall'],
+  [/oil/, 'Example: dark oil spots where a car was parked.', 'oil'],
+  [/decking|concrete|surface/, 'Example: rust rings from planters, cracked boards, oil stains.', 'deck'],
+  [/carpet|floor|flooring|stain/, 'Example: a coffee stain by the couch, worn path in the hallway, scratched wood near the door.', 'floor'],
+  [/baseboard|trim/, 'Example: chipped paint, a loose or missing section, gaps along the floor.', 'baseboard'],
+  [/towel|tp holder|paper/, 'Example: towel bar loose or pulled out of the wall, missing toilet paper holder.', 'towel'],
+  [/outlet|switch|light|fixture/, 'Example: cracked switch plate, outlet that doesn’t work, burned-out or missing bulb.', 'outlet'],
+  [/smoke/, 'Press the test button. Example: no beep, missing battery, detector missing from the ceiling.', 'smoke'],
+  [/oven|range|rack/, 'Example: racks missing or rusted, burner doesn’t light, baked-on grease inside.', 'oven'],
+  [/drip pan|burner|grate/, 'Example: drip pans stained black, a grate cracked or missing.', 'stove'],
+  [/fridge|refrigerator|crisper/, 'Open the door. Example: cracked shelf, missing crisper drawer, smell or mold on the seal.', 'fridge'],
+  [/counter/, 'Example: burn ring from a hot pan, chipped edge, knife scratches.', 'counter'],
+  [/sink|faucet|stopper|disposal/, 'Run the water. Example: dripping faucet, missing stopper, disposal hums but doesn’t spin.', 'sink'],
+  [/mirror|medicine/, 'Example: cracked mirror, cabinet door won’t close, rusted shelves.', 'mirror'],
+  [/cabinet|drawer|shelving/, 'Example: door hangs crooked, drawer off its track, water damage under the sink.', 'cabinet'],
+  [/dishwasher/, 'Example: rack rusted, door won’t latch, water left in the bottom.', 'dishwasher'],
+  [/vent|lint/, 'Example: lint trap torn, vent hose crushed or disconnected.', 'washer'],
+  [/washer|dryer/, 'Run both briefly. Example: leaks, error code on the display, dryer doesn’t heat.', 'washer'],
+  [/grout|caulk|tub|shower/, 'Example: black mold in the caulk, cracked or missing grout, chipped tub.', 'grout'],
+  [/toilet/, 'Flush it. Example: runs nonstop, cracked seat, wobbles on the floor.', 'toilet'],
+  [/exhaust|fan/, 'Turn it on. Example: fan doesn’t run, loud rattle, dust-caked cover.', 'fan'],
+  [/blind/, 'Pull them up and down. Example: bent or missing slats, broken cord, wand missing.', 'blinds'],
+  [/railing/, 'Example: loose railing, rust, peeling paint.', 'deck'],
+  [/dirty|clean/, 'Example: grease on the stove, hair in the drains, crumbs in the drawers.', 'stove'],
 ];
+
+/** Which example picture fits a checklist item (a SampleArt kind), or '' when none does. */
+export function itemSample(name = '') {
+  const n = name.toLowerCase();
+  const hit = ITEM_RULES.find(([re]) => re.test(n));
+  if (!hit) return '';
+  if (hit[2] === 'floor') return /carpet/.test(n) ? 'carpet' : /stain/.test(n) && !/floor/.test(n) ? 'carpet' : 'wood';
+  return hit[2];
+}
+
+/** Clean exit shots: what each finished photo should look like. */
+export const EXIT_SAMPLES = { door: 'door', living: 'wall', kitchen: 'counter', oven: 'oven', fridge: 'fridge', bedroom: 'carpet', closets: 'closet', bathroom: 'sink', windows: 'blinds', keys: 'keys' };
 
 /** Example text for a checklist item, or '' when nothing matches. */
 export function itemExample(name = '') {

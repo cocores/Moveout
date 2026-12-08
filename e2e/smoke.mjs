@@ -251,6 +251,13 @@ try {
     await p.click('button:has-text("How to mark items")');
     await p.waitForSelector('[role=dialog] >> text=Pre-existing issue');
     await p.click('[role=dialog] [aria-label=Close]');
+    await p.goto(URL + '#/renter');
+    await p.click('text=Apt 4B - Move-In Day');
+    await p.click('text=Move-in walkthrough');
+    await p.locator('button[aria-label="See example pictures for Keys & fobs received"]').click();
+    await p.waitForSelector('[role=dialog] svg[aria-label^="Keys and fob missing"]');
+    await p.waitForSelector('[role=dialog] >> text=Looks fine');
+    await p.click('[role=dialog] [aria-label=Close]');
     await p.goto(URL);
     await p.click('button:has-text("Bitcoin timestamps")');
     await p.waitForSelector('[role=dialog] >> text=OpenTimestamps');

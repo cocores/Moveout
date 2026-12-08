@@ -24,3 +24,29 @@ describe('item examples', () => {
     for (const t of LANDLORD_TAGS) expect(LANDLORD_TAG_EXAMPLES[t], t).toBeTruthy();
   });
 });
+
+describe('example pictures', async () => {
+  const { itemSample, EXIT_SAMPLES } = await import('../src/lib/examples');
+  const { SAMPLE_KINDS, SAMPLE_CAPTIONS } = await import('../src/components/SampleArt.jsx');
+  it('every built-in item has a picture that exists', () => {
+    const names = [...RENTER_ROOMS, ...RENTER_EXTRA_ROOMS].flatMap((r) => r.items.map((i) => i.name));
+    names.push(...Object.values(LL_ROOMS).flatMap((r) => r.items.map(([n]) => n)));
+    for (const n of names) expect(SAMPLE_KINDS, n).toContain(itemSample(n));
+    for (const k of Object.values(EXIT_SAMPLES)) expect(SAMPLE_KINDS).toContain(k);
+  });
+  it('picks the right picture', () => {
+    expect(itemSample('Carpet / floor stains')).toBe('carpet');
+    expect(itemSample('Flooring')).toBe('wood');
+    expect(itemSample('Floor (oil stains)')).toBe('oil');
+    expect(itemSample('Stove drip pans / burner grates')).toBe('stove');
+    expect(itemSample('Sauna')).toBe('');
+  });
+  it('every picture has two captions', () => {
+    for (const k of SAMPLE_KINDS) expect(SAMPLE_CAPTIONS[k]).toHaveLength(2);
+  });
+});
+
+it('every picture has a gallery title', async () => {
+  const { SAMPLE_KINDS, SAMPLE_TITLES } = await import('../src/components/SampleArt.jsx');
+  for (const k of SAMPLE_KINDS) expect(SAMPLE_TITLES[k], k).toBeTruthy();
+});

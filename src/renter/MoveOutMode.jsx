@@ -9,6 +9,8 @@ import { StateRuleCard } from '../components/StateRule';
 import { celebrate } from '../lib/celebrate';
 import Explain from '../components/Explain';
 import AddressField from '../components/AddressField';
+import { GoodSampleButton } from '../components/Samples';
+import { EXIT_SAMPLES } from '../lib/examples';
 import { deletePhoto } from '../lib/photos';
 
 export default function MoveOutMode({ apt }) {
@@ -156,6 +158,7 @@ export default function MoveOutMode({ apt }) {
                     {list.length > 0 && <Check size={12} strokeWidth={3} />}
                   </span>
                   <div className={cx('flex-1 text-sm', list.length ? 'text-zinc-300' : 'font-medium text-zinc-100')}>{s.label}</div>
+                  <GoodSampleButton kind={EXIT_SAMPLES[s.key]} label={s.label} />
                   {list.length < 3 && (
                     <Btn variant={list.length ? 'ghost' : 'secondary'} className="px-3" onClick={() => snap(s)} aria-label={`Photo: ${s.label}`}>
                       {list.length ? <Plus size={18} /> : <Camera size={18} />}
