@@ -20,7 +20,7 @@ export async function readBackup(file) {
   if (data?.format !== FORMAT || !data.state?.renter || !data.state?.landlord || !Array.isArray(data.photos)) {
     throw new Error('That file isn’t a Move Proof backup.');
   }
-  const photos = data.photos.filter((p) => p && typeof p.id === 'string' && typeof p.dataUrl === 'string' && p.dataUrl.startsWith('data:image/'));
+  const photos = data.photos.filter((p) => p && typeof p.id === 'string' && typeof p.dataUrl === 'string' && /^data:(image\/|application\/pdf)/.test(p.dataUrl));
   return { state: data.state, photos, exportedAt: data.exportedAt };
 }
 

@@ -48,7 +48,7 @@ export default function Settings() {
   const [theme, setTheme] = useState(getThemePref);
 
   const refresh = useCallback(async () => {
-    const photos = await getAllPhotos();
+    const photos = (await getAllPhotos()).filter((p) => p.kind !== 'lease');
     setCounts({
       total: photos.length,
       confirmed: photos.filter((p) => p.ots?.status === 'confirmed').length,

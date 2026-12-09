@@ -262,6 +262,35 @@ try {
     await p.click('button:has-text("Bitcoin timestamps")');
     await p.waitForSelector('[role=dialog] >> text=OpenTimestamps');
   });
+
+  await step('a unit keeps its lease file and a link to it in another app', async () => {
+    await p.goto(URL + '#/landlord');
+    const id = await p.evaluate(() => JSON.parse(localStorage.getItem('deposit-shield-state-v1')).landlord.units[0].id);
+    await p.goto(URL + `#/landlord/${id}`);
+    const pdf = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
+    await p.setInputFiles('input[aria-label="Lease files"]', { name: 'Signed lease.pdf', mimeType: 'application/pdf', buffer: pdf });
+    await p.waitForSelector('text=Signed lease.pdf');
+    await p.click('text=Link from another app');
+    await p.fill('[role=dialog] input[type=url]', 'https://app.docusign.com/documents/details/abc123');
+    await p.waitForSelector('[role=dialog] >> text=Recognized: DocuSign');
+    await p.click('[role=dialog] button:has-text("Save link")');
+    await p.waitForSelector('text=Lease in DocuSign');
+    await p.reload();
+    await p.waitForSelector('text=Signed lease.pdf');
+    await p.waitForSelector('text=Lease in DocuSign');
+    const stored = await p.evaluate(
+      (docId) =>
+        new Promise((res) => {
+          const r = indexedDB.open('deposit-shield');
+          r.onsuccess = () => {
+            const g = r.result.transaction('photos').objectStore('photos').get(docId);
+            g.onsuccess = () => res(g.result?.dataUrl?.slice(0, 28));
+          };
+        }),
+      await p.evaluate((uid) => JSON.parse(localStorage.getItem('deposit-shield-state-v1')).landlord.units.find((u) => u.id === uid).lease.docs[0].id, id)
+    );
+    assert.equal(stored, 'data:application/pdf;base64,');
+  });
 } finally {
   await browser.close();
   await server.close();

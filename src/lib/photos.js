@@ -36,7 +36,7 @@ function changed(record) {
   (listeners.get(record.id) || []).forEach((fn) => fn(record));
 }
 
-async function putPhoto(record) {
+export async function putPhoto(record) {
   await tx('readwrite', (s) => s.put(record));
   changed(record);
 }
@@ -69,7 +69,7 @@ export async function replaceAllPhotos(photos) {
   photos.forEach(changed);
 }
 
-async function getPhoto(id) {
+export async function getPhoto(id) {
   if (cache.has(id)) return cache.get(id);
   const rec = await tx('readonly', (s) => s.get(id));
   if (rec) cache.set(id, rec);

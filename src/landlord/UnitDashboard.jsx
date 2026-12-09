@@ -6,6 +6,7 @@ import { landlordDeadline } from '../lib/reminders';
 import { deletePhoto } from '../lib/photos';
 import { stateFromAddress } from '../lib/address';
 import { unitStatus, useUnit } from './hooks';
+import LeaseSection from './LeaseSection';
 
 function Action({ n, title, desc, done, onClick, meta }) {
   return (
@@ -38,8 +39,8 @@ export default function UnitDashboard({ unit }) {
   const allPhotos = () => unit.rooms.flatMap((r) => r.items.flatMap((i) => [...i.moveIn.photos, ...i.moveOut.photos]));
 
   const remove = async () => {
-    if (!confirm(`Delete ${unit.name} and all its inspection photos from this device?`)) return;
-    for (const p of allPhotos()) await deletePhoto(p.id);
+    if (!confirm(`Delete ${unit.name}, its inspection photos and lease files from this device?`)) return;
+    for (const p of [...allPhotos(), ...(unit.lease?.docs || [])]) await deletePhoto(p.id);
     update((s) => (s.landlord.units = s.landlord.units.filter((u) => u.id !== unit.id)));
     go('landlord');
   };
@@ -129,6 +130,8 @@ export default function UnitDashboard({ unit }) {
           onClick={() => go(`landlord/${unit.id}/packet`)}
         />
       </Group>
+
+      <LeaseSection unit={unit} />
 
       <div className="flex flex-wrap gap-x-6">
         <button onClick={() => go(`landlord/${unit.id}/rooms`)} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200">
