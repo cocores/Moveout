@@ -13,8 +13,23 @@ import { getLang, t } from '../lib/i18n';
 import { setSession } from '../lib/session';
 import { accountKeys, adoptReminderKey, cloudSettings, enableCloud, fetchCloudBackup, saveToAccount, setAccountSession } from '../lib/cloud';
 
+// Clerk moves between its steps and back to the app by URL. Same-page addresses differ only after the #, which the
+// browser changes without reloading; by default Clerk would wait for a reload that never comes and not finish
+// signing in. Navigating through the hash router lets Clerk know the move is done.
+const navigate = (replace) => (to) => {
+  const url = new URL(to, location.href);
+  if (url.origin !== location.origin || url.pathname !== location.pathname) location.assign(url.href);
+  else if (replace) location.replace(url.href);
+  else location.hash = url.hash;
+};
+
 const Provider = ({ publishableKey, children }) => (
-  <ClerkProvider publishableKey={publishableKey} localization={getLang() === 'es' ? esES : undefined}>
+  <ClerkProvider
+    publishableKey={publishableKey}
+    localization={getLang() === 'es' ? esES : undefined}
+    routerPush={navigate(false)}
+    routerReplace={navigate(true)}
+  >
     {children}
   </ClerkProvider>
 );
