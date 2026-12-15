@@ -8,6 +8,7 @@ import { DocHeader, DocSection, Fingerprint, KV, Page, ReportPhoto, ReportScreen
 import { addDays, fmtDate, fmtStamp, money, todayISO } from '../lib/templates';
 import { useUnit } from './hooks';
 import { shareDocs } from '../lib/documents';
+import InterestCard, { depositInterest } from '../components/InterestCard';
 import { celebrate } from '../lib/celebrate';
 import { LAW_DISCLAIMER, lawFor, stateDeadline } from '../lib/stateLaws';
 import { stateFromAddress } from '../lib/address';
@@ -28,12 +29,15 @@ export default function DeductionPacket({ unit }) {
   const deadline = law ? stateDeadline(moveOutDate, { ...law, days: unit.refundDays || law.days }) : addDays(moveOutDate, unit.refundDays || 30);
   const daysLeft = Math.round((new Date(deadline + 'T12:00:00') - new Date(todayISO() + 'T12:00:00')) / 86400000);
   const deposit = Number(unit.deposit) || 0;
-  const refund = ls.net >= 0;
+  const interest = depositInterest(unit, stateCode, unit.leaseStart, moveOutDate);
+  const net = ls.net + interest.amount;
+  const refund = net >= 0;
 
   const fp = useFingerprint({
     unit: unit.address,
     deposit,
     items: ls.deductions.map((d) => [d.room, d.name, d.moveOut.status, d.moveOut.tags, d.moveOut.cost, d.moveOut.fullCost, d.moveOut.age, d.moveOut.life, d.moveIn.photos.map((p) => p.hash), d.moveOut.photos.map((p) => p.hash), (d.moveOut.receipts || []).map((r) => r.hash)]),
+    interest: interest.amount,
     issues: (unit.issues || []).map((i) => [i.title, i.reportedOn, i.fixedOn, i.photos.map((p) => p.hash)]),
   });
 
@@ -50,7 +54,7 @@ Attached is the Itemized Disposition of your Security Deposit for ${unit.address
 Original security deposit: ${money(deposit)}
 Itemized deductions: ${money(ls.total)}
 ${ls.deductions.map((d, i) => `  ${i + 1}. ${d.room} — ${d.name}: ${money(d.moveOut.cost)}`).join('\n')}
-${refund ? 'Net refund due to you' : 'Balance owed by you'}: ${money(Math.abs(ls.net))}
+${refund ? 'Net refund due to you' : 'Balance owed by you'}: ${money(Math.abs(net))}
 
 Time-stamped move-in and move-out photos for each deduction are included in the attached packet.
 ${refund && unit.moveOut.forwardingAddress ? `Your refund will be sent to: ${unit.moveOut.forwardingAddress}` : ''}
@@ -81,7 +85,7 @@ ${company}`;
               <div className="text-xs text-zinc-500">Deductions</div>
             </div>
             <div className="px-4">
-              <div className={`tabular text-xl font-semibold tracking-tight ${refund ? 'text-zinc-50' : 'text-amber-300'}`}>{money(Math.abs(ls.net)).replace('.00', '')}</div>
+              <div className={`tabular text-xl font-semibold tracking-tight ${refund ? 'text-zinc-50' : 'text-amber-300'}`}>{money(Math.abs(net)).replace('.00', '')}</div>
               <div className="text-xs text-zinc-500">{refund ? 'Refund due' : 'Tenant owes'}</div>
             </div>
           </div>
@@ -97,6 +101,8 @@ ${company}`;
               </span>
             )}
           </div>
+
+          <InterestCard rec={unit} code={stateCode} start={unit.leaseStart} end={moveOutDate} onChange={(v) => upd((u) => (u.interest = v))} />
 
           {pdfReceipts.length > 0 && (
             <div className="flex items-center gap-3 rounded-2xl bg-zinc-900/70 p-3 pl-4 ring-1 ring-inset ring-white/[0.06]">
@@ -194,9 +200,17 @@ ${company}`;
             <span className="text-zinc-600">Less itemized deductions ({ls.deductions.length})</span>
             <span className="tabular font-medium">−{money(ls.total)}</span>
           </div>
+          {interest.amount > 0 && (
+            <div className="flex justify-between border-b border-zinc-200 py-2.5">
+              <span className="text-zinc-600">
+                Plus interest on the deposit ({interest.rate}% a year, {fmtDate(unit.leaseStart)} – {fmtDate(moveOutDate)})
+              </span>
+              <span className="tabular font-medium">+{money(interest.amount)}</span>
+            </div>
+          )}
           <div className="flex items-baseline justify-between border-b-2 border-zinc-900 py-3">
             <span className="text-[15px] font-semibold text-zinc-950">{refund ? 'Net refund due to tenant' : 'Balance owed by tenant'}</span>
-            <span className="tabular text-2xl font-semibold tracking-tight text-zinc-950">{money(Math.abs(ls.net))}</span>
+            <span className="tabular text-2xl font-semibold tracking-tight text-zinc-950">{money(Math.abs(net))}</span>
           </div>
         </div>
 
@@ -261,8 +275,8 @@ ${company}`;
           {anyDepreciated && 'Where an item had already been in service, its charge is prorated for the useful life remaining, so the tenant pays only for the value lost. '}
           Time-stamped move-in and move-out photographs for each deduction follow.{' '}
           {refund
-            ? `The net refund of ${money(ls.net)} will be ${unit.moveOut.forwardingAddress ? 'mailed to the forwarding address above' : 'sent to the tenant'} on or before ${fmtDate(deadline)}.`
-            : `The tenant owes a balance of ${money(-ls.net)}, payable within 30 days.`}
+            ? `The net refund of ${money(net)} will be ${unit.moveOut.forwardingAddress ? 'mailed to the forwarding address above' : 'sent to the tenant'} on or before ${fmtDate(deadline)}.`
+            : `The tenant owes a balance of ${money(-net)}, payable within 30 days.`}
           {law ? ` This statement is provided under ${law.statute}, within the ${law.days}-${law.business ? 'business-' : ''}day period it allows.` : ''}
         </p>
 

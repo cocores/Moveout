@@ -12,6 +12,7 @@ import { mailto } from './lib/exporter';
 import { GLOSSARY, GLOSSARY_ORDER } from './lib/glossary';
 import { Example } from './components/Explain';
 import { SamplePair } from './components/Samples';
+import { depositInterest } from './components/InterestCard';
 import { SAMPLE_KINDS, SAMPLE_TITLES } from './components/SampleArt';
 
 const search = (q) => `https://www.google.com/search?q=${encodeURIComponent(q)}`;
@@ -163,9 +164,11 @@ export default function Resources({ role: roleParam, stateParam, contextId }) {
   const renterLetter = useMemo(() => {
     if (role !== 'renter') return '';
     const due = law && apt?.moveOut?.date ? fmtDate(stateDeadline(apt.moveOut.date, law)) : '';
+    const interest = apt ? depositInterest(apt, code, apt.leaseStart, apt.moveOut?.date || todayISO()).amount : 0;
     return demandLetter({
       law,
-      amount: apt ? money(apt.deposit) : '',
+      interest: interest ? money(interest) : '',
+      amount: apt ? money((Number(apt.deposit) || 0) + interest) : '',
       apt: apt
         ? {
             today: fmtDate(todayISO()),
@@ -180,7 +183,7 @@ export default function Resources({ role: roleParam, stateParam, contextId }) {
           }
         : {},
     });
-  }, [role, law, apt]);
+  }, [role, law, apt, code]);
 
   const notice = useMemo(
     () =>

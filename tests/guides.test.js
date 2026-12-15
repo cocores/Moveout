@@ -33,3 +33,12 @@ describe('guides', () => {
     expect(walkthroughNotice({ law: lawFor('WA'), company: 'Acme' })).toMatch(/within 30 days, as Washington law requires[\s\S]*Acme$/);
   });
 });
+
+describe('demand letter with interest', () => {
+  it('mentions interest owed when there is some', async () => {
+    const { demandLetter } = await import('../src/lib/guides');
+    const text = demandLetter({ law: null, amount: '$1,520.00', interest: '$20.00', apt: { deposit: '$1,500.00' } });
+    expect(text).toContain('My security deposit was $1,500.00, and it has earned $20.00 in interest');
+    expect(text).toContain('Please return $1,520.00');
+  });
+});

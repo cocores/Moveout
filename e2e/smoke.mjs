@@ -99,6 +99,9 @@ try {
     await p.goto(p.url().replace('/moveout', '/packet'));
     await p.waitForSelector('.report-page >> text=Paint invoice.pdf');
     await p.waitForSelector('text=1 PDF receipt can’t go inside the packet PDF');
+    await p.locator('label:has-text("Interest on the deposit") input[type=checkbox]').check();
+    await p.fill('input[placeholder="Check your state"]', '1');
+    await p.waitForSelector('.report-page >> text=Plus interest on the deposit (1% a year');
   });
 
   await step('deduction packet cites Texas law and exports a PDF', async () => {

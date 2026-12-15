@@ -53,3 +53,21 @@ describe('stateDeadline', () => {
     expect(stateDeadline('2026-12-01', null)).toBe('2026-12-31');
   });
 });
+
+describe('deposit interest', async () => {
+  const { interestRule, simpleInterest } = await import('../src/lib/interest');
+  it('computes simple interest by days', () => {
+    expect(simpleInterest(2000, 1, '2025-01-01', '2026-01-01')).toBe(20);
+    expect(simpleInterest(1500, 0.49, '2025-12-01', '2026-11-30')).toBe(7.33);
+  });
+  it('is zero without a rate, dates or time passed', () => {
+    expect(simpleInterest(2000, 0, '2025-01-01', '2026-01-01')).toBe(0);
+    expect(simpleInterest(2000, 1, '', '2026-01-01')).toBe(0);
+    expect(simpleInterest(2000, 1, '2026-01-01', '2025-01-01')).toBe(0);
+  });
+  it('suggests a rate only where the state data gives one', () => {
+    expect(interestRule('CT')).toMatchObject({ required: true, rate: 0.49 });
+    expect(interestRule('MA')).toMatchObject({ required: true, rate: null });
+    expect(interestRule('TX')).toMatchObject({ required: false, rate: null });
+  });
+});

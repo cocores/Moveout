@@ -115,7 +115,7 @@ export function landlordGuides(law) {
 }
 
 /** Demand letter a renter can send when the deposit is late or deductions are wrong. */
-export function demandLetter({ law, apt = {}, amount }) {
+export function demandLetter({ law, apt = {}, amount, interest }) {
   const due = apt.dueDate ? ` by ${apt.dueDate}` : '';
   const statute = law ? ` under ${law.statute}` : ' under my state’s security deposit law';
   return `${apt.today || '[Date]'}
@@ -125,7 +125,7 @@ ${apt.landlordEmail || '[Address or email]'}
 
 Re: Return of security deposit — ${apt.fullAddress || '[Rental address]'}
 
-I moved out of ${apt.fullAddress || '[address]'} on ${apt.moveOutDate || '[move-out date]'} and returned the keys. My security deposit was ${apt.deposit || '[amount]'}.${
+I moved out of ${apt.fullAddress || '[address]'} on ${apt.moveOutDate || '[move-out date]'} and returned the keys. My security deposit was ${apt.deposit || '[amount]'}${interest ? `, and it has earned ${interest} in interest, which the law requires be paid with it` : ''}.${
     apt.forwardingAddress ? ` My forwarding address is ${apt.forwardingAddress}.` : ''
   }
 

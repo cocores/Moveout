@@ -3,7 +3,8 @@ import { Camera, Check, Plus, X } from 'lucide-react';
 import { go, renterStats } from '../lib/store';
 import { useApt } from './hooks';
 import { Btn, CameraInput, Field, Group, Lightbox, Photo, Progress, Screen, SectionTitle, cx } from '../components/ui';
-import { EXIT_SHOTS, fmtDate, fmtStamp } from '../lib/templates';
+import { EXIT_SHOTS, fmtDate, fmtStamp, todayISO } from '../lib/templates';
+import InterestCard from '../components/InterestCard';
 import { lawFor, stateDeadline } from '../lib/stateLaws';
 import { stateFromAddress } from '../lib/address';
 import { StateRuleCard } from '../components/StateRule';
@@ -140,6 +141,7 @@ export default function MoveOutMode({ apt }) {
                 </p>
               )}
               <StateRuleCard code={code} audience="renter" />
+              <InterestCard rec={apt} code={code} start={apt.leaseStart} end={apt.moveOut.date || todayISO()} onChange={(v) => upd((a) => (a.interest = v))} />
               {apt.moveOut.date && (
                 <label className="flex min-h-12 items-center gap-3 px-1 text-sm text-zinc-300">
                   <input
