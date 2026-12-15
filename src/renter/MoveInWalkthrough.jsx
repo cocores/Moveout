@@ -10,6 +10,7 @@ import { deletePhoto } from '../lib/photos';
 import RoomIcon, { RoomHeader } from '../components/RoomIcon';
 import SampleButton from '../components/Samples';
 import { celebrate, useCompletionCheer } from '../lib/celebrate';
+import { t, tn } from '../lib/i18n';
 
 const MAX_PHOTOS = 3;
 
@@ -98,22 +99,22 @@ export default function MoveInWalkthrough({ apt }) {
 
   return (
     <Screen
-      title="Move-in walkthrough"
-      subtitle={`${done} of ${allItems.length} checked`}
+      title={t('Move-in walkthrough')}
+      subtitle={t('{done} of {total} checked', { done, total: allItems.length })}
       back={`renter/${apt.id}`}
       right={<Timer startedAt={apt.moveIn.startedAt} stoppedAt={apt.moveIn.completedAt} />}
       footer={
         <>
-          <Btn variant="secondary" className="w-14 shrink-0 px-0" onClick={() => scrollTo(Math.max(0, idx - 1))} disabled={idx === 0} aria-label="Previous room">
+          <Btn variant="secondary" className="w-14 shrink-0 px-0" onClick={() => scrollTo(Math.max(0, idx - 1))} disabled={idx === 0} aria-label={t('Previous room')}>
             <ChevronLeft size={20} />
           </Btn>
           {last ? (
             <Btn className="flex-1" onClick={finish}>
-              {unchecked ? `Finish · ${unchecked} unchecked` : 'Finish and create report'}
+              {unchecked ? t('Finish · {n} unchecked', { n: unchecked }) : t('Finish and create report')}
             </Btn>
           ) : (
             <Btn className="flex-1" onClick={() => scrollTo(idx + 1)}>
-              {apt.rooms[idx + 1]?.name} <ChevronRight size={18} />
+              {t(apt.rooms[idx + 1]?.name || '')} <ChevronRight size={18} />
             </Btn>
           )}
         </>
@@ -123,10 +124,10 @@ export default function MoveInWalkthrough({ apt }) {
         ref={camera}
         meta={() => ({ address: apt.fullAddress, label: `Move-in · ${target.current?.label || ''}` })}
         onCaptured={(photos) => {
-          const t = target.current;
-          if (!t) return;
+          const tg = target.current;
+          if (!tg) return;
           upd((a) => {
-            const it = findItem(a, t.roomId, t.itemId);
+            const it = findItem(a, tg.roomId, tg.itemId);
             it.photos = [...it.photos, ...photos].slice(0, MAX_PHOTOS);
           });
         }}
@@ -134,12 +135,12 @@ export default function MoveInWalkthrough({ apt }) {
 
       {locked && (
         <div className="mb-4 rounded-xl bg-white/[0.04] px-4 py-3 text-sm text-zinc-400 ring-1 ring-inset ring-white/[0.06]">
-          This report was sent to your landlord. You can add photos, but existing proof can’t be deleted.
+          {t('This report was sent to your landlord. You can add photos, but existing proof can’t be deleted.')}
         </div>
       )}
 
       {/* Room tabs */}
-      <nav className="no-scrollbar -mx-4 mb-1 flex gap-1 overflow-x-auto px-3" aria-label="Rooms">
+      <nav className="no-scrollbar -mx-4 mb-1 flex gap-1 overflow-x-auto px-3" aria-label={t('Rooms')}>
         {apt.rooms.map((r, i) => {
           const d = r.items.filter((x) => x.status).length;
           const iss = r.items.filter((x) => x.status === 'issue').length;
@@ -155,7 +156,7 @@ export default function MoveInWalkthrough({ apt }) {
               )}
             >
               {complete ? <Check size={14} className="pop-in text-emerald-400" strokeWidth={2.5} /> : <RoomIcon room={r} size={14} className="opacity-70" />}
-              {r.name}
+              {t(r.name)}
               {iss > 0 && <span className="tabular text-xs text-amber-400">{iss}</span>}
             </button>
           );
@@ -163,9 +164,9 @@ export default function MoveInWalkthrough({ apt }) {
       </nav>
       <Progress className="mb-1" value={(done / allItems.length) * 100} />
       <div className="mb-4 flex justify-end">
-        <Explain label="How to mark items" title="How to mark items">
+        <Explain label={t('How to mark items')} title={t('How to mark items')}>
           <OptionList rows={STATUS_EXAMPLES.renter} />
-          <p className="mt-5 text-sm leading-relaxed text-zinc-400">Each item shows examples of what to look for. Items marked “Often charged at move-out” are the ones landlords deduct for most.</p>
+          <p className="mt-5 text-sm leading-relaxed text-zinc-400">{t('Each item shows examples of what to look for. Items marked “Often charged at move-out” are the ones landlords deduct for most.')}</p>
         </Explain>
       </div>
 
@@ -174,7 +175,7 @@ export default function MoveInWalkthrough({ apt }) {
           const remaining = room.items.filter((i) => !i.status).length;
           const roomDone = room.items.length - remaining;
           return (
-            <section key={room.id} className="w-full shrink-0 snap-center px-4" aria-label={room.name}>
+            <section key={room.id} className="w-full shrink-0 snap-center px-4" aria-label={t(room.name)}>
               <RoomHeader room={room} done={roomDone} />
 
               <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
@@ -182,13 +183,13 @@ export default function MoveInWalkthrough({ apt }) {
                   <div key={item.id} className="p-4">
                     <div className="mb-3 flex items-start gap-3">
                       <div className="min-w-0 flex-1">
-                      <div className="text-[15px] font-medium leading-snug tracking-tight">{item.name}</div>
-                      {itemExample(item.name) && <div className="mt-1 text-[13px] leading-snug text-zinc-500">{itemExample(item.name)}</div>}
+                      <div className="text-[15px] font-medium leading-snug tracking-tight">{t(item.name)}</div>
+                      {itemExample(item.name) && <div className="mt-1 text-[13px] leading-snug text-zinc-500">{t(itemExample(item.name))}</div>}
                       {item.trap && !item.status && (
                         <div className="mt-1 flex items-start gap-1.5 text-[13px] leading-snug text-zinc-500">
                           <CircleAlert size={14} className="mt-[2px] shrink-0 text-amber-400/80" />
                           <span>
-                            <span className="text-amber-300/90">Often charged at move-out.</span> {item.tip}
+                            <span className="text-amber-300/90">{t('Often charged at move-out.')}</span> {t(item.tip || '')}
                             <Explain term="trap" size={14} className="-my-2 ml-0.5 h-7 w-7" />
                           </span>
                         </div>
@@ -213,10 +214,10 @@ export default function MoveInWalkthrough({ apt }) {
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm font-medium text-amber-200">Pre-existing issue</div>
+                          <div className="text-sm font-medium text-amber-200">{t('Pre-existing issue')}</div>
                           <div className="truncate text-xs text-zinc-400">
-                            {item.tags.join(', ') || 'Add tags and a note'}
-                            {item.photos.length ? ` · ${item.photos.length} photo${item.photos.length > 1 ? 's' : ''}` : ''}
+                            {item.tags.map((tag) => t(tag)).join(', ') || t('Add tags and a note')}
+                            {item.photos.length ? ` · ${tn(item.photos.length, '{n} photo', '{n} photos')}` : ''}
                           </div>
                         </div>
                         <ChevronRight size={16} className="text-zinc-500" />
@@ -226,8 +227,8 @@ export default function MoveInWalkthrough({ apt }) {
                         value={item.status}
                         onChange={(v) => (v === 'good' ? setGood(room, item) : flagIssue(room, item))}
                         options={[
-                          { value: 'good', label: 'Looks good', icon: Check, tone: 'good' },
-                          { value: 'issue', label: 'Pre-existing issue', icon: Camera, tone: 'issue' },
+                          { value: 'good', label: t('Looks good'), icon: Check, tone: 'good' },
+                          { value: 'issue', label: t('Pre-existing issue'), icon: Camera, tone: 'issue' },
                         ]}
                       />
                     )}
@@ -237,7 +238,7 @@ export default function MoveInWalkthrough({ apt }) {
 
               {remaining > 0 && (
                 <Btn variant="secondary" className="mt-3 w-full" icon={Check} onClick={() => allGood(room)}>
-                  Mark remaining {remaining} as good
+                  {t('Mark remaining {n} as good', { n: remaining })}
                 </Btn>
               )}
             </section>
@@ -248,12 +249,12 @@ export default function MoveInWalkthrough({ apt }) {
       <BottomSheet
         open={!!sheetItem}
         onClose={() => setSheet(null)}
-        subtitle={sheetRoom?.name}
-        title={sheetItem?.name || ''}
+        subtitle={sheetRoom ? t(sheetRoom.name) : undefined}
+        title={sheetItem ? t(sheetItem.name) : ''}
         footer={
           sheetItem && (
             <Btn className="flex-1" onClick={() => setSheet(null)}>
-              Done
+              {t('Done')}
             </Btn>
           )
         }
@@ -262,9 +263,9 @@ export default function MoveInWalkthrough({ apt }) {
           <div className="space-y-6">
             <div>
               <div className="mb-2 flex items-baseline justify-between">
-                <span className="text-[13px] font-medium text-zinc-400">Photos</span>
+                <span className="text-[13px] font-medium text-zinc-400">{t('Photos')}</span>
                 <span className="tabular text-xs text-zinc-500">
-                  {sheetItem.photos.length}/{MAX_PHOTOS} · stamped with date, time and address
+                  {t('{n}/{max} · stamped with date, time and address', { n: sheetItem.photos.length, max: MAX_PHOTOS })}
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-2">
@@ -281,7 +282,7 @@ export default function MoveInWalkthrough({ apt }) {
                           });
                         }}
                         className="absolute right-1 top-1 grid h-8 w-8 place-items-center rounded-full bg-black/60 text-[#fff] backdrop-blur"
-                        aria-label="Remove photo"
+                        aria-label={t('Remove photo')}
                       >
                         <X size={14} />
                       </button>
@@ -298,7 +299,7 @@ export default function MoveInWalkthrough({ apt }) {
                   >
                     <span className="flex flex-col items-center gap-1.5 text-xs">
                       {sheetItem.photos.length ? <Plus size={20} /> : <Camera size={20} />}
-                      {sheetItem.photos.length ? 'Add' : 'Take photo'}
+                      {sheetItem.photos.length ? t('Add') : t('Take photo')}
                     </span>
                   </button>
                 )}
@@ -307,36 +308,36 @@ export default function MoveInWalkthrough({ apt }) {
 
             <div>
               <div className="mb-1 flex items-center justify-between">
-                <span className="text-[13px] font-medium text-zinc-400">What’s wrong</span>
-                <Explain label="Examples" title="What each tag means">
+                <span className="text-[13px] font-medium text-zinc-400">{t('What’s wrong')}</span>
+                <Explain label={t('Examples')} title={t('What each tag means')}>
                   <OptionList rows={Object.entries(RENTER_TAG_EXAMPLES)} />
                 </Explain>
               </div>
               <div className="flex flex-wrap gap-2">
-                {RENTER_TAGS.map((t) => (
+                {RENTER_TAGS.map((tag) => (
                   <Chip
-                    key={t}
+                    key={tag}
                     tone="issue"
-                    active={sheetItem.tags.includes(t)}
+                    active={sheetItem.tags.includes(tag)}
                     onClick={() =>
                       upd((a) => {
                         const it = findItem(a, sheet.roomId, sheet.itemId);
-                        it.tags = it.tags.includes(t) ? it.tags.filter((x) => x !== t) : [...it.tags, t];
+                        it.tags = it.tags.includes(tag) ? it.tags.filter((x) => x !== tag) : [...it.tags, tag];
                       })
                     }
                   >
-                    {t}
+                    {t(tag)}
                   </Chip>
                 ))}
               </div>
             </div>
 
             <div>
-              <div className="mb-2 text-[13px] font-medium text-zinc-400">Note</div>
+              <div className="mb-2 text-[13px] font-medium text-zinc-400">{t('Note')}</div>
               <VoiceNote
                 value={sheetItem.note}
                 onChange={(v) => upd((a) => (findItem(a, sheet.roomId, sheet.itemId).note = v))}
-                placeholder="Tap the mic and describe it"
+                placeholder={t('Tap the mic and describe it')}
               />
             </div>
 
@@ -352,7 +353,7 @@ export default function MoveInWalkthrough({ apt }) {
                 }}
                 className="min-h-12 text-sm text-zinc-500 active:text-zinc-300"
               >
-                Never mind, it looks good
+                {t('Never mind, it looks good')}
               </button>
             )}
           </div>

@@ -7,6 +7,7 @@ import { BeforeAfter, DocHeader, DocSection, Fingerprint, Page, ReportPhoto, Rep
 import { EXIT_SHOTS, fmtDate, fmtStamp, money, todayISO, uid } from '../lib/templates';
 import { LAW_DISCLAIMER, lawFor, stateDeadline } from '../lib/stateLaws';
 import { stateFromAddress } from '../lib/address';
+import { t } from '../lib/i18n';
 
 // Which move-out proof shots are relevant to each renter room
 const EXIT_FOR_ROOM = {
@@ -21,13 +22,13 @@ const EXIT_FOR_ROOM = {
 function Picker({ apt }) {
   const issues = apt.rooms.flatMap((r) => r.items.filter((i) => i.status === 'issue').map((i) => ({ ...i, room: r.name })));
   return (
-    <Screen title="Dispute a deduction" back={`renter/${apt.id}`}>
-      <h2 className="text-2xl font-semibold tracking-tight">What were you charged for?</h2>
+    <Screen title={t('Dispute a deduction')} back={`renter/${apt.id}`}>
+      <h2 className="text-2xl font-semibold tracking-tight">{t('What were you charged for?')}</h2>
       <p className="mb-6 mt-2 text-sm leading-relaxed text-zinc-400">
-        Pick the item. You’ll get a one-page rebuttal built around your original time-stamped move-in photo.
+        {t('Pick the item. You’ll get a one-page rebuttal built around your original time-stamped move-in photo.')}
       </p>
       {issues.length === 0 ? (
-        <Empty title="No pre-existing issues on file">Only items flagged as pre-existing during move-in can be disputed with photo proof.</Empty>
+        <Empty title={t('No pre-existing issues on file')}>{t('Only items flagged as pre-existing during move-in can be disputed with photo proof.')}</Empty>
       ) : (
         <Group>
           {issues.map((i) => {
@@ -36,11 +37,11 @@ function Picker({ apt }) {
               <Row key={i.id} onClick={() => go(`renter/${apt.id}/dispute/${i.id}`)}>
                 {i.photos[0] ? <Photo id={i.photos[0].id} className="h-14 w-14 shrink-0" /> : <div className="h-14 w-14 shrink-0 rounded-xl bg-white/[0.04]" />}
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs text-zinc-500">{i.room}</div>
-                  <div className="text-sm font-medium leading-snug">{i.name}</div>
+                  <div className="text-xs text-zinc-500">{t(i.room)}</div>
+                  <div className="text-sm font-medium leading-snug">{t(i.name)}</div>
                   <div className="mt-0.5 font-mono text-[11px] text-zinc-500">{fmtStamp(i.photos[0]?.ts || i.markedAt)}</div>
                 </div>
-                {d && <Badge tone="danger">{d.amount ? money(d.amount) : 'Draft'}</Badge>}
+                {d && <Badge tone="danger">{d.amount ? money(d.amount) : t('Draft')}</Badge>}
                 <ChevronRight size={18} className="shrink-0 text-zinc-600" />
               </Row>
             );
@@ -90,9 +91,9 @@ export default function DisputeGenerator({ apt, itemId }) {
   return (
     <ReportScreen
       title={`Deduction rebuttal — ${item.name}`}
-      heading="Rebuttal"
+      heading={t('Rebuttal')}
       help="dispute"
-      subtitle={item.name}
+      subtitle={t(item.name)}
       back={`renter/${apt.id}/dispute`}
       reportId="rebuttal"
       email={apt.landlordEmail}
@@ -109,12 +110,12 @@ Thank you,
 ${apt.tenantName || ''}`}
       extraActions={
         <div className="space-y-4 rounded-2xl bg-zinc-900/70 p-4 ring-1 ring-inset ring-white/[0.06]">
-          <div className="text-[15px] font-medium tracking-tight">What did your landlord charge?</div>
+          <div className="text-[15px] font-medium tracking-tight">{t('What did your landlord charge?')}</div>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Amount ($)" type="number" inputMode="decimal" value={dispute.amount} onChange={set('amount')} placeholder="150" />
-            <Field label="Notice date" type="date" value={dispute.noticeDate} onChange={set('noticeDate')} />
+            <Field label={t('Amount ($)')} type="number" inputMode="decimal" value={dispute.amount} onChange={set('amount')} placeholder="150" />
+            <Field label={t('Notice date')} type="date" value={dispute.noticeDate} onChange={set('noticeDate')} />
           </div>
-          <Field label="How they described it" value={dispute.claim} onChange={set('claim')} placeholder={`${item.name} repair`} />
+          <Field label={t('How they described it')} value={dispute.claim} onChange={set('claim')} placeholder={t('{item} repair', { item: t(item.name) })} />
         </div>
       }
     >

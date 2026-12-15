@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/send-reminders.js": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "send-reminders": {
+      "schedule": "7 15 * * *",
+      "function": "api/send-reminders"
+    }
+  }
+}

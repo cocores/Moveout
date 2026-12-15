@@ -8,6 +8,7 @@ import { deletePhoto } from '../lib/photos';
 import { stateFromAddress } from '../lib/address';
 import { useApt } from './hooks';
 import { VideoSection } from '../components/Videos';
+import { t, tn } from '../lib/i18n';
 
 function Step({ n, title, desc, done, active, onClick, children, last }) {
   return (
@@ -42,8 +43,8 @@ export function IssuesRow({ issues = [], onClick }) {
     <button onClick={onClick} className="press flex min-h-14 w-full items-center gap-3 rounded-2xl bg-zinc-900/70 px-4 py-3 text-left ring-1 ring-inset ring-white/[0.06]">
       <Wrench size={18} className="shrink-0 text-zinc-400" />
       <div className="min-w-0 flex-1">
-        <div className="text-[15px] font-medium tracking-tight">Problems during the lease</div>
-        <div className="text-sm text-zinc-500">{issues.length ? `${open} open · ${issues.length - open} fixed` : 'Log repairs and when they were reported'}</div>
+        <div className="text-[15px] font-medium tracking-tight">{t('Problems during the lease')}</div>
+        <div className="text-sm text-zinc-500">{issues.length ? t('{open} open · {fixed} fixed', { open, fixed: issues.length - open }) : t('Log repairs and when they were reported')}</div>
       </div>
       <ChevronRight size={18} className="shrink-0 text-zinc-600" />
     </button>
@@ -60,7 +61,7 @@ export default function ApartmentDashboard({ apt }) {
   const photos = st.issues.reduce((n, i) => n + i.photos.length, 0);
 
   const remove = async () => {
-    if (!confirm(`Delete ${apt.nickname} and all of its photos from this device?`)) return;
+    if (!confirm(t('Delete {name} and all of its photos from this device?', { name: apt.nickname }))) return;
     for (const r of apt.rooms) for (const i of r.items) for (const p of [...i.photos, ...(i.moveOutPhotos || [])]) await deletePhoto(p.id);
     for (const arr of Object.values(apt.moveOut.shots || {})) for (const p of arr) await deletePhoto(p.id);
     for (const i of apt.issues || []) for (const p of i.photos) await deletePhoto(p.id);
@@ -71,35 +72,37 @@ export default function ApartmentDashboard({ apt }) {
 
   const steps = [
     {
-      title: 'Move-in walkthrough',
+      title: t('Move-in walkthrough'),
       desc: apt.moveIn.completedAt
-        ? `Finished${apt.moveIn.durationSec ? ` in ${apt.moveIn.durationSec}s` : ''} · ${fmtStamp(apt.moveIn.completedAt)}`
-        : `${st.done} of ${st.total} items checked`,
+        ? apt.moveIn.durationSec
+          ? t('Finished in {sec}s · {when}', { sec: apt.moveIn.durationSec, when: fmtStamp(apt.moveIn.completedAt) })
+          : t('Finished · {when}', { when: fmtStamp(apt.moveIn.completedAt) })
+        : t('{done} of {total} items checked', { done: st.done, total: st.total }),
       done: !!apt.moveIn.completedAt,
       to: 'movein',
       progress: !apt.moveIn.completedAt ? st.pct : null,
     },
     {
-      title: 'Send move-in report',
-      desc: apt.moveIn.sentAt ? `Sent ${fmtStamp(apt.moveIn.sentAt)}` : 'Email it on day one to start a dated paper trail.',
+      title: t('Send move-in report'),
+      desc: apt.moveIn.sentAt ? t('Sent {when}', { when: fmtStamp(apt.moveIn.sentAt) }) : t('Email it on day one to start a dated paper trail.'),
       done: !!apt.moveIn.sentAt,
       to: 'report/movein',
     },
     {
-      title: 'Clean exit',
-      desc: apt.moveOut.completedAt ? `Finished ${fmtStamp(apt.moveOut.completedAt)}` : `Review pre-existing items, then capture proof · ${exitShots} of 10 shots`,
+      title: t('Clean exit'),
+      desc: apt.moveOut.completedAt ? t('Finished {when}', { when: fmtStamp(apt.moveOut.completedAt) }) : t('Review pre-existing items, then capture proof · {n} of 10 shots', { n: exitShots }),
       done: !!apt.moveOut.completedAt,
       to: 'moveout',
     },
     {
-      title: 'Send move-out report',
-      desc: apt.moveOut.sentAt ? `Sent ${fmtStamp(apt.moveOut.sentAt)}` : 'Before-and-after packet for your landlord.',
+      title: t('Send move-out report'),
+      desc: apt.moveOut.sentAt ? t('Sent {when}', { when: fmtStamp(apt.moveOut.sentAt) }) : t('Before-and-after packet for your landlord.'),
       done: !!apt.moveOut.sentAt,
       to: 'report/moveout',
     },
     {
-      title: 'Dispute a deduction',
-      desc: apt.disputes.length ? `${apt.disputes.length} rebuttal${apt.disputes.length > 1 ? 's' : ''} drafted` : 'Charged for something that was already there? Generate a one-page rebuttal.',
+      title: t('Dispute a deduction'),
+      desc: apt.disputes.length ? tn(apt.disputes.length, '{n} rebuttal drafted', '{n} rebuttals drafted') : t('Charged for something that was already there? Generate a one-page rebuttal.'),
       done: false,
       to: 'dispute',
     },
@@ -111,7 +114,7 @@ export default function ApartmentDashboard({ apt }) {
       title={apt.nickname}
       back="renter"
       right={
-        <IconButton label="Edit apartment" onClick={() => go(`renter/${apt.id}/edit`)}>
+        <IconButton label={t('Edit apartment')} onClick={() => go(`renter/${apt.id}/edit`)}>
           <Pencil size={18} />
         </IconButton>
       }
@@ -120,9 +123,9 @@ export default function ApartmentDashboard({ apt }) {
         <div className="text-sm text-zinc-400">{apt.fullAddress}</div>
         <div className="mt-5 grid grid-cols-3 divide-x divide-white/[0.06] rounded-2xl bg-zinc-900/70 py-4 ring-1 ring-inset ring-white/[0.06]">
           {[
-            [money(apt.deposit).replace('.00', ''), 'Deposit'],
-            [st.issues.length, 'Pre-existing'],
-            [photos, 'Proof photos'],
+            [money(apt.deposit).replace('.00', ''), t('Deposit')],
+            [st.issues.length, t('Pre-existing')],
+            [photos, t('Proof photos')],
           ].map(([v, l]) => (
             <div key={l} className="px-4">
               <div className="tabular text-xl font-semibold tracking-tight">{v}</div>
@@ -131,7 +134,7 @@ export default function ApartmentDashboard({ apt }) {
           ))}
         </div>
         <div className="mt-3 text-xs text-zinc-500">
-          Lease started {fmtDate(apt.leaseStart)} · {apt.landlordEmail || 'No landlord email'}
+          {t('Lease started {date}', { date: fmtDate(apt.leaseStart) })} · {apt.landlordEmail || t('No landlord email')}
         </div>
       </div>
 
@@ -156,26 +159,26 @@ export default function ApartmentDashboard({ apt }) {
 
       <div className="mt-6 flex flex-wrap gap-x-6">
         <button onClick={() => go(`renter/${apt.id}/rooms`)} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200">
-          <LayoutList size={15} /> Edit rooms and items
+          <LayoutList size={15} /> {t('Edit rooms and items')}
         </button>
         <button
           onClick={() => go(`resources/renter/${apt.state || stateFromAddress(apt.address) || '_'}/${apt.id}`)}
           className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200"
         >
-          <BookOpen size={15} /> Resources
+          <BookOpen size={15} /> {t('Resources')}
         </button>
         <button onClick={() => go(`renter/${apt.id}/split`)} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200">
-          <Users size={15} /> Split with roommates
+          <Users size={15} /> {t('Split with roommates')}
         </button>
         <button onClick={() => leaseInput.current?.click()} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200">
-          <ScanText size={15} /> Read my lease
+          <ScanText size={15} /> {t('Read my lease')}
         </button>
         <input
           ref={leaseInput}
           type="file"
           accept="application/pdf"
           hidden
-          aria-label="Lease PDF"
+          aria-label={t('Lease PDF')}
           onChange={(e) => {
             const f = e.target.files[0];
             e.target.value = '';
@@ -193,7 +196,7 @@ export default function ApartmentDashboard({ apt }) {
           }}
         />
       <button onClick={remove} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-500 active:text-red-400">
-        <Trash2 size={15} /> Delete apartment
+        <Trash2 size={15} /> {t('Delete apartment')}
       </button>
       </div>
     </Screen>

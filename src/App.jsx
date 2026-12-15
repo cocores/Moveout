@@ -8,6 +8,7 @@ import { Badge, Btn, Dot, SaveBadge, Wordmark, cx } from './components/ui';
 import Settings from './Settings';
 import Resources from './Resources';
 import { setTimestampingEnabled, startAnchoring } from './lib/anchor';
+import { autoBackup, syncReminders } from './lib/cloud';
 import RenterHome from './renter/RenterHome';
 import ApartmentSetup from './renter/ApartmentSetup';
 import ApartmentDashboard from './renter/ApartmentDashboard';
@@ -235,9 +236,21 @@ function Routes() {
     // Ask the browser not to evict photos once the user has started capturing evidence.
     const protect = () => navigator.storage?.persist?.().catch(() => {});
     window.addEventListener('ds:photo-added', protect, { once: true });
+    // Cloud backup and server reminders, when turned on: when the app goes to the background, and every 30 minutes.
+    const sync = () => {
+      autoBackup(stateRef.current).catch(() => {});
+      syncReminders(stateRef.current).catch(() => {});
+    };
+    const onHide = () => document.visibilityState === 'hidden' && sync();
+    document.addEventListener('visibilitychange', onHide);
+    const timer = setInterval(sync, 30 * 60 * 1000);
+    const first = setTimeout(sync, 10000);
     return () => {
       stop();
       window.removeEventListener('ds:photo-added', protect);
+      document.removeEventListener('visibilitychange', onHide);
+      clearInterval(timer);
+      clearTimeout(first);
     };
   }, [ready]);
 

@@ -7,6 +7,7 @@ import { stateFromAddress } from '../lib/address';
 import { StateRuleCard, StateSelect } from '../components/StateRule';
 import AddressField from '../components/AddressField';
 import { checkAddress } from '../lib/address';
+import { t } from '../lib/i18n';
 
 export default function ApartmentSetup({ apt }) {
   const { update } = useStore();
@@ -54,20 +55,20 @@ export default function ApartmentSetup({ apt }) {
 
   return (
     <Screen
-      title={apt ? 'Edit apartment' : 'New apartment'}
+      title={apt ? t('Edit apartment') : t('New apartment')}
       back={apt ? `renter/${apt.id}` : 'renter'}
       footer={
         <Btn big className="flex-1" disabled={!valid} onClick={save} icon={apt ? Save : ArrowRight}>
-          {apt ? 'Save changes' : 'Start walkthrough'}
+          {apt ? t('Save changes') : t('Start walkthrough')}
         </Btn>
       }
     >
       {!apt && (
-        <p className="mb-6 text-sm leading-relaxed text-zinc-400">Five fields, then you’re walking the rooms. Everything stays on this phone.</p>
+        <p className="mb-6 text-sm leading-relaxed text-zinc-400">{t('Five fields, then you’re walking the rooms. Everything stays on this phone.')}</p>
       )}
       <form className="space-y-5" onSubmit={(e) => (e.preventDefault(), valid && save())}>
         <AddressField
-          label="Street address"
+          label={t('Street address')}
           placeholder="418 Linden Ave, Portland, OR 97214"
           value={f.address}
           expectState={f.state}
@@ -76,24 +77,24 @@ export default function ApartmentSetup({ apt }) {
             setF((x) => ({ ...x, address, ...(guess ? { state: guess } : {}) }));
           }}
           onPick={(s) => s.state && setF((x) => ({ ...x, state: s.state }))}
-          hint="Start typing for suggestions. Put the apartment number in Unit # below."
+          hint={t('Start typing for suggestions. Put the apartment number in Unit # below.')}
           required
         />
-        <StateSelect value={f.state} onChange={(state) => setF((x) => ({ ...x, state }))} hint="So your reports can cite your state’s deposit law." />
+        <StateSelect value={f.state} onChange={(state) => setF((x) => ({ ...x, state }))} hint={t('So your reports can cite your state’s deposit law.')} />
         <StateRuleCard code={f.state} audience="renter" />
-        <Field label="Unit #" placeholder="4B" value={f.unit} onChange={set('unit')} required />
-        <Field label="Landlord or manager email" type="email" inputMode="email" placeholder="leasing@example.com" value={f.landlordEmail} onChange={set('landlordEmail')} hint="Your move-in report goes here, creating a dated paper trail." />
+        <Field label={t('Unit #')} placeholder="4B" value={f.unit} onChange={set('unit')} required />
+        <Field label={t('Landlord or manager email')} type="email" inputMode="email" placeholder="leasing@example.com" value={f.landlordEmail} onChange={set('landlordEmail')} hint={t('Your move-in report goes here, creating a dated paper trail.')} />
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Lease start date" type="date" value={f.leaseStart} onChange={set('leaseStart')} required />
-          <Field label="Deposit ($)" type="number" inputMode="decimal" min="0" placeholder="1500" value={f.deposit} onChange={set('deposit')} required />
+          <Field label={t('Lease start date')} type="date" value={f.leaseStart} onChange={set('leaseStart')} required />
+          <Field label={t('Deposit ($)')} type="number" inputMode="decimal" min="0" placeholder="1500" value={f.deposit} onChange={set('deposit')} required />
         </div>
         <details className="group rounded-2xl ring-1 ring-inset ring-white/[0.06]">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-sm text-zinc-400">
-            Names on the report <span className="inline-block text-lg text-zinc-600 transition group-open:rotate-45">+</span>
+            {t('Names on the report')} <span className="inline-block text-lg text-zinc-600 transition group-open:rotate-45">+</span>
           </summary>
           <div className="space-y-4 px-4 pb-4">
-            <Field label="Your name" value={f.tenantName} onChange={set('tenantName')} autoComplete="name" />
-            <Field label="Landlord / company name" value={f.landlordName} onChange={set('landlordName')} />
+            <Field label={t('Your name')} value={f.tenantName} onChange={set('tenantName')} autoComplete="name" />
+            <Field label={t('Landlord / company name')} value={f.landlordName} onChange={set('landlordName')} />
           </div>
         </details>
       </form>

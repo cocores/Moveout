@@ -3,27 +3,28 @@ import { stateFromAddress } from '../lib/address';
 import { go, renterStats, useStore } from '../lib/store';
 import { Badge, Btn, Empty, Group, IconButton, Progress, Row, Screen } from '../components/ui';
 import { fmtDate, money } from '../lib/templates';
+import { t } from '../lib/i18n';
 
 export default function RenterHome() {
   const { state } = useStore();
   const apts = state.renter.apartments;
   return (
     <Screen
-      title="Apartments"
+      title={t('Apartments')}
       back=""
       right={
-        <IconButton label="Add apartment" onClick={() => go('renter/new')}>
+        <IconButton label={t('Add apartment')} onClick={() => go('renter/new')}>
           <Plus size={22} />
         </IconButton>
       }
     >
       {apts.length === 0 ? (
         <>
-          <Empty icon={Home} title="Let’s protect that deposit">
-            Add your place and do a quick move-in walkthrough. It takes about a minute per room.
+          <Empty icon={Home} title={t('Let’s protect that deposit')}>
+            {t('Add your place and do a quick move-in walkthrough. It takes about a minute per room.')}
           </Empty>
           <Btn className="mt-4 w-full" icon={Plus} onClick={() => go('renter/new')}>
-            Add apartment
+            {t('Add apartment')}
           </Btn>
         </>
       ) : (
@@ -39,8 +40,8 @@ export default function RenterHome() {
                   </div>
                   <div className="truncate text-sm text-zinc-500">{a.fullAddress}</div>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <Badge tone={phase[1]}>{phase[0]}</Badge>
-                    {st.issues.length > 0 && <Badge tone="issue">{st.issues.length} pre-existing</Badge>}
+                    <Badge tone={phase[1]}>{t(phase[0])}</Badge>
+                    {st.issues.length > 0 && <Badge tone="issue">{t('{n} pre-existing', { n: st.issues.length })}</Badge>}
                     <span className="text-xs text-zinc-500">
                       {money(a.deposit)} · {fmtDate(a.leaseStart)}
                     </span>
@@ -58,14 +59,14 @@ export default function RenterHome() {
           })}
         </Group>
       )}
-      <Group title="Know your rights">
+      <Group title={t('Know your rights')}>
         <Row onClick={() => go(apts.length ? `resources/renter/${apts[0].state || stateFromAddress(apts[0].address) || ''}` : 'resources/renter')}>
           <div className="grid h-9 w-9 place-items-center rounded-lg bg-white/[0.06] text-zinc-300">
             <BookOpen size={16} />
           </div>
           <div className="flex-1">
-            <div className="text-[15px] font-medium tracking-tight">Resources</div>
-            <div className="text-sm text-zinc-500">Your state’s deposit law, guides and a demand letter</div>
+            <div className="text-[15px] font-medium tracking-tight">{t('Resources')}</div>
+            <div className="text-sm text-zinc-500">{t('Your state’s deposit law, guides and a demand letter')}</div>
           </div>
           <ChevronRight size={18} className="text-zinc-600" />
         </Row>

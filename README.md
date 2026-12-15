@@ -30,17 +30,32 @@ A Resources section for renters and for landlords, opened from Home, either mode
 - **Photo markup**: open a photo and tap Mark up to circle, point at or draw on damage. Markup is a separate layer; the original image, its fingerprint and its timestamp proof are unchanged, and reports say the markup was added afterwards.
 - **Depreciation**: price-book entries carry a useful life. Enter an item's age in the move-out sheet and the charge is prorated (e.g. a 3-year-old repaint with a 4-year life is charged at 25%). The packet shows the full cost, age and life.
 - **Landlord move-in report**: a signed copy of the move-in inspection to send the tenant.
-- **Leases (landlords)**: each unit has a Lease section. Add the signed lease as a PDF or photos of its pages; it's kept on the device with the photos, so it's in backups and gets the same fingerprint and Bitcoin timestamp. Or link to where the lease lives: paste a share link from DocuSign, Dropbox Sign, Google Drive, AppFolio, Buildium, TurboTenant and other apps (recognized by the link; any https link works). There's no direct sign-in to those services: the app has no server to hold their API keys. On a phone, Add lease file can pick files straight from iCloud Drive, Google Drive, Dropbox or OneDrive through the system file picker. Code: `src/lib/leases.js`, `src/landlord/LeaseSection.jsx`.
+- **Leases (landlords)**: each unit has a Lease section. Add the signed lease as a PDF or photos of its pages; it's kept on the device with the photos, so it's in backups and gets the same fingerprint and Bitcoin timestamp. Or link to where the lease lives: paste a share link from DocuSign, Dropbox Sign, Google Drive, AppFolio, Buildium, TurboTenant and other apps (recognized by the link; any https link works). There's no direct sign-in to those services: the app has no server to hold their API keys. On a phone, Add lease file can pick files straight from iCloud Drive, Google Drive, Dropbox or OneDrive through the system file picker. Code: `src/lib/documents.js`, `src/landlord/LeaseSection.jsx`.
+- **Key lease terms**: the scan button on a lease PDF (landlords), or Read my lease on an apartment (renters), reads the PDF's text on the device with pdf.js and picks out rent, deposit, start and end dates, notice period, late and pet fees, each with the sentence it came from, plus clauses that matter at move-out (carpet cleaning, painting, non-refundable fees, early termination, renewal). It can fill in the deposit and dates. Scanned leases (pictures of pages) have no text to read. Code: `src/lib/leaseTerms.js`.
 - **Examples everywhere**: every checklist item shows what to look for (e.g. Blinds: "bent or missing slats, broken cord"). The ? buttons explain the walkthrough choices, tags, conditions and terms like fingerprint, Bitcoin timestamp and useful life, each with an example. Resources → "What the terms mean" lists them all. Examples are in `src/lib/examples.js` and `src/lib/glossary.js`. **Example pictures**: most checklist items have a thumbnail that opens two pictures, one where it looks fine and one with the problem (e.g. bent blind slats, a burn ring on a counter, a missing oven rack). Carpet, wood floors, fridge and blinds use real, openly licensed photos (`public/samples`, credited under each photo and in `src/lib/sampleCredits.js`); the other kinds are SVG drawings in `src/components/SampleArt.jsx` with the problem circled in red the way photo markup does. Clean exit shots show what the finished photo should look like, and Resources → "Example pictures" has the whole set. Photos are cached for offline use once they've been viewed.
 - **Addresses**: address fields suggest matches as you type, from addresses saved in the app and from [Photon](https://photon.komoot.io) (OpenStreetMap). The app checks the format offline: building number, a real state, a 5-digit ZIP, and whether the ZIP belongs to that state. When online it also looks the address up on the map. A missing building number, bad ZIP or unknown state blocks saving; other problems are warnings. Choosing a suggestion fills in the full mailing format (e.g. "627 Gates Ave, Brooklyn, NY 11221", using the borough in New York City). Text typed without choosing is tidied when you leave the field ("627 gates ave" → "627 Gates Ave"). If it's missing the city or state, or isn't on the map, the field offers "Did you mean …" matches. Settings → Address suggestions turns map lookups off, so only addresses saved in the app are suggested and nothing typed leaves the phone.
+
+- **Problems during the lease**: a log on every apartment and unit of repairs and issues: what, where, photos, when it was noticed, when and how it was reported (with an email draft), and when it was fixed. It appears in the renter's move-out report and the landlord's deduction packet.
+- **Receipts on deductions**: attach invoices, receipts or estimates (PDF or photo) to each move-out charge. Photos go into the packet; PDFs are listed with their fingerprints and shared alongside it.
+- **Side-by-side photos for renters**: in Clean exit, photograph each item flagged at move-in again; the move-out report and dispute letter show move-in and move-out next to each other.
+- **Walkthrough videos**: record a walkthrough in the app (the date, time and address are drawn into every frame) or add a video already taken. Each is tagged move-in, during the lease or move-out, fingerprinted, backed up and timestamped; reports list them with their fingerprints and offer to share the files with the PDF.
+- **Deposit interest**: on Clean exit and the deduction packet, turn on interest, confirm the rate (suggested where the state data gives one) and see simple interest from lease start to move-out. It's added to the packet's refund and the demand letter.
+- **Small claims case kit** (Resources): for the apartment or unit in context, what can be claimed against the state's limit, the evidence already in the app, and how to file.
+- **Roommates**: Split with roommates divides what the landlord returned by what each paid, with deductions assigned to one person or shared, and says who sends whom what.
 
 ## Remote signing
 
 If the tenant isn't there for the move-in walkthrough, tap **Send signing link** under Tenant sign-off. The link carries the checklist (rooms, items, notes and each photo's fingerprint) and a SHA-256 fingerprint of all of it; no server is involved. The tenant opens it on their own phone, signs, and sends back a short reply link. Opening that link on the landlord's phone attaches the signature, but only if the fingerprint still matches the baseline: if photos or notes changed after the link went out, the reply is refused and a new link has to be sent. Send the move-in report PDF alongside so the tenant can see the photos.
 
+**Tenant replies to the deduction packet** work the same way: Ask tenant to reply sends a link where the tenant accepts or disputes each charge (with a reason) and signs. The reply is checked against the packet's fingerprint and added to the packet as "Tenant's response".
+
 ## Reminders
 
-Home shows what's coming up: deposit dispositions due (from the state deadline, until the packet is marked sent), leases ending, unsigned baselines, move-in reports not yet sent, and, for renters, when the deposit is due back. In Settings you can export the dated ones to your calendar (.ics, with an alert 3 days before) and turn on notifications, which appear when the app is opened within 3 days of a deadline.
+Home shows what's coming up: deposit dispositions due (from the state deadline, until the packet is marked sent), leases ending, unsigned baselines, move-in reports not yet sent, and, for renters, when the deposit is due back. In Settings you can export the dated ones to your calendar (.ics, with an alert 3 days before) and turn on notifications, which appear when the app is opened within 3 days of a deadline. **Email and text reminders** (Settings, needs the server setup below) send each dated deadline 7 days before, the day before and on the day, even when the app is closed. Only the deadline titles and dates and the email or number are stored, and every email has a one-click unsubscribe.
+
+## Language
+
+English and Spanish. The language follows the phone and can be switched on the home screen or in Settings. Reports, packets, letters and emails stay in English, because they go to the other side or a US court. Strings are keyed on the English text (`src/lib/i18n.js`); the Spanish is in `src/i18n/es/`.
 
 ## Appearance
 
@@ -50,6 +65,19 @@ The lime accent marks main actions, progress and selected options. Each room has
 
 ## Backup & storage
 All app data autosaves to `localStorage`, and photos are kept in IndexedDB on the device. **Backup and proof** saves one backup file (all data, photos and proofs) to share or download, and restores it on any device. It also shows storage use and can ask the browser to protect the data from automatic cleanup; the app asks automatically after the first photo. The home screen shows a "Backup due" reminder after 7 days. A service worker caches the app and the PDF engine for offline use.
+
+**Cloud backup** (Settings, needs the server setup below) uploads the same backup automatically, when the app goes to the background and something changed, at most every 6 hours. It's encrypted on the phone with AES-GCM using a random key shown once as a 52-character recovery code; the server only sees ciphertext and a token derived from the key. Restore on a new phone with the recovery code. Without the code a backup can't be opened, by anyone.
+
+## Server setup (Vercel)
+
+Cloud backup and email/text reminders use two functions in `api/` and a daily schedule in `vercel.json`. Everything else works without them, and their settings say so when the server isn't set up.
+
+1. Create a private Blob store and connect it to the project: `vercel blob create-store move-proof --access private`, then connect it in the dashboard (this sets `BLOB_STORE_ID`).
+2. For email: create a [Resend](https://resend.com) API key and verified sending domain, then set `RESEND_API_KEY` and `REMINDER_FROM` (e.g. `Move Proof <reminders@yourdomain.com>`).
+3. For texts (optional): set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM`.
+4. Set `APP_URL` to the app's address (used in email links) and redeploy. The `send-reminders` schedule runs daily at 15:07 UTC; run it now with `vercel schedules invoke send-reminders`.
+
+Server code is in `server/vault.js` (tested with an in-memory store in `tests/server.test.js`).
 
 ## Export
 - **Share PDF / Download PDF** builds a real letter-size PDF in the browser (jsPDF + html-to-image), with smart page breaks and page numbers. On phones it opens the share sheet, so you can attach it in Mail.
@@ -66,7 +94,7 @@ Use "Reset to sample data" under **Backup and proof** to start over.
 ## Tests
 
 ```
-npm test            # unit tests (Vitest): depreciation, state rules, reminders, OpenTimestamps, remote signing, addresses, examples
+npm test            # unit tests (Vitest): depreciation, state rules, interest, reminders, OpenTimestamps, remote signing, addresses, examples, lease terms, roommate split, i18n, cloud crypto and the server API
 npm run test:e2e    # builds, serves and drives the main flows in mobile Chromium (needs Playwright)
 ```
 
