@@ -7,6 +7,7 @@ import { DocHeader, DocSection, Fingerprint, KV, Page, ReportPhoto, ReportScreen
 import { EXIT_SHOTS, fmtDate, fmtStamp, money } from '../lib/templates';
 import { lawFor, stateDeadline } from '../lib/stateLaws';
 import { stateFromAddress } from '../lib/address';
+import { IssueLogSection } from '../components/IssueLog';
 
 export default function ConditionReport({ apt, kind }) {
   const upd = useApt(apt.id);
@@ -19,6 +20,7 @@ export default function ConditionReport({ apt, kind }) {
     address: apt.fullAddress,
     items: apt.rooms.flatMap((r) => r.items.map((i) => [r.name, i.name, i.status, i.tags, i.note, i.photos.map((p) => p.hash)])),
     exit: isIn ? null : exitShots.map((s) => [s.key, s.photos.map((p) => p.hash)]),
+    issues: isIn ? null : (apt.issues || []).map((i) => [i.title, i.reportedOn, i.fixedOn, i.photos.map((p) => p.hash)]),
   });
   const title = `${isIn ? 'Move-In' : 'Move-Out'} Condition Report — ${apt.fullAddress}`;
   const law = lawFor(apt.state || stateFromAddress(apt.address));
@@ -164,6 +166,7 @@ ${apt.tenantName || ''}`;
             )}
           </div>
         </DocSection>
+        {!isIn && <IssueLogSection issues={apt.issues} role="renter" />}
       </Page>
 
       <Page>

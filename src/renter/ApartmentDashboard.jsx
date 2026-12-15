@@ -1,4 +1,4 @@
-import { Check, ChevronRight, LayoutList, Pencil, Trash2, BookOpen } from 'lucide-react';
+import { Check, ChevronRight, LayoutList, Pencil, Trash2, BookOpen, Wrench } from 'lucide-react';
 import { go, renterStats, useStore } from '../lib/store';
 import { IconButton, Progress, Screen, cx } from '../components/ui';
 import { fmtDate, fmtStamp, money } from '../lib/templates';
@@ -31,6 +31,21 @@ function Step({ n, title, desc, done, active, onClick, children, last }) {
   );
 }
 
+/** Link to the problem log, with how many are still open. */
+export function IssuesRow({ issues = [], onClick }) {
+  const open = issues.filter((i) => !i.fixedOn).length;
+  return (
+    <button onClick={onClick} className="press flex min-h-14 w-full items-center gap-3 rounded-2xl bg-zinc-900/70 px-4 py-3 text-left ring-1 ring-inset ring-white/[0.06]">
+      <Wrench size={18} className="shrink-0 text-zinc-400" />
+      <div className="min-w-0 flex-1">
+        <div className="text-[15px] font-medium tracking-tight">Problems during the lease</div>
+        <div className="text-sm text-zinc-500">{issues.length ? `${open} open · ${issues.length - open} fixed` : 'Log repairs and when they were reported'}</div>
+      </div>
+      <ChevronRight size={18} className="shrink-0 text-zinc-600" />
+    </button>
+  );
+}
+
 export default function ApartmentDashboard({ apt }) {
   const { update } = useStore();
   const st = renterStats(apt);
@@ -41,6 +56,7 @@ export default function ApartmentDashboard({ apt }) {
     if (!confirm(`Delete ${apt.nickname} and all of its photos from this device?`)) return;
     for (const r of apt.rooms) for (const i of r.items) for (const p of i.photos) await deletePhoto(p.id);
     for (const arr of Object.values(apt.moveOut.shots || {})) for (const p of arr) await deletePhoto(p.id);
+    for (const i of apt.issues || []) for (const p of i.photos) await deletePhoto(p.id);
     update((s) => (s.renter.apartments = s.renter.apartments.filter((a) => a.id !== apt.id)));
     go('renter');
   };
@@ -118,6 +134,8 @@ export default function ApartmentDashboard({ apt }) {
           </Step>
         ))}
       </div>
+
+      <IssuesRow issues={apt.issues} onClick={() => go(`renter/${apt.id}/issues`)} />
 
       <div className="mt-6 flex flex-wrap gap-x-6">
         <button onClick={() => go(`renter/${apt.id}/rooms`)} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200">

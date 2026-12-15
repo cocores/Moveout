@@ -291,6 +291,21 @@ try {
     );
     assert.equal(stored, 'data:application/pdf;base64,');
   });
+
+  await step('problems logged during the lease show in the move-out report', async () => {
+    await p.goto(URL + '#/renter');
+    const id = await p.evaluate(() => JSON.parse(localStorage.getItem('deposit-shield-state-v1')).renter.apartments[0].id);
+    await p.goto(URL + `#/renter/${id}/issues`);
+    await p.click('button:has-text("Log a problem")');
+    await p.fill('[role=dialog] input[placeholder^="e.g. Kitchen faucet"]', 'Dishwasher leaking');
+    await p.fill('[role=dialog] input[type=date] >> nth=1', '2026-03-02');
+    await p.click('[role=dialog] button:has-text("Save")');
+    await p.waitForSelector('text=Dishwasher leaking');
+    await p.waitForSelector('text=Landlord told Mar 2, 2026');
+    await p.goto(URL + `#/renter/${id}/report/moveout`);
+    await p.waitForSelector('text=Problems reported during the lease');
+    await p.waitForSelector('.report-page >> text=Dishwasher leaking');
+  });
 } finally {
   await browser.close();
   await server.close();

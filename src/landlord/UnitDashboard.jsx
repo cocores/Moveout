@@ -7,6 +7,7 @@ import { deletePhoto } from '../lib/photos';
 import { stateFromAddress } from '../lib/address';
 import { unitStatus, useUnit } from './hooks';
 import LeaseSection from './LeaseSection';
+import { IssuesRow } from '../renter/ApartmentDashboard';
 
 function Action({ n, title, desc, done, onClick, meta }) {
   return (
@@ -40,7 +41,7 @@ export default function UnitDashboard({ unit }) {
 
   const remove = async () => {
     if (!confirm(`Delete ${unit.name}, its inspection photos and lease files from this device?`)) return;
-    for (const p of [...allPhotos(), ...(unit.lease?.docs || [])]) await deletePhoto(p.id);
+    for (const p of [...allPhotos(), ...(unit.lease?.docs || []), ...(unit.issues || []).flatMap((i) => i.photos)]) await deletePhoto(p.id);
     update((s) => (s.landlord.units = s.landlord.units.filter((u) => u.id !== unit.id)));
     go('landlord');
   };
@@ -130,6 +131,10 @@ export default function UnitDashboard({ unit }) {
           onClick={() => go(`landlord/${unit.id}/packet`)}
         />
       </Group>
+
+      <div className="mb-6">
+        <IssuesRow issues={unit.issues} onClick={() => go(`landlord/${unit.id}/issues`)} />
+      </div>
 
       <LeaseSection unit={unit} />
 

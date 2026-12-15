@@ -3,6 +3,7 @@ import { Check, PenLine } from 'lucide-react';
 import { landlordStats, useStore } from '../lib/store';
 import { Btn, Dot, Field } from '../components/ui';
 import SignaturePad from '../components/SignaturePad';
+import { IssueLogSection } from '../components/IssueLog';
 import { DocHeader, DocSection, Fingerprint, KV, Page, ReportPhoto, ReportScreen, SignatureLine, useFingerprint } from '../components/Report';
 import { addDays, fmtDate, fmtStamp, money, todayISO } from '../lib/templates';
 import { useUnit } from './hooks';
@@ -32,6 +33,7 @@ export default function DeductionPacket({ unit }) {
     unit: unit.address,
     deposit,
     items: ls.deductions.map((d) => [d.room, d.name, d.moveOut.status, d.moveOut.tags, d.moveOut.cost, d.moveOut.fullCost, d.moveOut.age, d.moveOut.life, d.moveIn.photos.map((p) => p.hash), d.moveOut.photos.map((p) => p.hash)]),
+    issues: (unit.issues || []).map((i) => [i.title, i.reportedOn, i.fixedOn, i.photos.map((p) => p.hash)]),
   });
 
   const isDepreciated = (mo) => mo.life && mo.age != null && mo.age !== '' && Number(mo.fullCost) !== Number(mo.cost);
@@ -249,6 +251,8 @@ ${company}`;
             : `The tenant owes a balance of ${money(-ls.net)}, payable within 30 days.`}
           {law ? ` This statement is provided under ${law.statute}, within the ${law.days}-${law.business ? 'business-' : ''}day period it allows.` : ''}
         </p>
+
+        <IssueLogSection issues={unit.issues} role="landlord" />
 
         <div className="mt-14 grid gap-10 sm:grid-cols-2">
           <SignatureLine

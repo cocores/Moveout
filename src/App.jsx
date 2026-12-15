@@ -26,6 +26,17 @@ import DeductionPacket from './landlord/DeductionPacket';
 import LandlordRooms from './landlord/RoomsEditor';
 import { SignRequestScreen, SignedReplyScreen } from './landlord/RemoteSign';
 import MoveInReport from './landlord/MoveInReport';
+import IssueLog from './components/IssueLog';
+import { useApt } from './renter/hooks';
+import { useUnit } from './landlord/hooks';
+
+function RenterIssues({ apt }) {
+  return <IssueLog role="renter" rec={apt} upd={useApt(apt.id)} back={`renter/${apt.id}`} />;
+}
+
+function LandlordIssues({ unit }) {
+  return <IssueLog role="landlord" rec={unit} upd={useUnit(unit.id)} back={`landlord/${unit.id}`} />;
+}
 
 function NotFound() {
   return (
@@ -243,6 +254,7 @@ export default function App() {
     if (b === 'report') return <ConditionReport apt={apt} kind={c === 'moveout' ? 'moveout' : 'movein'} />;
     if (b === 'rooms') return <RenterRooms apt={apt} />;
     if (b === 'dispute') return <DisputeGenerator apt={apt} itemId={c} />;
+    if (b === 'issues') return <RenterIssues apt={apt} />;
   }
 
   if (mode === 'landlord') {
@@ -258,6 +270,7 @@ export default function App() {
     if (b === 'packet') return <DeductionPacket unit={unit} />;
     if (b === 'rooms') return <LandlordRooms unit={unit} />;
     if (b === 'report') return <MoveInReport unit={unit} />;
+    if (b === 'issues') return <LandlordIssues unit={unit} />;
   }
 
   return <NotFound />;
