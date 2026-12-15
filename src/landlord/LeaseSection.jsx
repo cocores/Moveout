@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import { ExternalLink, FileText, Link2, Loader2, Paperclip, Share, Trash2 } from 'lucide-react';
+import { ExternalLink, FileText, Link2, Loader2, Paperclip, ScanText, Share, Trash2 } from 'lucide-react';
 import { BottomSheet, Btn, Field, Group, IconButton, Row } from '../components/ui';
-import { PROVIDER_NAMES, addDocFile, fmtBytes, openDoc, parseLeaseLink, removeDocFile, shareDoc } from '../lib/documents';
+import { PROVIDER_NAMES, addDocFile, docBlob, fmtBytes, openDoc, parseLeaseLink, removeDocFile, shareDoc } from '../lib/documents';
+import LeaseTermsSheet from '../components/LeaseTerms';
 import { fmtDate, uid } from '../lib/templates';
 import { useUnit } from './hooks';
 
@@ -13,6 +14,7 @@ export default function LeaseSection({ unit }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [linking, setLinking] = useState(false);
+  const [reading, setReading] = useState(null);
 
   const addFiles = async (files) => {
     setBusy(true);
@@ -59,6 +61,11 @@ export default function LeaseSection({ unit }) {
               </div>
             </div>
           </Row>
+          {d.type === 'application/pdf' && (
+            <IconButton label={`Read key terms in ${d.name}`} className="h-11 w-11 text-zinc-400" onClick={async () => setReading({ blob: await docBlob(d.id), name: d.name })}>
+              <ScanText size={16} />
+            </IconButton>
+          )}
           <IconButton label={`Share ${d.name}`} className="h-11 w-11 text-zinc-400" onClick={() => shareDoc(d)}>
             <Share size={16} />
           </IconButton>
@@ -103,6 +110,16 @@ export default function LeaseSection({ unit }) {
         onChange={(e) => {
           addFiles([...e.target.files]);
           e.target.value = '';
+        }}
+      />
+      <LeaseTermsSheet
+        blob={reading?.blob}
+        name={reading?.name}
+        onClose={() => setReading(null)}
+        fields={{ deposit: unit.deposit, leaseStart: unit.leaseStart, leaseEnd: unit.leaseEnd }}
+        onApply={(f) => {
+          upd((u) => Object.assign(u, f));
+          setReading(null);
         }}
       />
       <LinkSheet

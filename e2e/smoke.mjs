@@ -394,6 +394,23 @@ try {
     await p.locator('button:text-is("Sam")').first().click();
     await p.waitForSelector('text=sends Sam');
   });
+
+  await step('a renter’s lease PDF is read on the device and fills in the deposit', async () => {
+    const { jsPDF } = require('jspdf');
+    const doc = new jsPDF();
+    const lines = doc.splitTextToSize(
+      'RESIDENTIAL LEASE. The lease shall commence on March 1, 2026 and end on February 28, 2027. Tenant agrees to pay monthly rent of $1,850.00. Tenant shall pay a security deposit in the amount of $1,900.00 upon signing. Tenant shall give sixty (60) days written notice. Carpets must be professionally cleaned at move-out, and a non-refundable cleaning fee applies.',
+      170
+    );
+    doc.text(lines, 20, 20);
+    await p.goto(URL + '#/renter');
+    await p.click('text=Apt 4B - Move-In Day');
+    await p.setInputFiles('input[aria-label="Lease PDF"]', { name: 'lease.pdf', mimeType: 'application/pdf', buffer: Buffer.from(doc.output('arraybuffer')) });
+    await p.waitForSelector('[role=dialog] >> text=Security deposit', { timeout: 30000 });
+    await p.waitForSelector('[role=dialog] >> text=Carpet cleaning');
+    await p.click('[role=dialog] button:has-text("Use deposit")');
+    await p.waitForFunction(() => JSON.parse(localStorage.getItem('deposit-shield-state-v1')).renter.apartments.some((a) => a.deposit === 1900 && a.leaseStart === '2026-03-01'));
+  });
 } finally {
   await browser.close();
   await server.close();

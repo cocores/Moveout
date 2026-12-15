@@ -38,7 +38,7 @@ export async function addDocFile(file, kind = 'lease', extra = {}) {
   return doc;
 }
 
-async function docBlob(id) {
+export async function docBlob(id) {
   const rec = await getPhoto(id);
   if (!rec) return null;
   return (await fetch(rec.dataUrl)).blob();

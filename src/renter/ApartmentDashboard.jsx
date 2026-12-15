@@ -1,4 +1,6 @@
-import { Check, ChevronRight, LayoutList, Pencil, Trash2, BookOpen, Users, Wrench } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Check, ChevronRight, LayoutList, Pencil, Trash2, BookOpen, ScanText, Users, Wrench } from 'lucide-react';
+import LeaseTermsSheet from '../components/LeaseTerms';
 import { go, renterStats, useStore } from '../lib/store';
 import { IconButton, Progress, Screen, cx } from '../components/ui';
 import { fmtDate, fmtStamp, money } from '../lib/templates';
@@ -51,6 +53,8 @@ export function IssuesRow({ issues = [], onClick }) {
 export default function ApartmentDashboard({ apt }) {
   const { update } = useStore();
   const upd = useApt(apt.id);
+  const leaseInput = useRef(null);
+  const [lease, setLease] = useState(null);
   const st = renterStats(apt);
   const exitShots = Object.values(apt.moveOut.shots || {}).filter((v) => v?.length).length;
   const photos = st.issues.reduce((n, i) => n + i.photos.length, 0);
@@ -163,6 +167,31 @@ export default function ApartmentDashboard({ apt }) {
         <button onClick={() => go(`renter/${apt.id}/split`)} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200">
           <Users size={15} /> Split with roommates
         </button>
+        <button onClick={() => leaseInput.current?.click()} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200">
+          <ScanText size={15} /> Read my lease
+        </button>
+        <input
+          ref={leaseInput}
+          type="file"
+          accept="application/pdf"
+          hidden
+          aria-label="Lease PDF"
+          onChange={(e) => {
+            const f = e.target.files[0];
+            e.target.value = '';
+            if (f) setLease(f);
+          }}
+        />
+        <LeaseTermsSheet
+          blob={lease}
+          name={lease?.name}
+          onClose={() => setLease(null)}
+          fields={{ deposit: apt.deposit, leaseStart: apt.leaseStart }}
+          onApply={(f) => {
+            upd((a) => Object.assign(a, f));
+            setLease(null);
+          }}
+        />
       <button onClick={remove} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-500 active:text-red-400">
         <Trash2 size={15} /> Delete apartment
       </button>
