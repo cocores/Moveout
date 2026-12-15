@@ -111,6 +111,44 @@ try {
     assert.match(dl.suggestedFilename(), /\.pdf$/);
   });
 
+  await step('tenant answers the deduction packet charge by charge', async () => {
+    const packetUrl = p.url();
+    await p.evaluate(() => (window.__shared = []));
+    await p.click('button:has-text("Ask tenant to reply")');
+    await p.waitForFunction(() => window.__shared.length > 0);
+    const link = (await p.evaluate(() => window.__shared))[0];
+
+    const t = await phone();
+    await t.goto(link);
+    await t.waitForSelector('text=Packet fingerprint');
+    const disputes = t.locator('button:text-is("Dispute")');
+    const n = await disputes.count();
+    assert.ok(n > 0, 'packet has charges');
+    await disputes.first().click();
+    await t.fill('input[placeholder="e.g. This was in the move-in report"]', 'Was in the move-in report');
+    for (let i = 1; i < n; i++) await t.locator('button:text-is("Accept")').nth(i).click();
+    const pad = t.locator('canvas');
+    await pad.scrollIntoViewIfNeeded();
+    const b = await pad.boundingBox();
+    await t.mouse.move(b.x + 20, b.y + 60);
+    await t.mouse.down();
+    for (let i = 1; i < 10; i++) await t.mouse.move(b.x + 20 + i * 25, b.y + 60 + (i % 2 ? -30 : 30));
+    await t.mouse.up();
+    await t.click('button:has-text("Sign and create reply")');
+    await t.click('button:has-text("Send answer")');
+    await t.waitForFunction(() => window.__shared.length > 0);
+    const reply = (await t.evaluate(() => window.__shared))[0];
+    await t.context().close();
+
+    await p.goto(reply);
+    await p.waitForSelector('text=Matches the packet you sent');
+    await p.click('button:has-text("Add the answer to the packet")');
+    await p.waitForSelector(`.report-page >> text=Disputed 1 of ${n} charges`);
+    await p.waitForSelector('.report-page >> text=Was in the move-in report');
+    assert.equal(p.url(), packetUrl);
+    await p.evaluate(() => (window.__shared = []));
+  });
+
   await step('remote signing round trip attaches a verified signature', async () => {
     await p.goto(URL + '#/landlord');
     await p.click('text=Harbor Lofts #3');

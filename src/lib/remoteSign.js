@@ -116,3 +116,37 @@ export async function verifyReply(reply, unit, company) {
   if (now !== req.fp) return { ok: false, reason: 'The baseline changed after the link was sent (photos or notes were edited). Send a new signing link so the tenant signs what’s there now.' };
   return { ok: true };
 }
+
+/** The deduction packet the tenant is asked to answer, charge by charge. Deterministic for a given unit state and request time. */
+export function packetSummary(unit, company, interest, requestedAt) {
+  const items = unit.rooms.flatMap((r) =>
+    r.items
+      .filter((i) => i.moveOut.status === 'damaged' || i.moveOut.status === 'missing')
+      .map((i) => ({ room: r.name, name: i.name, cost: Number(i.moveOut.cost) || 0, finding: [i.moveOut.status, ...(i.moveOut.tags || [])].join(', '), note: i.moveOut.note || '', photos: i.moveOut.photos.map((p) => p.hash) }))
+  );
+  return { v: 1, kind: 'packet', unitId: unit.id, unit: unit.name, address: unit.address, tenant: unit.tenantName, company, requestedAt, deposit: Number(unit.deposit) || 0, interest: interest || 0, items };
+}
+
+export async function buildPacketRequest(unit, company, interest) {
+  const summary = packetSummary(unit, company, interest, Date.now());
+  const fp = await summaryFingerprint(summary);
+  const link = `${appBase()}#/reply/${await encodePayload({ ...summary, fp })}`;
+  return { link, fp, requestedAt: summary.requestedAt };
+}
+
+/** answers: one {ok, why} per item, in order. */
+export async function buildPacketReply(request, name, signature, answers) {
+  const reply = { v: 1, kind: 'packet-reply', unitId: request.unitId, fp: request.fp, name, signature: await compactSignature(signature), answers, ts: Date.now() };
+  return `${appBase()}#/replied/${await encodePayload(reply)}`;
+}
+
+export async function verifyPacketReply(reply, unit, company, interest) {
+  if (reply?.kind !== 'packet-reply') return { ok: false, reason: 'This isn’t a reply to a deduction packet.' };
+  if (!unit) return { ok: false, reason: 'The unit in this reply isn’t on this device.' };
+  const req = unit.moveOut.replyRequest;
+  if (!req) return { ok: false, reason: 'No reply link was sent from this device for this unit.' };
+  if (reply.fp !== req.fp) return { ok: false, reason: 'This reply is for an older version of the packet. Send a new reply link.' };
+  const now = await summaryFingerprint(packetSummary(unit, company, interest, req.requestedAt));
+  if (now !== req.fp) return { ok: false, reason: 'The charges changed after the link was sent. Send a new reply link so the tenant answers what’s there now.' };
+  return { ok: true };
+}

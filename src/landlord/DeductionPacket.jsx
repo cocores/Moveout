@@ -14,6 +14,7 @@ import { LAW_DISCLAIMER, lawFor, stateDeadline } from '../lib/stateLaws';
 import { stateFromAddress } from '../lib/address';
 import AddressField from '../components/AddressField';
 import { StateRuleCard } from '../components/StateRule';
+import { PacketReplyCard, TenantReplySection } from './TenantReply';
 
 export default function DeductionPacket({ unit }) {
   const { state, update } = useStore();
@@ -38,6 +39,7 @@ export default function DeductionPacket({ unit }) {
     deposit,
     items: ls.deductions.map((d) => [d.room, d.name, d.moveOut.status, d.moveOut.tags, d.moveOut.cost, d.moveOut.fullCost, d.moveOut.age, d.moveOut.life, d.moveIn.photos.map((p) => p.hash), d.moveOut.photos.map((p) => p.hash), (d.moveOut.receipts || []).map((r) => r.hash)]),
     interest: interest.amount,
+    reply: unit.moveOut.tenantReply ? [unit.moveOut.tenantReply.fp, unit.moveOut.tenantReply.answers] : null,
     issues: (unit.issues || []).map((i) => [i.title, i.reportedOn, i.fixedOn, i.photos.map((p) => p.hash)]),
   });
 
@@ -133,6 +135,8 @@ ${company}`;
               </Btn>
             </div>
           )}
+
+          <PacketReplyCard unit={unit} upd={upd} company={company} interest={interest.amount} />
 
           {law ? (
             <StateRuleCard code={stateCode} />
@@ -281,6 +285,7 @@ ${company}`;
         </p>
 
         <IssueLogSection issues={unit.issues} role="landlord" />
+        <TenantReplySection reply={unit.moveOut.tenantReply} deductions={ls.deductions} />
 
         <div className="mt-14 grid gap-10 sm:grid-cols-2">
           <SignatureLine

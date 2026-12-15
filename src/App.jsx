@@ -25,6 +25,7 @@ import MoveOutWalkthrough from './landlord/MoveOutWalkthrough';
 import DeductionPacket from './landlord/DeductionPacket';
 import LandlordRooms from './landlord/RoomsEditor';
 import { SignRequestScreen, SignedReplyScreen } from './landlord/RemoteSign';
+import { PacketRepliedScreen, PacketReplyScreen } from './landlord/TenantReply';
 import MoveInReport from './landlord/MoveInReport';
 import IssueLog from './components/IssueLog';
 import { useApt } from './renter/hooks';
@@ -241,6 +242,8 @@ export default function App() {
   if (mode === 'resources') return <Resources key={c || 'general'} role={a} stateParam={b} contextId={c} />;
   if (mode === 'sign' && a) return <SignRequestScreen data={a} />;
   if (mode === 'signed' && a) return <SignedReplyScreen data={a} />;
+  if (mode === 'reply' && a) return <PacketReplyScreen data={a} />;
+  if (mode === 'replied' && a) return <PacketRepliedScreen data={a} />;
 
   if (mode === 'renter') {
     if (!a) return <RenterHome />;

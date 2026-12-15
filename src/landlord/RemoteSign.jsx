@@ -9,7 +9,7 @@ import { buildSignRequest, buildSignedReply, decodePayload, expandSignature, sum
 import { shortHash } from '../lib/photos';
 import { celebrate } from '../lib/celebrate';
 
-async function shareLink({ url, title, text, email, subject }) {
+export async function shareLink({ url, title, text, email, subject }) {
   if (navigator.share) {
     try {
       await navigator.share({ title, text, url });
