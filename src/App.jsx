@@ -237,6 +237,9 @@ export default function App() {
   );
 }
 
+// Steps of Clerk's sign-in form change the hash (e.g. #/create, #/factor-one, #/sso-callback); keep them on the login screen.
+const CLERK_STEPS = new Set(['create', 'factor-one', 'factor-two', 'sso-callback', 'verify', 'verify-email-address', 'verify-phone-number', 'continue', 'choose', 'reset-password', 'reset-password-success', 'tasks']);
+
 function Routes() {
   const { state } = useStore();
   const welcomed = useSession().welcomed;
@@ -286,7 +289,7 @@ function Routes() {
 
   const [mode, a, b, c] = r;
   if (!mode) return welcomed ? <Home /> : <Login />;
-  if (mode === 'login') return <Login />;
+  if (mode === 'login' || CLERK_STEPS.has(mode)) return <Login />;
   if (mode === 'settings') return <Settings />;
   if (mode === 'resources') return <Resources key={c || 'general'} role={a} stateParam={b} contextId={c} />;
   if (mode === 'sign' && a) return <SignRequestScreen data={a} />;

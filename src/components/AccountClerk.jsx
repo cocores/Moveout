@@ -36,6 +36,8 @@ export function LoginPanel({ publishableKey, ...p }) {
   );
 }
 
+const loginUrl = () => `${location.origin}${location.pathname}#/login`;
+
 function Login({ role, touched, onRole, onContinue }) {
   const { isLoaded, isSignedIn } = useAuth();
   const { user } = useUser();
@@ -59,7 +61,7 @@ function Login({ role, touched, onRole, onContinue }) {
   if (!isSignedIn)
     return (
       <div className="flex justify-center">
-        <SignIn routing="virtual" withSignUp forceRedirectUrl={location.href} signUpForceRedirectUrl={location.href} />
+        <SignIn routing="virtual" withSignUp forceRedirectUrl={loginUrl()} signUpForceRedirectUrl={loginUrl()} />
       </div>
     );
   return (
