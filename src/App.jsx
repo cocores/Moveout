@@ -2,10 +2,12 @@ import { useEffect, useRef } from 'react';
 import Explain from './components/Explain';
 import { buildReminders, notifyDue } from './lib/reminders';
 import { fmtDate } from './lib/templates';
-import { ArrowUpRight, BookOpen, Building2, Camera, ChevronRight, CircleHelp, Fingerprint, KeyRound, Loader2, ShieldCheck, Stamp } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Building2, Camera, ChevronRight, CircleHelp, Fingerprint, KeyRound, Loader2, ShieldCheck, Stamp, UserRound } from 'lucide-react';
 import { useStore, useRoute, go } from './lib/store';
 import { Badge, Btn, Dot, SaveBadge, Wordmark, cx } from './components/ui';
 import Settings from './Settings';
+import Login from './Login';
+import { useSession } from './lib/session';
 import Resources from './Resources';
 import { setTimestampingEnabled, startAnchoring } from './lib/anchor';
 import { autoBackup, syncReminders } from './lib/cloud';
@@ -147,18 +149,30 @@ function Home() {
   const apt = state.renter.apartments.length;
   const units = state.landlord.units.length;
   const lang = useLang();
+  const signedIn = !!useSession().email;
   return (
     <main className="min-h-dvh bg-zinc-950 px-5 pb-12 pt-[max(1.25rem,env(safe-area-inset-top))] text-zinc-100">
       <div className="mx-auto max-w-xl">
         <div className="flex h-12 items-center justify-between">
           <Wordmark size={26} />
-          <button
-            onClick={() => setLang(lang === 'es' ? 'en' : 'es')}
-            lang={lang === 'es' ? 'en' : 'es'}
-            className="min-h-11 rounded-full px-3 text-sm font-medium text-zinc-400 ring-1 ring-inset ring-white/10 active:text-zinc-200"
-          >
-            {lang === 'es' ? 'English' : 'Español'}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setLang(lang === 'es' ? 'en' : 'es')}
+              lang={lang === 'es' ? 'en' : 'es'}
+              className="min-h-11 rounded-full px-3 text-sm font-medium text-zinc-400 ring-1 ring-inset ring-white/10 active:text-zinc-200"
+            >
+              {lang === 'es' ? 'English' : 'Español'}
+            </button>
+            {signedIn ? (
+              <button onClick={() => go('login')} aria-label={t('Account')} className="grid size-11 place-items-center rounded-full text-zinc-300 ring-1 ring-inset ring-white/10 active:bg-white/[0.06]">
+                <UserRound size={18} />
+              </button>
+            ) : (
+              <button onClick={() => go('login')} className="min-h-11 rounded-full bg-zinc-100 px-4 text-sm font-semibold text-zinc-950 active:opacity-80">
+                {t('Sign in')}
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="pb-8 pt-10">
@@ -225,6 +239,7 @@ export default function App() {
 
 function Routes() {
   const { state } = useStore();
+  const welcomed = useSession().welcomed;
   const r = useRoute();
   const ready = !!state;
   const stateRef = useRef(state);
@@ -270,7 +285,8 @@ function Routes() {
     );
 
   const [mode, a, b, c] = r;
-  if (!mode) return <Home />;
+  if (!mode) return welcomed ? <Home /> : <Login />;
+  if (mode === 'login') return <Login />;
   if (mode === 'settings') return <Settings />;
   if (mode === 'resources') return <Resources key={c || 'general'} role={a} stateParam={b} contextId={c} />;
   if (mode === 'sign' && a) return <SignRequestScreen data={a} />;

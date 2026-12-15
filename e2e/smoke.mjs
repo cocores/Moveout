@@ -46,8 +46,10 @@ async function serveApi(route) {
 }
 const errors = [];
 
-async function phone(opts = {}) {
+async function phone({ fresh, ...opts } = {}) {
   const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1, acceptDownloads: true, ...opts });
+  // Most steps skip the first-launch login screen; `fresh` keeps it.
+  if (!fresh) await ctx.addInitScript(() => localStorage.getItem('move-proof-session') || localStorage.setItem('move-proof-session', '{"welcomed":true}'));
   // Capture share-sheet calls instead of opening the OS sheet.
   await ctx.addInitScript(() => {
     window.__shared = [];
@@ -67,7 +69,7 @@ async function step(name, fn) {
     await fn();
     results.push(['✓', name]);
   } catch (e) {
-    results.push(['✗', name, e.message.split('\n')[0]]);
+    results.push(['✗', name, e.message.split('\n').slice(0, 3).join(' ')]);
   }
 }
 
@@ -504,6 +506,33 @@ try {
     await q.click('button:has-text("Save 1 to camera roll")');
     await q.waitForFunction(() => window.__shared.some((n) => /^move-proof-.*\.jpg$/.test(n)));
     await q.context().close();
+  });
+
+  await step('the login screen picks renter or landlord, with or without an account', async () => {
+    const g = await phone({ fresh: true });
+    await g.goto(URL);
+    await g.waitForSelector('h1:has-text("Sign in")', { timeout: 30000 });
+    await g.waitForSelector('text=Sign-in isn’t set up on this server yet');
+    await g.click('[role=radio]:has-text("Landlord")');
+    await g.click('button:has-text("Continue as landlord without an account")');
+    await g.waitForURL(/#\/landlord$/);
+    await g.goto(URL);
+    await g.waitForSelector('text=I’m a…'); // shown once; home afterwards
+    await g.context().close();
+
+    clerkOn = true;
+    const c = await phone({ fresh: true });
+    await c.goto(URL);
+    await c.click('[role=radio]:has-text("Landlord")');
+    await c.click('button:has-text("Fake Clerk sign in")', { timeout: 30000 });
+    await c.waitForSelector('text=Signed in as tester@example.test');
+    await c.waitForFunction(() => window.__clerkRole === 'landlord');
+    await c.click('button:has-text("Continue as landlord")');
+    await c.waitForURL(/#\/landlord$/);
+    await c.goto(URL);
+    await c.waitForSelector('[aria-label="Account"]', { timeout: 30000 });
+    await c.context().close();
+    clerkOn = false;
   });
 
   await step('signing in links cloud backup to the account, and a new phone restores by signing in', async () => {

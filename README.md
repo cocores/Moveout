@@ -70,6 +70,8 @@ All app data autosaves to `localStorage`, and photos are kept in IndexedDB on th
 
 **Cloud backup** (Settings, needs the server setup below) uploads the same backup automatically, when the app goes to the background and something changed, at most every 6 hours. It's encrypted on the phone with AES-GCM using a random key shown once as a 52-character recovery code; the server only sees ciphertext and a token derived from the key. Restore on a new phone with the recovery code. Without the code a backup can't be opened, by anyone.
 
+**Login screen** (`#/login`, shown on first launch and from **Sign in** on the home screen) picks Renter or Landlord, then signs in with Clerk's form, or continues on that side without an account. The role is saved with the account (Clerk user metadata), so a new phone opens on the same side.
+
 **Account (optional sign-in)** (Settings, shown once Clerk is set up) signs in with an email code, Google or Apple. While signed in, the cloud backup key is also saved with the account, so a new phone only has to sign in and tap **Restore my backup**; the recovery code still works too. The app works the same without signing in. Backups stay encrypted with the phone's key. The saved key is stored apart from the backups, sealed with a server secret (`ACCOUNT_SECRET`) and a per-user subkey, and is only handed to that signed-in user. The trade-off: with sign-in on, the server (not just the phone) can unlock a backup, where with the recovery code alone it never can.
 
 ## Server setup (Vercel)

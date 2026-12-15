@@ -1,22 +1,74 @@
 // Optional sign-in with Clerk (loaded only when this deployment offers it). While signed in, the cloud backup key is
 // kept with the account, so a new phone can sign in and restore without typing the recovery code.
-import { useEffect, useState } from 'react';
-import { ClerkProvider, useAuth, useClerk, useUser } from '@clerk/react';
+import { useEffect, useRef, useState } from 'react';
+import { ClerkProvider, SignIn, useAuth, useClerk, useUser } from '@clerk/react';
 import { esES } from '@clerk/localizations';
-import { Cloud, Loader2, LogIn, LogOut, UserRound } from 'lucide-react';
+import { ArrowRight, Cloud, Loader2, LogIn, LogOut, UserRound } from 'lucide-react';
 import { Btn, Group } from './ui';
 import { useCloud } from './CloudSettings';
 import { useStore } from '../lib/store';
 import { restoreBackup } from '../lib/backup';
 import { fmtStamp } from '../lib/templates';
 import { getLang, t } from '../lib/i18n';
+import { setSession } from '../lib/session';
 import { accountKeys, adoptReminderKey, cloudSettings, enableCloud, fetchCloudBackup, saveToAccount, setAccountSession } from '../lib/cloud';
+
+const Provider = ({ publishableKey, children }) => (
+  <ClerkProvider publishableKey={publishableKey} localization={getLang() === 'es' ? esES : undefined}>
+    {children}
+  </ClerkProvider>
+);
 
 export default function ClerkAccount({ publishableKey }) {
   return (
-    <ClerkProvider publishableKey={publishableKey} localization={getLang() === 'es' ? esES : undefined}>
+    <Provider publishableKey={publishableKey}>
       <Account />
-    </ClerkProvider>
+    </Provider>
+  );
+}
+
+/** The login screen's sign-in: Clerk's form, then the account card and a button into the chosen side of the app. */
+export function LoginPanel({ publishableKey, ...p }) {
+  return (
+    <Provider publishableKey={publishableKey}>
+      <Login {...p} />
+    </Provider>
+  );
+}
+
+function Login({ role, touched, onRole, onContinue }) {
+  const { isLoaded, isSignedIn } = useAuth();
+  const { user } = useUser();
+  const synced = useRef(false);
+
+  // The role is kept with the account: a new phone opens on the same side. Picking the other side updates it.
+  useEffect(() => {
+    if (!isSignedIn || !user) return void (synced.current = false);
+    const saved = user.unsafeMetadata?.role;
+    if (!synced.current && saved && !touched) onRole(saved);
+    else if (saved !== role) user.update({ unsafeMetadata: { ...user.unsafeMetadata, role } }).catch(() => {});
+    synced.current = true;
+  }, [isSignedIn, user, role, touched, onRole]);
+
+  if (!isLoaded)
+    return (
+      <p className="flex justify-center py-6 text-zinc-500">
+        <Loader2 size={18} className="animate-spin" />
+      </p>
+    );
+  if (!isSignedIn)
+    return (
+      <div className="flex justify-center">
+        <SignIn routing="virtual" withSignUp forceRedirectUrl={location.href} signUpForceRedirectUrl={location.href} />
+      </div>
+    );
+  return (
+    <>
+      <Account />
+      <Btn className="w-full" big icon={ArrowRight} onClick={onContinue}>
+        {role === 'landlord' ? t('Continue as landlord') : t('Continue as renter')}
+      </Btn>
+    </>
   );
 }
 
@@ -29,6 +81,11 @@ function Account() {
   const [remote, setRemote] = useState(null); // keys saved with the account
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
+
+  const email = user?.primaryEmailAddress?.emailAddress || user?.username || '';
+  useEffect(() => {
+    if (isLoaded) setSession({ email: isSignedIn ? email || ' ' : '' });
+  }, [isLoaded, isSignedIn, email]);
 
   useEffect(() => {
     setAccountSession(isSignedIn ? () => getToken() : null);
@@ -103,7 +160,6 @@ function Account() {
       </Group>
     );
 
-  const email = user?.primaryEmailAddress?.emailAddress || user?.username || '';
   const differs = remote?.key && s.key && remote.key !== s.key;
 
   return (

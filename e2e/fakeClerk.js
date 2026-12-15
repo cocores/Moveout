@@ -5,7 +5,16 @@
   const listeners = new Set();
   let state = { client: { sessions: [], signedInSessions: [] }, session: null, user: null, organization: null };
   const emit = () => listeners.forEach((fn) => fn(state));
-  const user = { id: 'user_e2e', primaryEmailAddress: { emailAddress: 'tester@example.test' }, emailAddresses: [], organizationMemberships: [] };
+  const user = {
+    id: 'user_e2e',
+    unsafeMetadata: {},
+    async update({ unsafeMetadata }) {
+      user.unsafeMetadata = unsafeMetadata;
+      window.__clerkRole = unsafeMetadata.role;
+    },     primaryEmailAddress: { emailAddress: 'tester@example.test' },
+    emailAddresses: [],
+    organizationMemberships: [],
+  };
   const session = { id: 'sess_e2e', status: 'active', user, lastActiveToken: { jwt: { claims: { sub: 'user_e2e' } } }, getToken: async () => 'e2e-session-token', checkAuthorization: () => true, factorVerificationAge: null };
   window.Clerk = {
     loaded: false,
@@ -42,5 +51,15 @@
       emit();
     },
     openUserProfile() {},
+    // The embedded <SignIn/> form: one button that signs the test user in.
+    mountSignIn(node) {
+      const b = document.createElement('button');
+      b.textContent = 'Fake Clerk sign in';
+      b.onclick = () => this.openSignIn();
+      node.replaceChildren(b);
+    },
+    unmountSignIn(node) {
+      node.replaceChildren();
+    },
   };
 })();

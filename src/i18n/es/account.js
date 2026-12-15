@@ -22,4 +22,13 @@ export default {
   'Restored. Cloud backup is on and linked to your account.': 'Restaurado. La copia en la nube está activada y vinculada a tu cuenta.',
   'Link this phone’s backup to your account instead? The account’s other backup stays in the cloud and still opens with its recovery code.':
     '¿Vincular a tu cuenta la copia de este teléfono? La otra copia de la cuenta se queda en la nube y aún se abre con su código de recuperación.',
+  'Sign in': 'Iniciar sesión',
+  'Choose how you use Move Proof, then sign in to keep your records backed up with your account.':
+    'Elige cómo usas Move Proof y luego inicia sesión para guardar una copia de tus registros con tu cuenta.',
+  'Sign-in isn’t set up on this server yet. You can still use everything on this phone.':
+    'El inicio de sesión aún no está configurado en este servidor. Puedes usar todo en este teléfono.',
+  'Continue as landlord without an account': 'Continuar como arrendador sin cuenta',
+  'Continue as renter without an account': 'Continuar como inquilino sin cuenta',
+  'Continue as landlord': 'Continuar como arrendador',
+  'Continue as renter': 'Continuar como inquilino',
 };
