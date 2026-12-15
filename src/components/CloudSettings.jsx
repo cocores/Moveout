@@ -6,7 +6,7 @@ import { restoreBackup } from '../lib/backup';
 import { fmtBytes } from '../lib/documents';
 import { fmtStamp } from '../lib/templates';
 import { t } from '../lib/i18n';
-import { backupNow, cloudAvailable, cloudSettings, disableCloud, enableCloud, fetchCloudBackup, recoveryCode, setReminderContact } from '../lib/cloud';
+import { backupNow, cloudAvailable, remindersAvailable, cloudSettings, disableCloud, enableCloud, fetchCloudBackup, recoveryCode, setReminderContact } from '../lib/cloud';
 
 let snap = cloudSettings();
 const sub = (fn) => {
@@ -19,11 +19,11 @@ const sub = (fn) => {
 };
 const useCloud = () => useSyncExternalStore(sub, () => snap);
 
-function useAvailable() {
+function useAvailable(check = cloudAvailable) {
   const [ok, setOk] = useState(null);
   useEffect(() => {
-    cloudAvailable().then(setOk);
-  }, []);
+    check().then(setOk);
+  }, [check]);
   return ok;
 }
 
@@ -152,14 +152,14 @@ export function CloudBackupGroup() {
 export function EmailRemindersGroup() {
   const { state } = useStore();
   const s = useCloud();
-  const available = useAvailable();
+  const available = useAvailable(remindersAvailable);
   const saved = s.remind || {};
   const [email, setEmail] = useState(saved.email || '');
   const [phone, setPhone] = useState(saved.phone || '');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
 
-  if (available === false) return null;
+  if (!available && !saved.on) return null;
 
   const apply = async (on) => {
     setBusy(true);

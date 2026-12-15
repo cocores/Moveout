@@ -72,9 +72,9 @@ All app data autosaves to `localStorage`, and photos are kept in IndexedDB on th
 
 ## Server setup (Vercel)
 
-Cloud backup and email/text reminders use two functions in `api/` and a daily schedule in `vercel.json`. Everything else works without them, and their settings say so when the server isn't set up.
+Cloud backup and email/text reminders use two functions in `api/` and a daily schedule in `vercel.json`. Everything else works without them. Cloud backup appears in Settings once storage is connected; email and text reminders appear once Resend or Twilio is set up too.
 
-1. Create a private Blob store and connect it to the project: `vercel blob create-store move-proof --access private`, then connect it in the dashboard (this sets `BLOB_STORE_ID`).
+1. Storage: a private Blob store (`moveout-blob`) is connected to the project, which sets `BLOB_READ_WRITE_TOKEN`, and `APP_URL` is set to https://moveout-inky.vercel.app. Done.
 2. For email: create a [Resend](https://resend.com) API key and verified sending domain, then set `RESEND_API_KEY` and `REMINDER_FROM` (e.g. `Move Proof <reminders@yourdomain.com>`).
 3. For texts (optional): set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM`.
 4. Set `APP_URL` to the app's address (used in email links) and redeploy. The `send-reminders` schedule runs daily at 15:07 UTC; run it now with `vercel schedules invoke send-reminders`.

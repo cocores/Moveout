@@ -25,7 +25,7 @@ const memStore = {
   list: async (prefix) => [...mem.keys()].filter((k) => k.startsWith(prefix)),
   del: async (ps) => ps.forEach((p) => mem.delete(p)),
 };
-const apis = { backup: backupHandlers(memStore, () => true), reminders: reminderHandlers(memStore, () => URL) };
+const apis = { backup: backupHandlers(memStore, () => true, () => true), reminders: reminderHandlers(memStore, () => URL) };
 async function serveApi(route) {
   const r = route.request();
   const name = new globalThis.URL(r.url()).pathname.split('/')[2];

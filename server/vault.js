@@ -14,7 +14,7 @@ function vaultFor(req) {
   return m ? sha(m[1]).slice(0, 40) : null;
 }
 
-export function backupHandlers(store, configured) {
+export function backupHandlers(store, configured, remindersConfigured = () => false) {
   const manifestPath = (v) => `vaults/${v}/manifest.json`;
   const readManifest = async (v) => {
     const text = await store.getText(manifestPath(v));
@@ -24,7 +24,7 @@ export function backupHandlers(store, configured) {
   return {
     async GET(req) {
       const url = new URL(req.url);
-      if (url.searchParams.has('status')) return json({ configured: configured() });
+      if (url.searchParams.has('status')) return json({ configured: configured(), reminders: configured() && remindersConfigured() });
       const v = vaultFor(req);
       if (!v) return json({ error: 'unauthorized' }, 401);
       const gen = url.searchParams.get('gen');

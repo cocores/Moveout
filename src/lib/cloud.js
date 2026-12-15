@@ -84,14 +84,17 @@ async function api(path, { method = 'GET', body, tok, type } = {}) {
   return res;
 }
 
+let status = null;
+const serverStatus = () =>
+  (status ??= api('backup?status')
+    .then((r) => r.json())
+    .catch(() => ({})));
+
 /** Whether this deployment has cloud storage set up. */
-export async function cloudAvailable() {
-  try {
-    return (await (await api('backup?status')).json()).configured === true;
-  } catch {
-    return false;
-  }
-}
+export const cloudAvailable = async () => (await serverStatus()).configured === true;
+
+/** Whether this deployment can send reminder emails or texts. */
+export const remindersAvailable = async () => (await serverStatus()).reminders === true;
 
 /** Turns cloud backup on with a new key (or an existing one from a recovery code). Returns the recovery code. */
 export function enableCloud(keyBytes = crypto.getRandomValues(new Uint8Array(32))) {
