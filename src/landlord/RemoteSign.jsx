@@ -5,20 +5,15 @@ import { Btn, Field, Screen, cx } from '../components/ui';
 import SignaturePad from '../components/SignaturePad';
 import { fmtStamp } from '../lib/templates';
 import { mailto } from '../lib/exporter';
+import { shareData } from '../lib/platform';
 import { buildSignRequest, buildSignedReply, decodePayload, expandSignature, summaryFingerprint, verifyReply } from '../lib/remoteSign';
 import { shortHash } from '../lib/photos';
 import { celebrate } from '../lib/celebrate';
 import { t, tn } from '../lib/i18n';
 
 export async function shareLink({ url, title, text, email, subject }) {
-  if (navigator.share) {
-    try {
-      await navigator.share({ title, text, url });
-      return 'shared';
-    } catch (e) {
-      if (e?.name === 'AbortError') return 'cancelled';
-    }
-  }
+  const r = await shareData({ title, text, url });
+  if (r) return r;
   try {
     await navigator.clipboard.writeText(url);
   } catch {

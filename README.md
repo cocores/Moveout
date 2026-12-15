@@ -100,6 +100,16 @@ On first load the app creates sample data, and photos are generated on the fly:
 
 Use "Reset to sample data" under **Backup and proof** to start over.
 
+## iPhone app (Capacitor)
+
+The same web app, wrapped as a native iOS app in `ios/` (Capacitor 9, Swift Package Manager, no CocoaPods).
+
+- **Build:** on a Mac with Xcode and Node 24+, run `npm install`, then `npm run ios` (builds the web app, copies it into the Xcode project and opens Xcode). Pick your team under Signing & Capabilities, then run on a phone or archive for the App Store. After web changes, `npm run ios:sync`.
+- **App ID:** `com.moveproof.app` in `capacitor.config.json`; change it to one you own before the first App Store upload (and in Xcode's bundle identifier).
+- **What differs in the app** (`src/lib/platform.js`): API calls and links people receive (signing links, calendar files) go to the public site (`VITE_PUBLIC_URL`, default moveout-inky.vercel.app); files are saved through the iOS share sheet (Save Image / Save Video / Save to Files) instead of downloads; no service worker; Google/Apple sign-in buttons are hidden (Google refuses sign-in inside app web views), so the app signs in with email.
+- **Server:** `/api/backup`, `/api/account` and `/api/reminders` allow requests from the app's origin (`capacitor://localhost`) via `server/cors.js`, and account tokens from the app are accepted. A Clerk production instance also needs `capacitor://localhost` in its allowed origins.
+- Camera, microphone and photo-library permission texts are in `ios/App/App/Info.plist`.
+
 ## Tests
 
 ```

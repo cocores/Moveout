@@ -4,6 +4,7 @@ import { getPhoto, putPhoto, deletePhoto } from './photos';
 import { downloadFile, shareOrDownloadFile } from './exporter';
 import { uid } from './templates';
 import { t } from './i18n';
+import { isNative, shareData } from './platform';
 
 /** Store kinds that are documents rather than inspection photos. */
 export const DOC_KINDS = ['lease', 'receipt', 'video'];
@@ -49,6 +50,7 @@ export const removeDocFile = deletePhoto;
 
 /** Opens a stored document in a new tab (or shares it where tabs can't open). Call from a tap. */
 export async function openDoc(doc) {
+  if (isNative) return shareDoc(doc); // the app has no tabs; the share sheet can preview it (Quick Look) or save it
   const win = window.open('', '_blank'); // opened during the tap, so it isn't blocked as a popup
   const blob = await docBlob(doc.id);
   if (!blob) return win?.close();
@@ -68,13 +70,7 @@ export async function shareDocs(docs, title) {
     const blob = await docBlob(d.id);
     if (blob) files.push(new File([blob], d.name, { type: d.type }));
   }
-  if (navigator.canShare?.({ files })) {
-    try {
-      return await navigator.share({ files, title });
-    } catch (e) {
-      if (e?.name === 'AbortError') return;
-    }
-  }
+  if (!files.length || (await shareData({ files, title }))) return;
   files.forEach(downloadFile);
 }
 

@@ -4,6 +4,7 @@
 // shows downloads in the gallery). The copies are the stamped JPEGs, so the date and address travel with them.
 import { downloadFile } from './exporter';
 import { dataUrlBytes, getPhoto } from './photos';
+import { canShareFiles, shareData } from './platform';
 
 const KEY = 'move-proof-camera-roll';
 let queue = [];
@@ -25,8 +26,6 @@ export function setSaveToRoll(on) {
 
 export const pendingForRoll = () => queue.length;
 
-const canShareFiles = (files) => !!navigator.canShare?.({ files });
-
 /** File for a stored photo record, named so it sorts sensibly in a gallery. */
 export function recordFile(rec) {
   if (!rec?.dataUrl) return null;
@@ -40,14 +39,8 @@ export const photoFile = async (id) => recordFile(await getPhoto(id));
 export async function saveFilesToRoll(files) {
   files = files.filter(Boolean);
   if (!files.length) return 'cancelled';
-  if (canShareFiles(files)) {
-    try {
-      await navigator.share({ files });
-      return 'shared';
-    } catch (e) {
-      if (e?.name === 'AbortError') return 'cancelled';
-    }
-  }
+  const r = await shareData({ files });
+  if (r) return r;
   files.forEach(downloadFile);
   return 'downloaded';
 }

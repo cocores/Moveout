@@ -1,0 +1,14 @@
+{
+  "appId": "com.moveproof.app",
+  "appName": "Move Proof",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "never"
+  },
+  "backgroundColor": "#09090b",
+  "plugins": {
+    "CapacitorCookies": {
+      "enabled": true
+    }
+  }
+}

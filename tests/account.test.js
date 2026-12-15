@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { accountHandlers, unseal } from '../server/account.js';
 import { memStore } from './helpers/memStore.js';
+import { withCors } from '../server/cors.js';
 
 const KEY = 'a'.repeat(64);
 const verify = async (req) => ({ 'Bearer alice-jwt': 'user_alice', 'Bearer bob-jwt': 'user_bob' })[req.headers.get('authorization')] || null;
@@ -39,5 +40,25 @@ describe('account API', () => {
   it('is unavailable without a server secret', async () => {
     const h = accountHandlers(memStore(), verify, () => '');
     expect((await h.GET(req('GET', 'alice'))).status).toBe(503);
+  });
+});
+
+describe('CORS for the iPhone app', () => {
+  const h = withCors({ GET: async () => new Response('ok', { headers: { 'cache-control': 'no-store' } }) });
+  const req = (origin, method = 'GET') => new Request('https://app.test/api/x', { method, headers: origin ? { origin } : {} });
+
+  it('allows the app origin, with a preflight', async () => {
+    const res = await h.GET(req('capacitor://localhost'));
+    expect(res.headers.get('access-control-allow-origin')).toBe('capacitor://localhost');
+    expect(await res.text()).toBe('ok');
+    const pre = await h.OPTIONS(req('capacitor://localhost', 'OPTIONS'));
+    expect(pre.status).toBe(204);
+    expect(pre.headers.get('access-control-allow-headers')).toContain('authorization');
+  });
+
+  it('adds nothing for other sites', async () => {
+    const res = await h.GET(req('https://evil.example'));
+    expect(res.headers.get('access-control-allow-origin')).toBeNull();
+    expect((await h.OPTIONS(req('https://evil.example', 'OPTIONS'))).headers.get('access-control-allow-origin')).toBeNull();
   });
 });

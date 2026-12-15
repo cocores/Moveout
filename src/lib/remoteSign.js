@@ -4,6 +4,7 @@
 // name, signature and the same fingerprint. The landlord's app only accepts the reply if the fingerprint still matches
 // the inspection as it stands, so a signature can't be applied to a baseline that changed after it was sent.
 import { sha256 } from './photos';
+import { appBase } from './platform';
 
 const toB64url = (bytes) => {
   let s = '';
@@ -33,7 +34,6 @@ export async function decodePayload(str) {
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
-const appBase = () => location.href.split('#')[0];
 
 /** The inspection summary the tenant is asked to sign. Deterministic for a given unit state and request time. */
 export function moveInSummary(unit, company, requestedAt) {

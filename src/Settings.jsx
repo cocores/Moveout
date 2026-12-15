@@ -15,6 +15,7 @@ import { DOC_KINDS } from './lib/documents';
 import { runAnchors, setTimestampingEnabled } from './lib/anchor';
 import Explain from './components/Explain';
 import { fmtStamp } from './lib/templates';
+import { appBase } from './lib/platform';
 
 const mb = (n) => {
   const m = n / 1024 / 1024;
@@ -248,7 +249,7 @@ export default function Settings() {
           onClick={() => {
             const rs = buildReminders(state).filter((r) => r.date && r.calendar);
             if (!rs.length) return setMsg(t('No dated deadlines yet. They appear once a move-out date or lease end is set.'));
-            const url = location.href.split('#')[0];
+            const url = appBase();
             downloadFile(new File([buildIcs(rs, url)], 'move-proof-deadlines.ics', { type: 'text/calendar' }));
             setMsg(
               tn(

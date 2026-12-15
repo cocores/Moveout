@@ -7,6 +7,7 @@ import { useSignIn, useSignUp } from '@clerk/react/legacy';
 import { Loader2 } from 'lucide-react';
 import { Btn, Field } from './ui';
 import { t } from '../lib/i18n';
+import { isNative } from '../lib/platform';
 
 const base = () => `${location.origin}${location.pathname}`;
 const SOCIAL = [
@@ -26,7 +27,9 @@ async function protectCheck(flow) {
   return C.client?.[flow] || null;
 }
 
+// Not in the iPhone app: Google refuses sign-in inside an app's web view, and its redirect can't return to the app.
 function enabledSocial() {
+  if (isNative) return [];
   const env = window.Clerk?.__internal_environment || window.Clerk?.__unstable__environment;
   const on = env?.userSettings?.authenticatableSocialStrategies || [];
   return SOCIAL.filter((s) => on.includes(s.strategy));

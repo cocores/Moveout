@@ -1,4 +1,5 @@
 // Export helpers: print, share/download a file, email draft.
+import { isNative, shareData } from './platform';
 
 export function printReport() {
   window.print();
@@ -7,6 +8,7 @@ export function printReport() {
 export const slug = (s) => s.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase();
 
 export function downloadFile(file) {
+  if (isNative) return void shareData({ files: [file], title: file.name }); // the app can't download; use the share sheet
   const url = URL.createObjectURL(file);
   const a = document.createElement('a');
   a.href = url;
@@ -19,14 +21,8 @@ export function downloadFile(file) {
 
 /** Opens the phone's share sheet (Mail, Messages, Files…) when possible, otherwise downloads. */
 export async function shareOrDownloadFile(file, title) {
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title });
-      return 'shared';
-    } catch (e) {
-      if (e?.name === 'AbortError') return 'cancelled';
-    }
-  }
+  const r = await shareData({ files: [file], title });
+  if (r) return r;
   downloadFile(file);
   return 'downloaded';
 }

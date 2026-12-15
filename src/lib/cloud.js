@@ -7,6 +7,7 @@ import { buildReminders } from './reminders';
 import { getAllPhotos } from './photos';
 import { getLang, t } from './i18n';
 import { storageSuffix } from './session';
+import { apiBase } from './platform';
 
 const KEY = 'move-proof-cloud' + storageSuffix(); // per account (see session.js)
 const PART = 4_000_000; // stays under the server's 4 MiB part limit
@@ -72,7 +73,7 @@ export async function decrypt(keyHex, bytes) {
 }
 
 async function api(path, { method = 'GET', body, tok, type } = {}) {
-  const res = await fetch(`/api/${path}`, { method, body, headers: { ...(tok && { authorization: `Bearer ${tok}` }), ...(type && { 'content-type': type }) } });
+  const res = await fetch(`${apiBase()}/api/${path}`, { method, body, headers: { ...(tok && { authorization: `Bearer ${tok}` }), ...(type && { 'content-type': type }) } });
   if (!res.ok) {
     let msg = `Server error ${res.status}`;
     try {

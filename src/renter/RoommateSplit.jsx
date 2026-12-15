@@ -5,6 +5,7 @@ import { money, uid } from '../lib/templates';
 import { settleUp, splitDeposit } from '../lib/split';
 import { useApt } from './hooks';
 import { t } from '../lib/i18n';
+import { shareData } from '../lib/platform';
 
 const inputCls =
   'h-11 min-w-0 rounded-xl bg-zinc-900 px-3 text-[15px] text-zinc-50 ring-1 ring-inset ring-white/10 placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-zinc-400';
@@ -49,13 +50,7 @@ export default function RoommateSplit({ apt }) {
     .join('\n');
 
   const share = async () => {
-    if (navigator.share) {
-      try {
-        return await navigator.share({ title: t('Deposit split'), text: summary });
-      } catch (e) {
-        if (e?.name === 'AbortError') return;
-      }
-    }
+    if (await shareData({ title: t('Deposit split'), text: summary })) return;
     await navigator.clipboard?.writeText(summary);
     setCopied(true);
   };
