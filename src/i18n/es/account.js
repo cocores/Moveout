@@ -73,4 +73,6 @@ export default {
     'Sin cuenta empiezas con contenido de ejemplo para probar. Puedes quitarlo cuando quieras.',
   'This sign-in step isn’t available in the app yet. Finish it on the website, then sign in here again.':
     'Este paso de inicio de sesión aún no está disponible en la app. Termínalo en el sitio web y vuelve a iniciar sesión aquí.',
+  'Couldn’t reach the sign-in service. Check your connection and try again. If it keeps happening, turn off content blockers, VPN or iCloud Private Relay for this site.':
+    'No se pudo conectar con el servicio de inicio de sesión. Revisa tu conexión e inténtalo de nuevo. Si sigue pasando, desactiva los bloqueadores de contenido, la VPN o el Relay privado de iCloud para este sitio.',
 };

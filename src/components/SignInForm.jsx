@@ -17,6 +17,9 @@ const SOCIAL = [
 
 const errText = (e) => e?.errors?.[0]?.longMessage || e?.errors?.[0]?.message || e?.message || t('Something went wrong. Try again.');
 const errCode = (e) => e?.errors?.[0]?.code || '';
+// No answer from Clerk at all (Safari: "Load failed"): a dropped connection, or a blocker/VPN stopping the request.
+const isNetworkError = (e) => !e?.errors?.length && /network error|load failed|failed to fetch|networkerror/i.test(e?.message || '');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Clerk Protect can ask for a bot check mid-flow (sign-up: missing "protect_check"; sign-in: "needs_protect_check").
 // Clerk's own React components resolve it with this clerk-js function; returns the updated resource, or null.
@@ -80,6 +83,7 @@ export default function SignInForm({ onFallback }) {
 
   // Moves a sign-in to its next step, whatever Clerk says that is.
   async function next(r, depth = 0) {
+    if (!r?.status) throw new Error('Network error: no answer from Clerk'); // a lost request comes back empty
     if (r.status === 'complete') return finish(r.createdSessionId);
     if (r.status === 'needs_first_factor') {
       const factors = r.supportedFirstFactors || [];
@@ -109,6 +113,7 @@ export default function SignInForm({ onFallback }) {
 
   // Moves a sign-up to its next step.
   async function nextSignUp(r, depth = 0) {
+    if (!r?.status) throw new Error('Network error: no answer from Clerk');
     if (r.status === 'complete') return finish(r.createdSessionId);
     const missing = r.missingFields || [];
     if (missing.includes('protect_check') && depth < 2) {
@@ -128,7 +133,7 @@ export default function SignInForm({ onFallback }) {
     e.preventDefault();
     setBusy(true);
     setError('');
-    try {
+    const run = async () => {
       if (mode === 'signin' && step === 'email') await next(await signIn.create({ identifier: email.trim() }));
       else if (mode === 'signin' && step === 'password') await next(await signIn.attemptFirstFactor({ strategy: 'password', password }));
       else if (mode === 'signup' && step === 'email') await nextSignUp(await signUp.create({ emailAddress: email.trim() }));
@@ -149,6 +154,17 @@ export default function SignInForm({ onFallback }) {
           } else await next(r);
         }
       }
+    };
+    try {
+      // Clerk retries reads itself but not these steps, so one dropped request would end the attempt. Starting a
+      // sign-in, sign-up or reset again is harmless, so those get one more try; codes and passwords don't repeat.
+      try {
+        await run();
+      } catch (err) {
+        if (!(isNetworkError(err) && step === 'email')) throw err;
+        await sleep(1200);
+        await run();
+      }
     } catch (err) {
       const c = errCode(err);
       if (mode === 'signin' && c === 'form_identifier_not_found') {
@@ -159,7 +175,9 @@ export default function SignInForm({ onFallback }) {
         switchMode('signin');
         setEmail(email.trim());
         setNote(t('That email already has an account. Sign in instead.'));
-      } else setError(errText(err));
+      } else if (isNetworkError(err))
+        setError(t('Couldn’t reach the sign-in service. Check your connection and try again. If it keeps happening, turn off content blockers, VPN or iCloud Private Relay for this site.'));
+      else setError(errText(err));
     } finally {
       setBusy(false);
     }
@@ -170,7 +188,7 @@ export default function SignInForm({ onFallback }) {
     try {
       await signIn.authenticateWithRedirect({ strategy, redirectUrl: `${base()}#/sso-callback`, redirectUrlComplete: `${base()}#/login` });
     } catch (err) {
-      setError(errText(err));
+      setError(isNetworkError(err) ? t('Couldn’t reach the sign-in service. Check your connection and try again. If it keeps happening, turn off content blockers, VPN or iCloud Private Relay for this site.') : errText(err));
     }
   };
 
