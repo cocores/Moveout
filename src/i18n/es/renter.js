@@ -5,7 +5,7 @@ export default {
   'Add apartment': 'Agregar vivienda',
   'Let’s protect that deposit': 'Protejamos ese depósito',
   'Add your place and do a quick move-in walkthrough. It takes about a minute per room.':
-    'Agrega tu vivienda y haz un recorrido rápido de entrada. Toma como un minuto por cuarto.',
+    'Agrega tu vivienda y haz un recorrido rápido de entrada. Toma como un minuto por habitación.',
   'Moved out': 'Mudanza terminada',
   'Living here': 'Viviendo aquí',
   'Move-in in progress': 'Entrada en curso',
@@ -19,38 +19,38 @@ export default {
   'Save changes': 'Guardar cambios',
   'Start walkthrough': 'Empezar recorrido',
   'Five fields, then you’re walking the rooms. Everything stays on this phone.':
-    'Cinco campos y empiezas a recorrer los cuartos. Todo se queda en este teléfono.',
+    'Cinco campos y empiezas a recorrer las habitaciones. Todo se queda en este teléfono.',
   'Street address': 'Dirección',
   'Start typing for suggestions. Put the apartment number in Unit # below.':
     'Empieza a escribir para ver sugerencias. Pon el número de departamento en N.º de unidad, abajo.',
-  'So your reports can cite your state’s deposit law.': 'Para que tus reportes citen la ley de depósitos de tu estado.',
+  'So your reports can cite your state’s deposit law.': 'Para que tus informes citen la ley de depósitos de tu estado.',
   'Unit #': 'N.º de unidad',
   'Landlord or manager email': 'Correo del arrendador o administrador',
   'Your move-in report goes here, creating a dated paper trail.':
-    'Tu reporte de entrada se envía aquí y deja un registro con fecha.',
+    'Tu informe de entrada se envía aquí y deja un registro con fecha.',
   'Lease start date': 'Inicio del contrato',
   'Deposit ($)': 'Depósito ($)',
-  'Names on the report': 'Nombres en el reporte',
+  'Names on the report': 'Nombres en el informe',
   'Your name': 'Tu nombre',
   'Landlord / company name': 'Nombre del arrendador o empresa',
 
   // ApartmentDashboard
   'Problems during the lease': 'Problemas durante el contrato',
   '{open} open · {fixed} fixed': '{open} abiertos · {fixed} arreglados',
-  'Log repairs and when they were reported': 'Registra reparaciones y cuándo las reportaste',
+  'Log repairs and when they were informed': 'Registra reparaciones y cuándo las reportaste',
   'Delete {name} and all of its photos from this device?': '¿Eliminar {name} y todas sus fotos de este dispositivo?',
   'Move-in walkthrough': 'Recorrido de entrada',
   'Finished in {sec}s · {when}': 'Terminado en {sec} s · {when}',
   'Finished · {when}': 'Terminado · {when}',
   '{done} of {total} items checked': '{done} de {total} elementos revisados',
-  'Send move-in report': 'Enviar reporte de entrada',
+  'Send move-in report': 'Enviar informe de entrada',
   'Sent {when}': 'Enviado {when}',
   'Email it on day one to start a dated paper trail.': 'Envíalo por correo el primer día para empezar un registro con fecha.',
   'Clean exit': 'Salida limpia',
   'Finished {when}': 'Terminado {when}',
   'Review pre-existing items, then capture proof · {n} of 10 shots':
     'Revisa los daños previos y luego toma las pruebas · {n} de 10 fotos',
-  'Send move-out report': 'Enviar reporte de salida',
+  'Send move-out report': 'Enviar informe de salida',
   'Before-and-after packet for your landlord.': 'Paquete de antes y después para tu arrendador.',
   'Dispute a deduction': 'Disputar una deducción',
   'Charged for something that was already there? Generate a one-page rebuttal.':
@@ -62,7 +62,7 @@ export default {
   'Proof photos': 'Fotos de prueba',
   'Lease started {date}': 'Contrato desde el {date}',
   'No landlord email': 'Sin correo del arrendador',
-  'Edit rooms and items': 'Editar cuartos y elementos',
+  'Edit rooms and items': 'Editar habitaciones y elementos',
   Resources: 'Recursos',
   'Split with roommates': 'Dividir con compañeros',
   'Read my lease': 'Leer mi contrato',
@@ -71,12 +71,12 @@ export default {
 
   // MoveInWalkthrough
   '{done} of {total} checked': '{done} de {total} revisados',
-  'Previous room': 'Cuarto anterior',
+  'Previous room': 'Habitación anterior',
   'Finish · {n} unchecked': 'Terminar · {n} sin revisar',
-  'Finish and create report': 'Terminar y crear reporte',
+  'Finish and create report': 'Terminar y crear informe',
   'This report was sent to your landlord. You can add photos, but existing proof can’t be deleted.':
-    'Este reporte se envió a tu arrendador. Puedes agregar fotos, pero no puedes borrar las pruebas que ya existen.',
-  Rooms: 'Cuartos',
+    'Este informe se envió a tu arrendador. Puedes agregar fotos, pero no puedes borrar las pruebas que ya existen.',
+  Rooms: 'Habitaciones',
   'How to mark items': 'Cómo marcar elementos',
   'Each item shows examples of what to look for. Items marked “Often charged at move-out” are the ones landlords deduct for most.':
     'Cada elemento muestra ejemplos de qué buscar. Los marcados con “Se cobra seguido al irte” son los que los arrendadores más descuentan.',
@@ -103,11 +103,11 @@ export default {
   // MoveOutMode
   '{done} of {total} proof shots': '{done} de {total} fotos de prueba',
   'Take at least one proof photo': 'Toma al menos una foto de prueba',
-  'Finish and create exit report': 'Terminar y crear reporte de salida',
+  'Finish and create exit report': 'Terminar y crear informe de salida',
   '{done}/{total} reviewed': '{done}/{total} revisados',
   'Leave these alone': 'No toques estos',
   'You documented these at move-in. Don’t repair them yourself. Fixing them can erase your proof, and you aren’t responsible for them. Take a move-out photo of each from the same angle, so your report shows them side by side.':
-    'Los documentaste al mudarte. No los repares tú. Arreglarlos puede borrar tu prueba, y no eres responsable de ellos. Toma una foto de salida de cada uno desde el mismo ángulo, para que tu reporte los muestre lado a lado.',
+    'Los documentaste al mudarte. No los repares tú. Arreglarlos puede borrar tu prueba, y no eres responsable de ellos. Toma una foto de salida de cada uno desde el mismo ángulo, para que tu informe los muestre lado a lado.',
   'Nothing was flagged at move-in.': 'No se marcó nada al mudarte.',
   'Take a move-out photo of {item}': 'Tomar foto de salida de {item}',
   'Mark {item} as reviewed': 'Marcar {item} como revisado',
@@ -121,8 +121,8 @@ export default {
   'Photo: {label}': 'Foto: {label}',
 
   // ConditionReport (screen chrome only)
-  'Move-in report': 'Reporte de entrada',
-  'Move-out report': 'Reporte de salida',
+  'Move-in report': 'Informe de entrada',
+  'Move-out report': 'Informe de salida',
   'Sent to landlord {when}': 'Enviado al arrendador {when}',
   'Emailed it? Log the date to strengthen your paper trail.': '¿Ya lo enviaste? Registra la fecha para reforzar tu registro.',
   'Mark sent': 'Marcar enviado',
@@ -195,5 +195,5 @@ export default {
   'Nothing to send.': 'No hay nada que enviar.',
 
   // RoomsEditor
-  'Rooms and items': 'Cuartos y elementos',
+  'Rooms and items': 'Habitaciones y elementos',
 };

@@ -8,6 +8,7 @@ import { stateFromAddress } from '../lib/address';
 import { StateRuleCard, StateSelect } from '../components/StateRule';
 import AddressField from '../components/AddressField';
 import { checkAddress } from '../lib/address';
+import { t, tn } from '../lib/i18n';
 
 export default function UnitSetup({ unit }) {
   const { update } = useStore();
@@ -65,18 +66,18 @@ export default function UnitSetup({ unit }) {
 
   return (
     <Screen
-      title={unit ? 'Edit unit' : 'New unit'}
+      title={unit ? t('Edit unit') : t('New unit')}
       back={unit ? `landlord/${unit.id}` : 'landlord'}
       footer={
         <Btn big className="flex-1" disabled={!valid} onClick={save} icon={unit ? Save : ArrowRight}>
-          {unit ? 'Save changes' : 'Start move-in baseline'}
+          {unit ? t('Save changes') : t('Start move-in baseline')}
         </Btn>
       }
     >
       <form className="space-y-5" onSubmit={(e) => (e.preventDefault(), valid && save())}>
-        <Field label="Unit name" placeholder="Willow Court #12" value={f.name} onChange={set('name')} required />
+        <Field label={t('Unit name')} placeholder="Willow Court #12" value={f.name} onChange={set('name')} required />
         <AddressField
-          label="Full address"
+          label={t('Full address')}
           placeholder="2200 Willow Ct, Unit 12, Austin, TX 78704"
           value={f.address}
           expectState={f.state}
@@ -85,24 +86,24 @@ export default function UnitSetup({ unit }) {
             const guess = !f.state && stateFromAddress(address);
             setF((x) => ({ ...x, address, ...(guess ? { state: guess, refundDays: String(lawFor(guess).days) } : {}) }));
           }}
-          hint="Start typing for suggestions. Written into every photo stamp."
+          hint={t('Start typing for suggestions. Written into every photo stamp.')}
         />
-        <StateSelect value={f.state} onChange={setState} hint="Sets the refund deadline and the rules cited in your packet." />
+        <StateSelect value={f.state} onChange={setState} hint={t('Sets the refund deadline and the rules cited in your packet.')} />
         <StateRuleCard code={f.state} />
-        <Field label="Tenant name" value={f.tenantName} onChange={set('tenantName')} required />
-        <Field label="Tenant email" type="email" inputMode="email" value={f.tenantEmail} onChange={set('tenantEmail')} />
+        <Field label={t('Tenant name')} value={f.tenantName} onChange={set('tenantName')} required />
+        <Field label={t('Tenant email')} type="email" inputMode="email" value={f.tenantEmail} onChange={set('tenantEmail')} />
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Lease start" type="date" value={f.leaseStart} onChange={set('leaseStart')} required />
-          <Field label="Lease end" type="date" value={f.leaseEnd} onChange={set('leaseEnd')} />
+          <Field label={t('Lease start')} type="date" value={f.leaseStart} onChange={set('leaseStart')} required />
+          <Field label={t('Lease end')} type="date" value={f.leaseEnd} onChange={set('leaseEnd')} />
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Deposit ($)" type="number" inputMode="decimal" min="0" value={f.deposit} onChange={set('deposit')} required />
-          <Field label="Refund deadline (days)" type="number" inputMode="numeric" min="1" value={f.refundDays} onChange={set('refundDays')} hint={f.state ? `${lawFor(f.state)?.name} default. Shorten it if your lease or city requires.` : 'Pick a state to fill this in.'} />
+          <Field label={t('Deposit ($)')} type="number" inputMode="decimal" min="0" value={f.deposit} onChange={set('deposit')} required />
+          <Field label={t('Refund deadline (days)')} type="number" inputMode="numeric" min="1" value={f.refundDays} onChange={set('refundDays')} hint={f.state ? t('{state} default. Shorten it if your lease or city requires.', { state: lawFor(f.state)?.name }) : t('Pick a state to fill this in.')} />
         </div>
         <div>
-          <span className="mb-1.5 block text-[13px] font-medium text-zinc-400">Room template</span>
+          <span className="mb-1.5 block text-[13px] font-medium text-zinc-400">{t('Room template')}</span>
           <div className="grid grid-cols-3 gap-2">
-            {Object.entries(UNIT_TEMPLATES).map(([k, t]) => (
+            {Object.entries(UNIT_TEMPLATES).map(([k, tpl]) => (
               <button
                 type="button"
                 key={k}
@@ -113,12 +114,12 @@ export default function UnitSetup({ unit }) {
                   f.template === k ? 'bg-[var(--brand)] text-[var(--brand-ink)] ring-[var(--brand)]' : 'bg-zinc-900 text-zinc-200 ring-white/10'
                 )}
               >
-                <span className="block pl-1.5">{t.label}</span>
-                <span className={cx('block pl-1.5 text-xs font-normal', f.template === k ? 'text-zinc-500' : 'text-zinc-500')}>{t.rooms.length} rooms</span>
+                <span className="block pl-1.5">{t(tpl.label)}</span>
+                <span className={cx('block pl-1.5 text-xs font-normal', f.template === k ? 'text-zinc-500' : 'text-zinc-500')}>{tn(tpl.rooms.length, '{n} room', '{n} rooms')}</span>
               </button>
             ))}
           </div>
-          {templateLocked && <p className="mt-1.5 text-xs text-zinc-500">Template locked — this unit already has inspection data.</p>}
+          {templateLocked && <p className="mt-1.5 text-xs text-zinc-500">{t('Template locked — this unit already has inspection data.')}</p>}
         </div>
       </form>
     </Screen>

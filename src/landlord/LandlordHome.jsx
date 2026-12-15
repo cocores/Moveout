@@ -3,6 +3,7 @@ import { go, landlordStats, useStore } from '../lib/store';
 import { Badge, Btn, Empty, Group, IconButton, Row, Screen } from '../components/ui';
 import { UNIT_TEMPLATES, fmtDate, money } from '../lib/templates';
 import { unitStatus } from './hooks';
+import { t, tn } from '../lib/i18n';
 
 export default function LandlordHome() {
   const { state } = useStore();
@@ -10,22 +11,22 @@ export default function LandlordHome() {
   const book = state.landlord.priceBook;
   return (
     <Screen
-      title="Units"
+      title={t('Units')}
       subtitle={state.landlord.company}
       back=""
       right={
-        <IconButton label="Add unit" onClick={() => go('landlord/new')}>
+        <IconButton label={t('Add unit')} onClick={() => go('landlord/new')}>
           <Plus size={22} />
         </IconButton>
       }
     >
       {units.length === 0 ? (
         <>
-          <Empty icon={Building2} title="Your first unit goes here">
-            Add the tenant and lease dates, pick a layout, and you’re ready to walk through.
+          <Empty icon={Building2} title={t('Your first unit goes here')}>
+            {t('Add the tenant and lease dates, pick a layout, and you’re ready to walk through.')}
           </Empty>
           <Btn className="mt-4 w-full" icon={Plus} onClick={() => go('landlord/new')}>
-            Add unit
+            {t('Add unit')}
           </Btn>
         </>
       ) : (
@@ -41,13 +42,13 @@ export default function LandlordHome() {
                     <span className="tabular shrink-0 text-sm text-zinc-400">{money(u.deposit).replace('.00', '')}</span>
                   </div>
                   <div className="truncate text-sm text-zinc-500">
-                    {u.tenantName || 'No tenant'} · {UNIT_TEMPLATES[u.template]?.label}
+                    {u.tenantName || t('No tenant')} · {t(UNIT_TEMPLATES[u.template]?.label || '')}
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <Badge tone={st.tone}>{st.label}</Badge>
                     {ls.deductions.length > 0 && (
                       <Badge tone="danger">
-                        {ls.deductions.length} deduction{ls.deductions.length > 1 ? 's' : ''} · {money(ls.total).replace('.00', '')}
+                        {tn(ls.deductions.length, '{n} deduction', '{n} deductions')} · {money(ls.total).replace('.00', '')}
                       </Badge>
                     )}
                     <span className="text-xs text-zinc-500">
@@ -62,14 +63,14 @@ export default function LandlordHome() {
         </Group>
       )}
 
-      <Group title="Settings">
+      <Group title={t('Settings')}>
         <Row onClick={() => go('landlord/pricebook')}>
           <div className="grid h-9 w-9 place-items-center rounded-lg bg-white/[0.06] text-zinc-300">
             <Tag size={16} />
           </div>
           <div className="flex-1">
-            <div className="text-[15px] font-medium tracking-tight">Repair price book</div>
-            <div className="text-sm text-zinc-500">{book.length} prices · fills in deduction costs</div>
+            <div className="text-[15px] font-medium tracking-tight">{t('Repair price book')}</div>
+            <div className="text-sm text-zinc-500">{tn(book.length, '{n} price · fills in deduction costs', '{n} prices · fills in deduction costs')}</div>
           </div>
           <ChevronRight size={18} className="text-zinc-600" />
         </Row>
@@ -78,8 +79,8 @@ export default function LandlordHome() {
             <BookOpen size={16} />
           </div>
           <div className="flex-1">
-            <div className="text-[15px] font-medium tracking-tight">Resources</div>
-            <div className="text-sm text-zinc-500">Deposit law by state, guides, letter templates</div>
+            <div className="text-[15px] font-medium tracking-tight">{t('Resources')}</div>
+            <div className="text-sm text-zinc-500">{t('Deposit law by state, guides, letter templates')}</div>
           </div>
           <ChevronRight size={18} className="text-zinc-600" />
         </Row>

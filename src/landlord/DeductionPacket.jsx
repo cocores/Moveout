@@ -16,6 +16,7 @@ import AddressField from '../components/AddressField';
 import { StateRuleCard } from '../components/StateRule';
 import { PacketReplyCard, TenantReplySection } from './TenantReply';
 import { ShareVideosBanner, VideoReportSection } from '../components/Videos';
+import { t, tn } from '../lib/i18n';
 
 export default function DeductionPacket({ unit }) {
   const { state, update } = useStore();
@@ -69,7 +70,7 @@ ${company}`;
   return (
     <ReportScreen
       title={title}
-      heading="Deduction packet"
+      heading={t('Deduction packet')}
       help="packet"
       subtitle={`${unit.name} · ${unit.tenantName}`}
       back={`landlord/${unit.id}`}
@@ -82,26 +83,26 @@ ${company}`;
           <div className="grid grid-cols-3 divide-x divide-white/[0.06] rounded-2xl bg-zinc-900/70 py-4 ring-1 ring-inset ring-white/[0.06]">
             <div className="px-4">
               <div className="tabular text-xl font-semibold tracking-tight">{money(deposit).replace('.00', '')}</div>
-              <div className="text-xs text-zinc-500">Deposit</div>
+              <div className="text-xs text-zinc-500">{t('Deposit')}</div>
             </div>
             <div className="px-4">
               <div className="tabular text-xl font-semibold tracking-tight text-red-300">−{money(ls.total).replace('.00', '')}</div>
-              <div className="text-xs text-zinc-500">Deductions</div>
+              <div className="text-xs text-zinc-500">{t('Deductions')}</div>
             </div>
             <div className="px-4">
               <div className={`tabular text-xl font-semibold tracking-tight ${refund ? 'text-zinc-50' : 'text-amber-300'}`}>{money(Math.abs(net)).replace('.00', '')}</div>
-              <div className="text-xs text-zinc-500">{refund ? 'Refund due' : 'Tenant owes'}</div>
+              <div className="text-xs text-zinc-500">{refund ? t('Refund due') : t('Tenant owes')}</div>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5 px-1 text-sm">
             <Dot tone={daysLeft < 0 ? 'danger' : daysLeft <= 7 ? 'issue' : 'good'} />
             <span className={daysLeft < 0 ? 'text-red-300' : 'text-zinc-300'}>
-              {daysLeft < 0 ? `Deadline passed ${-daysLeft} days ago` : `Send by ${fmtDate(deadline)}`}
+              {daysLeft < 0 ? tn(-daysLeft, 'Deadline passed {n} day ago', 'Deadline passed {n} days ago') : t('Send by {date}', { date: fmtDate(deadline) })}
             </span>
             {daysLeft >= 0 && (
               <span className="text-zinc-500">
-                · {daysLeft} day{daysLeft === 1 ? '' : 's'} left
+                · {tn(daysLeft, '{n} day left', '{n} days left')}
               </span>
             )}
           </div>
@@ -111,29 +112,29 @@ ${company}`;
           {pdfReceipts.length > 0 && (
             <div className="flex items-center gap-3 rounded-2xl bg-zinc-900/70 p-3 pl-4 ring-1 ring-inset ring-white/[0.06]">
               <p className="flex-1 text-sm leading-snug text-zinc-400">
-                {pdfReceipts.length} PDF receipt{pdfReceipts.length > 1 ? 's' : ''} can’t go inside the packet PDF. Send {pdfReceipts.length > 1 ? 'them' : 'it'} with it.
+                {tn(pdfReceipts.length, '{n} PDF receipt can’t go inside the packet PDF. Send it with it.', '{n} PDF receipts can’t go inside the packet PDF. Send them with it.')}
               </p>
               <Btn variant="secondary" onClick={() => shareDocs(pdfReceipts, `Receipts — ${unit.address}`)}>
-                Share
+                {t('Share')}
               </Btn>
             </div>
           )}
 
           {unit.moveOut.packetSentAt ? (
             <p className="flex items-center gap-2 px-1 text-sm text-emerald-300">
-              <Check size={16} /> Sent to tenant {fmtStamp(unit.moveOut.packetSentAt)}
+              <Check size={16} /> {t('Sent to tenant {when}', { when: fmtStamp(unit.moveOut.packetSentAt) })}
               <button className="ml-auto min-h-12 px-2 text-zinc-500" onClick={() => upd((u) => (u.moveOut.packetSentAt = null))}>
-                Undo
+                {t('Undo')}
               </button>
             </p>
           ) : (
             <div className="flex items-center gap-3 rounded-2xl bg-zinc-900/70 p-3 pl-4 ring-1 ring-inset ring-white/[0.06]">
-              <p className="flex-1 text-sm leading-snug text-zinc-400">Sent it? Log the date as proof you met the deadline.</p>
+              <p className="flex-1 text-sm leading-snug text-zinc-400">{t('Sent it? Log the date as proof you met the deadline.')}</p>
               <Btn variant="secondary" onClick={() => {
                   upd((u) => (u.moveOut.packetSentAt = Date.now()));
                   celebrate({ big: true });
                 }}>
-                Mark sent
+                {t('Mark sent')}
               </Btn>
             </div>
           )}
@@ -145,25 +146,25 @@ ${company}`;
           {law ? (
             <StateRuleCard code={stateCode} />
           ) : (
-            <p className="px-1 text-xs text-zinc-500">Set the unit’s state (edit unit) to use its legal deadline and cite the statute.</p>
+            <p className="px-1 text-xs text-zinc-500">{t('Set the unit’s state (edit unit) to use its legal deadline and cite the statute.')}</p>
           )}
 
           <details className="group rounded-2xl ring-1 ring-inset ring-white/[0.06]">
             <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-sm text-zinc-300">
-              Packet details and signature <span className="inline-block text-lg text-zinc-600 transition group-open:rotate-45">+</span>
+              {t('Packet details and signature')} <span className="inline-block text-lg text-zinc-600 transition group-open:rotate-45">+</span>
             </summary>
             <div className="space-y-4 px-4 pb-4">
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Move-out date" type="date" value={unit.moveOut.date || ''} onChange={(e) => upd((u) => (u.moveOut.date = e.target.value))} />
-                <Field label="Deadline (days)" type="number" inputMode="numeric" value={unit.refundDays} onChange={(e) => upd((u) => (u.refundDays = e.target.value === '' ? '' : Number(e.target.value)))} />
+                <Field label={t('Move-out date')} type="date" value={unit.moveOut.date || ''} onChange={(e) => upd((u) => (u.moveOut.date = e.target.value))} />
+                <Field label={t('Deadline (days)')} type="number" inputMode="numeric" value={unit.refundDays} onChange={(e) => upd((u) => (u.refundDays = e.target.value === '' ? '' : Number(e.target.value)))} />
               </div>
-              <AddressField label="Tenant forwarding address" value={unit.moveOut.forwardingAddress || ''} onChange={(v) => upd((u) => (u.moveOut.forwardingAddress = v))} />
-              <Field label="Company name on packet" value={company} onChange={(e) => update((s) => (s.landlord.company = e.target.value))} />
+              <AddressField label={t('Tenant forwarding address')} value={unit.moveOut.forwardingAddress || ''} onChange={(v) => upd((u) => (u.moveOut.forwardingAddress = v))} />
+              <Field label={t('Company name on packet')} value={company} onChange={(e) => update((s) => (s.landlord.company = e.target.value))} />
               {signing ? (
                 <SignaturePad onChange={(sig) => upd((u) => (u.moveOut.landlordSignature = sig ? { image: sig, ts: Date.now() } : null))} />
               ) : (
                 <Btn variant="secondary" icon={PenLine} className="w-full" onClick={() => setSigning(true)}>
-                  {unit.moveOut.landlordSignature ? 'Sign again' : 'Sign as landlord'}
+                  {unit.moveOut.landlordSignature ? t('Sign again') : t('Sign as landlord')}
                 </Btn>
               )}
             </div>
@@ -250,7 +251,7 @@ ${company}`;
                   </td>
                   <td className="py-2.5 pr-3 text-zinc-700">
                     {d.moveOut.status === 'missing' ? 'Missing' : 'Damaged'}
-                    {d.moveOut.tags.filter((t) => t !== 'Missing Item').length ? ` — ${d.moveOut.tags.filter((t) => t !== 'Missing Item').join(', ')}` : ''}
+                    {d.moveOut.tags.filter((tag) => tag !== 'Missing Item').length ? ` — ${d.moveOut.tags.filter((tag) => tag !== 'Missing Item').join(', ')}` : ''}
                     {d.moveOut.note && <div className="mt-0.5 text-zinc-500">{d.moveOut.note}</div>}
                   </td>
                   <td className="py-2.5 pr-3 text-zinc-700">

@@ -11,6 +11,7 @@ import RoomIcon, { RoomHeader } from '../components/RoomIcon';
 import SampleButton from '../components/Samples';
 import Receipts from './Receipts';
 import { celebrate, useCompletionCheer } from '../lib/celebrate';
+import { t, tn } from '../lib/i18n';
 
 
 /** Set the charge from a price-book entry, keeping any age already entered, and prorate for depreciation. */
@@ -98,17 +99,17 @@ export default function MoveOutWalkthrough({ unit }) {
     setSheet({ roomId: room.id, itemId: item.id });
   };
 
-  const toggleTag = (t) =>
+  const toggleTag = (tag) =>
     upd((u) => {
       const it = findItem(u, sheet.roomId, sheet.itemId);
-      const has = it.moveOut.tags.includes(t);
-      it.moveOut.tags = has ? it.moveOut.tags.filter((x) => x !== t) : [...it.moveOut.tags, t];
+      const has = it.moveOut.tags.includes(tag);
+      it.moveOut.tags = has ? it.moveOut.tags.filter((x) => x !== tag) : [...it.moveOut.tags, tag];
       if (!has) {
         // 1-tap tag auto-selects the matching Price Book entry
-        const pid = t === 'Trash/Cleaning Required' ? 'pb_clean' : t === 'Missing Item' ? it.priceMissing : it.priceDamaged;
+        const pid = tag === 'Trash/Cleaning Required' ? 'pb_clean' : tag === 'Missing Item' ? it.priceMissing : it.priceDamaged;
         const p = book.find((x) => x.id === pid);
         if (p) applyPrice(it.moveOut, p);
-        if (t === 'Missing Item') it.moveOut.status = 'missing';
+        if (tag === 'Missing Item') it.moveOut.status = 'missing';
       }
     });
 
@@ -134,22 +135,22 @@ export default function MoveOutWalkthrough({ unit }) {
 
   return (
     <Screen
-      title="Move-out walkthrough"
-      subtitle={`${ls.deductions.length} deductions · ${money(ls.total)}`}
+      title={t('Move-out walkthrough')}
+      subtitle={`${tn(ls.deductions.length, '{n} deduction', '{n} deductions')} · ${money(ls.total)}`}
       back={`landlord/${unit.id}`}
       right={<Timer startedAt={unit.moveOut.startedAt} stoppedAt={unit.moveOut.completedAt} />}
       footer={
         <>
-          <Btn variant="secondary" className="w-14 shrink-0 px-0" onClick={() => scrollTo(Math.max(0, idx - 1))} disabled={idx === 0} aria-label="Previous room">
+          <Btn variant="secondary" className="w-14 shrink-0 px-0" onClick={() => scrollTo(Math.max(0, idx - 1))} disabled={idx === 0} aria-label={t('Previous room')}>
             <ChevronLeft size={20} />
           </Btn>
           {last ? (
             <Btn className="flex-1" onClick={finish}>
-              Finish and build packet
+              {t('Finish and build packet')}
             </Btn>
           ) : (
             <Btn className="flex-1" onClick={() => scrollTo(idx + 1)}>
-              {unit.rooms[idx + 1]?.name} <ChevronRight size={18} />
+              {t(unit.rooms[idx + 1]?.name || '')} <ChevronRight size={18} />
             </Btn>
           )}
         </>
@@ -159,12 +160,12 @@ export default function MoveOutWalkthrough({ unit }) {
         ref={camera}
         meta={() => ({ address: unit.address, label: `Move-out · ${target.current?.label || ''}` })}
         onCaptured={(photos) => {
-          const t = target.current;
-          if (t) upd((u) => findItem(u, t.roomId, t.itemId).moveOut.photos.push(...photos));
+          const tg = target.current;
+          if (tg) upd((u) => findItem(u, tg.roomId, tg.itemId).moveOut.photos.push(...photos));
         }}
       />
 
-      <nav className="no-scrollbar -mx-4 mb-1 flex gap-1 overflow-x-auto px-3" aria-label="Rooms">
+      <nav className="no-scrollbar -mx-4 mb-1 flex gap-1 overflow-x-auto px-3" aria-label={t('Rooms')}>
         {unit.rooms.map((r, i) => {
           const done = r.roomOk || r.items.every((x) => x.moveOut.status);
           const n = r.items.filter((x) => x.moveOut.status === 'damaged' || x.moveOut.status === 'missing').length;
@@ -179,7 +180,7 @@ export default function MoveOutWalkthrough({ unit }) {
               )}
             >
               {done ? <Check size={14} className="pop-in text-emerald-400" strokeWidth={2.5} /> : <RoomIcon room={r} size={14} className="opacity-70" />}
-              {r.name}
+              {t(r.name)}
               {n > 0 && <span className="tabular text-xs text-red-400">{n}</span>}
             </button>
           );
@@ -187,18 +188,18 @@ export default function MoveOutWalkthrough({ unit }) {
       </nav>
       <Progress className="mb-1" value={(roomsDone / unit.rooms.length) * 100} />
       <div className="mb-4 flex justify-end">
-        <Explain label="OK, damaged or missing?" title="How to mark items">
+        <Explain label={t('OK, damaged or missing?')} title={t('How to mark items')}>
           <OptionList rows={STATUS_EXAMPLES.landlord} />
-          <p className="mt-5 text-sm leading-relaxed text-zinc-400">Compare with the move-in photo shown next to each item. Normal wear and tear counts as OK.</p>
+          <p className="mt-5 text-sm leading-relaxed text-zinc-400">{t('Compare with the move-in photo shown next to each item. Normal wear and tear counts as OK.')}</p>
         </Explain>
       </div>
 
       <div ref={scroller} onScroll={onScroll} className="snap-x-mandatory -mx-4 flex items-start overflow-x-auto">
         {unit.rooms.map((room) => {
           const allDone = room.roomOk || room.items.every((x) => x.moveOut.status);
-          const roomTotal = room.items.reduce((t, i) => t + (i.moveOut.status === 'damaged' || i.moveOut.status === 'missing' ? Number(i.moveOut.cost) || 0 : 0), 0);
+          const roomTotal = room.items.reduce((sum, i) => sum + (i.moveOut.status === 'damaged' || i.moveOut.status === 'missing' ? Number(i.moveOut.cost) || 0 : 0), 0);
           return (
-            <section key={room.id} className="w-full shrink-0 snap-center px-4" aria-label={room.name}>
+            <section key={room.id} className="w-full shrink-0 snap-center px-4" aria-label={t(room.name)}>
               <RoomHeader
                 room={room}
                 done={room.items.filter((x) => x.moveOut.status).length}
@@ -206,7 +207,7 @@ export default function MoveOutWalkthrough({ unit }) {
                 right={roomTotal > 0 ? <span className="tabular text-sm text-red-300">{money(roomTotal)}</span> : undefined}
               />
               <Btn variant={allDone ? 'good' : 'primary'} className="mb-4 w-full" icon={Check} onClick={() => markRoomOk(room)}>
-                {allDone ? 'Room complete' : 'Mark room OK'}
+                {allDone ? t('Room complete') : t('Mark room OK')}
               </Btn>
               <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
                 {room.items.map((item) => {
@@ -218,10 +219,10 @@ export default function MoveOutWalkthrough({ unit }) {
                         {item.moveIn.photos[0] ? (
                           <Photo id={item.moveIn.photos[0].id} className="h-10 w-10 shrink-0 rounded-lg" />
                         ) : (
-                          <div className="h-10 w-10 shrink-0 rounded-lg bg-white/[0.04]" title="No move-in photo" />
+                          <div className="h-10 w-10 shrink-0 rounded-lg bg-white/[0.04]" title={t('No move-in photo')} />
                         )}
                         <div className="min-w-0 flex-1">
-                          <div className="text-[15px] font-medium leading-snug tracking-tight">{item.name}</div>
+                          <div className="text-[15px] font-medium leading-snug tracking-tight">{t(item.name)}</div>
                           {itemExample(item.name) && <div className="mt-0.5 text-[13px] leading-snug text-zinc-500">{itemExample(item.name)}</div>}
                         </div>
                         <SampleButton kind={itemSample(item.name)} item={item.name} mode="damage" />
@@ -230,9 +231,9 @@ export default function MoveOutWalkthrough({ unit }) {
                         value={s}
                         onChange={(v) => (v === 'ok' ? markOk(room, item) : flag(room, item, v))}
                         options={[
-                          { value: 'ok', label: 'OK', tone: 'good' },
-                          { value: 'damaged', label: 'Damaged', tone: 'danger' },
-                          { value: 'missing', label: 'Missing', tone: 'issue' },
+                          { value: 'ok', label: t('OK'), tone: 'good' },
+                          { value: 'damaged', label: t('Damaged'), tone: 'danger' },
+                          { value: 'missing', label: t('Missing'), tone: 'issue' },
                         ]}
                       />
                       {flagged && (
@@ -241,7 +242,7 @@ export default function MoveOutWalkthrough({ unit }) {
                           className="mt-2 flex min-h-12 w-full items-center gap-3 rounded-xl bg-white/[0.03] px-3 text-left ring-1 ring-inset ring-white/[0.06] active:bg-white/[0.06]"
                         >
                           <div className="min-w-0 flex-1 truncate text-sm text-zinc-400">
-                            {item.moveOut.tags.join(', ') || 'No tags'} · {item.moveOut.photos.length} photo{item.moveOut.photos.length === 1 ? '' : 's'}
+                            {item.moveOut.tags.map((tag) => t(tag)).join(', ') || t('No tags')} · {tn(item.moveOut.photos.length, '{n} photo', '{n} photos')}
                           </div>
                           <span className="tabular text-sm font-medium text-zinc-100">{money(item.moveOut.cost)}</span>
                           <ChevronRight size={16} className="text-zinc-600" />
@@ -259,12 +260,12 @@ export default function MoveOutWalkthrough({ unit }) {
       <BottomSheet
         open={!!sItem}
         onClose={() => setSheet(null)}
-        subtitle={sRoom ? `${sRoom.name} · ${sItem?.moveOut.status === 'missing' ? 'Missing' : 'Damaged'}` : ''}
-        title={sItem?.name || ''}
+        subtitle={sRoom ? `${t(sRoom.name)} · ${sItem?.moveOut.status === 'missing' ? t('Missing') : t('Damaged')}` : ''}
+        title={sItem ? t(sItem.name) : ''}
         footer={
           sItem && (
             <Btn className="flex-1" onClick={() => setSheet(null)}>
-              Save deduction · {money(sItem.moveOut.cost)}
+              {t('Save deduction · {amount}', { amount: money(sItem.moveOut.cost) })}
             </Btn>
           )
         }
@@ -274,7 +275,7 @@ export default function MoveOutWalkthrough({ unit }) {
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <div className="mb-1.5 flex items-center justify-between text-xs">
-                  <span className="font-medium text-zinc-300">Move-in</span>
+                  <span className="font-medium text-zinc-300">{t('Move-in')}</span>
                   {basePhotos.length > 1 && (
                     <button className="min-h-8 px-1 text-zinc-500" onClick={() => setBaseIdx((baseIdx + 1) % basePhotos.length)}>
                       {(baseIdx % basePhotos.length) + 1}/{basePhotos.length} →
@@ -288,12 +289,12 @@ export default function MoveOutWalkthrough({ unit }) {
                   </>
                 ) : (
                   <div className="grid aspect-[4/3] place-items-center rounded-xl p-3 text-center text-xs text-zinc-600 ring-1 ring-inset ring-white/[0.06]">
-                    No move-in photo
+                    {t('No move-in photo')}
                   </div>
                 )}
               </div>
               <div>
-                <div className="mb-1.5 text-xs font-medium text-zinc-300">Now</div>
+                <div className="mb-1.5 text-xs font-medium text-zinc-300">{t('Now')}</div>
                 {sItem.moveOut.photos.length > 0 ? (
                   <>
                     <Photo id={sItem.moveOut.photos.at(-1).id} className="aspect-[4/3]" onClick={() => setLightbox(sItem.moveOut.photos.at(-1).id)} />
@@ -308,7 +309,7 @@ export default function MoveOutWalkthrough({ unit }) {
                     className="grid aspect-[4/3] w-full place-items-center rounded-xl bg-[var(--brand)] text-[var(--brand-ink)] press"
                   >
                     <span className="flex flex-col items-center gap-1.5 text-sm font-medium">
-                      <Camera size={22} /> Open camera
+                      <Camera size={22} /> {t('Open camera')}
                     </span>
                   </button>
                 )}
@@ -328,7 +329,7 @@ export default function MoveOutWalkthrough({ unit }) {
                         });
                       }}
                       className="absolute -right-0.5 -top-0.5 grid h-6 w-6 place-items-center rounded-full bg-zinc-700 text-zinc-200 ring-2 ring-zinc-900"
-                      aria-label="Remove photo"
+                      aria-label={t('Remove photo')}
                     >
                       <X size={11} />
                     </button>
@@ -340,7 +341,7 @@ export default function MoveOutWalkthrough({ unit }) {
                     camera.current?.open();
                   }}
                   className="grid h-14 w-14 shrink-0 place-items-center rounded-xl text-zinc-400 ring-1 ring-inset ring-white/12"
-                  aria-label="Add photo"
+                  aria-label={t('Add photo')}
                 >
                   <Plus size={18} />
                 </button>
@@ -349,22 +350,22 @@ export default function MoveOutWalkthrough({ unit }) {
 
             <div>
               <div className="mb-1 flex items-center justify-between">
-                <span className="text-[13px] font-medium text-zinc-400">Finding</span>
-                <Explain label="Examples" title="What each finding means">
+                <span className="text-[13px] font-medium text-zinc-400">{t('Finding')}</span>
+                <Explain label={t('Examples')} title={t('What each finding means')}>
                   <OptionList rows={Object.entries(LANDLORD_TAG_EXAMPLES)} />
                 </Explain>
               </div>
               <div className="flex flex-wrap gap-2">
-                {LANDLORD_TAGS.map((t) => (
-                  <Chip key={t} tone="danger" active={sItem.moveOut.tags.includes(t)} onClick={() => toggleTag(t)}>
-                    {t}
+                {LANDLORD_TAGS.map((tag) => (
+                  <Chip key={tag} tone="danger" active={sItem.moveOut.tags.includes(tag)} onClick={() => toggleTag(tag)}>
+                    {t(tag)}
                   </Chip>
                 ))}
               </div>
             </div>
 
             <div>
-              <div className="mb-2 text-[13px] font-medium text-zinc-400">Charge</div>
+              <div className="mb-2 text-[13px] font-medium text-zinc-400">{t('Charge')}</div>
               <div className="overflow-hidden rounded-xl bg-zinc-950/60 ring-1 ring-inset ring-white/10">
                 <select
                   value={sItem.moveOut.priceId || ''}
@@ -377,12 +378,12 @@ export default function MoveOutWalkthrough({ unit }) {
                     })
                   }
                   className="h-12 w-full border-b border-white/[0.06] bg-transparent px-3.5 text-[15px] text-zinc-100 focus:outline-none"
-                  aria-label="Price book item"
+                  aria-label={t('Price book item')}
                 >
-                  <option value="">Custom charge</option>
+                  <option value="">{t('Custom charge')}</option>
                   {book.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.label} — {money(p.cost)}
+                      {t(p.label)} — {money(p.cost)}
                     </option>
                   ))}
                 </select>
@@ -401,7 +402,7 @@ export default function MoveOutWalkthrough({ unit }) {
                   return (
                     <>
                       <label className="flex h-14 items-center border-b border-white/[0.06] px-3.5">
-                        <span className="flex-1 text-sm text-zinc-500">{depreciated ? 'Full replacement cost' : 'Amount'}</span>
+                        <span className="flex-1 text-sm text-zinc-500">{depreciated ? t('Full replacement cost') : t('Amount')}</span>
                         <span className={depreciated ? 'text-zinc-500' : 'text-xl text-zinc-500'}>$</span>
                         <input
                           type="number"
@@ -413,12 +414,12 @@ export default function MoveOutWalkthrough({ unit }) {
                             'tabular w-28 bg-transparent text-right tracking-tight focus:outline-none',
                             depreciated ? 'text-[15px] text-zinc-300' : 'text-2xl font-semibold text-zinc-50'
                           )}
-                          aria-label={depreciated ? 'Full replacement cost' : 'Deduction amount'}
+                          aria-label={depreciated ? t('Full replacement cost') : t('Deduction amount')}
                         />
                       </label>
                       <div className="grid grid-cols-2 divide-x divide-white/[0.06]">
                         <label className="flex h-12 items-center px-3.5">
-                          <span className="flex-1 text-sm text-zinc-500">Age</span>
+                          <span className="flex-1 text-sm text-zinc-500">{t('Age')}</span>
                           <input
                             type="number"
                             inputMode="decimal"
@@ -428,13 +429,13 @@ export default function MoveOutWalkthrough({ unit }) {
                             value={mo.age ?? ''}
                             onChange={(e) => set('age', e.target.value === '' ? null : Number(e.target.value))}
                             className="tabular w-14 bg-transparent text-right text-[15px] text-zinc-100 placeholder:text-zinc-600 focus:outline-none"
-                            aria-label="Age of the item in years"
+                            aria-label={t('Age of the item in years')}
                           />
-                          <span className="pl-1 text-xs text-zinc-500">yr</span>
+                          <span className="pl-1 text-xs text-zinc-500">{t('yr')}</span>
                         </label>
                         <label className="flex h-12 items-center px-3.5">
                           <span className="flex flex-1 items-center text-sm text-zinc-500">
-                            Useful life <Explain term="depreciation" size={14} className="h-7 w-7" />
+                            {t('Useful life')} <Explain term="depreciation" size={14} className="h-7 w-7" />
                           </span>
                           <input
                             type="number"
@@ -444,15 +445,15 @@ export default function MoveOutWalkthrough({ unit }) {
                             value={mo.life ?? ''}
                             onChange={(e) => set('life', e.target.value === '' ? null : Number(e.target.value))}
                             className="tabular w-14 bg-transparent text-right text-[15px] text-zinc-100 placeholder:text-zinc-600 focus:outline-none"
-                            aria-label="Useful life in years"
+                            aria-label={t('Useful life in years')}
                           />
-                          <span className="pl-1 text-xs text-zinc-500">yr</span>
+                          <span className="pl-1 text-xs text-zinc-500">{t('yr')}</span>
                         </label>
                       </div>
                       {depreciated && (
                         <div className="flex h-14 items-center border-t border-white/[0.06] px-3.5">
                           <span className="flex-1 text-sm text-zinc-500">
-                            Charged · {Math.max(0, Math.round((1 - mo.age / mo.life) * 100))}% of life left
+                            {t('Charged · {pct}% of life left', { pct: Math.max(0, Math.round((1 - mo.age / mo.life) * 100)) })}
                           </span>
                           <span className="tabular text-2xl font-semibold tracking-tight text-zinc-50">{money(mo.cost)}</span>
                         </div>
@@ -465,17 +466,16 @@ export default function MoveOutWalkthrough({ unit }) {
 
             {sItem.moveOut.life ? (
               <p className="-mt-3 text-xs leading-relaxed text-zinc-500">
-                Enter how old the {sItem.name.toLowerCase()} was. Charging a tenant full price for something near the end of its life is the most common reason
-                deductions are reduced.
+                {t('Enter how old the {item} was. Charging a tenant full price for something near the end of its life is the most common reason deductions are reduced.', { item: t(sItem.name).toLowerCase() })}
               </p>
             ) : null}
 
             <div>
-              <div className="mb-2 text-[13px] font-medium text-zinc-400">Note</div>
+              <div className="mb-2 text-[13px] font-medium text-zinc-400">{t('Note')}</div>
               <VoiceNote
                 value={sItem.moveOut.note}
                 onChange={(v) => upd((u) => (findItem(u, sRoom.id, sItem.id).moveOut.note = v))}
-                placeholder="Tap the mic and describe it"
+                placeholder={t('Tap the mic and describe it')}
               />
             </div>
 
@@ -488,7 +488,7 @@ export default function MoveOutWalkthrough({ unit }) {
               }}
               className="min-h-12 text-sm text-zinc-500 active:text-zinc-300"
             >
-              No charge, mark as OK
+              {t('No charge, mark as OK')}
             </button>
           </div>
         )}

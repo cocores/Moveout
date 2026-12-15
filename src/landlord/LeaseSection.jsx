@@ -5,6 +5,7 @@ import { PROVIDER_NAMES, addDocFile, docBlob, fmtBytes, openDoc, parseLeaseLink,
 import LeaseTermsSheet from '../components/LeaseTerms';
 import { fmtDate, uid } from '../lib/templates';
 import { useUnit } from './hooks';
+import { t } from '../lib/i18n';
 
 /** The unit's lease: files stored on this device and links to where it's kept in other apps. */
 export default function LeaseSection({ unit }) {
@@ -24,7 +25,7 @@ export default function LeaseSection({ unit }) {
       try {
         added.push(await addDocFile(f, 'lease'));
       } catch (e) {
-        setError(e.message);
+        setError(t(e.message));
       }
     }
     if (added.length) upd((u) => (u.lease = { links: [], ...u.lease, docs: [...(u.lease?.docs || []), ...added] }));
@@ -32,22 +33,22 @@ export default function LeaseSection({ unit }) {
   };
 
   const removeDoc = async (doc) => {
-    if (!confirm(`Delete “${doc.name}” from this device?`)) return;
+    if (!confirm(t('Delete “{name}” from this device?', { name: doc.name }))) return;
     await removeDocFile(doc.id);
     upd((u) => (u.lease.docs = u.lease.docs.filter((d) => d.id !== doc.id)));
   };
 
   const removeLink = (link) => {
-    if (!confirm(`Remove the link to ${link.provider || link.host}? The lease stays in that app.`)) return;
+    if (!confirm(t('Remove the link to {app}? The lease stays in that app.', { app: link.provider || link.host }))) return;
     upd((u) => (u.lease.links = u.lease.links.filter((l) => l.id !== link.id)));
   };
 
   const empty = !lease.docs.length && !lease.links.length;
   return (
-    <Group title="Lease">
+    <Group title={t('Lease')}>
       {empty && (
         <div className="px-4 py-3.5 text-sm leading-snug text-zinc-500">
-          Keep the signed lease with this unit: add the PDF or photos of each page, or link to where it’s kept, like DocuSign, Google Drive or your property software.
+          {t('Keep the signed lease with this unit: add the PDF or photos of each page, or link to where it’s kept, like DocuSign, Google Drive or your property software.')}
         </div>
       )}
       {lease.docs.map((d) => (
@@ -57,19 +58,19 @@ export default function LeaseSection({ unit }) {
             <div className="min-w-0 flex-1">
               <div className="truncate text-[15px]">{d.name}</div>
               <div className="text-xs text-zinc-500">
-                {d.type === 'application/pdf' ? 'PDF' : 'Picture'} · {fmtBytes(d.size)} · added {fmtDate(d.addedAt)} · fingerprint <span className="font-mono">{d.hash.slice(0, 8)}</span>
+                {d.type === 'application/pdf' ? 'PDF' : t('Picture')} · {fmtBytes(d.size)} · {t('added {date}', { date: fmtDate(d.addedAt) })} · {t('fingerprint')} <span className="font-mono">{d.hash.slice(0, 8)}</span>
               </div>
             </div>
           </Row>
           {d.type === 'application/pdf' && (
-            <IconButton label={`Read key terms in ${d.name}`} className="h-11 w-11 text-zinc-400" onClick={async () => setReading({ blob: await docBlob(d.id), name: d.name })}>
+            <IconButton label={t('Read key terms in {name}', { name: d.name })} className="h-11 w-11 text-zinc-400" onClick={async () => setReading({ blob: await docBlob(d.id), name: d.name })}>
               <ScanText size={16} />
             </IconButton>
           )}
-          <IconButton label={`Share ${d.name}`} className="h-11 w-11 text-zinc-400" onClick={() => shareDoc(d)}>
+          <IconButton label={t('Share {name}', { name: d.name })} className="h-11 w-11 text-zinc-400" onClick={() => shareDoc(d)}>
             <Share size={16} />
           </IconButton>
-          <IconButton label={`Delete ${d.name}`} className="mr-1 h-11 w-11 text-zinc-500" onClick={() => removeDoc(d)}>
+          <IconButton label={t('Delete {name}', { name: d.name })} className="mr-1 h-11 w-11 text-zinc-500" onClick={() => removeDoc(d)}>
             <Trash2 size={16} />
           </IconButton>
         </div>
@@ -79,14 +80,14 @@ export default function LeaseSection({ unit }) {
           <Row className="min-w-0 flex-1 pr-1" onClick={() => window.open(l.url, '_blank', 'noopener')}>
             <ExternalLink size={18} className="shrink-0 text-zinc-400" />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[15px]">{l.label || `Lease in ${l.provider || l.host}`}</div>
+              <div className="truncate text-[15px]">{l.label || t('Lease in {app}', { app: l.provider || l.host })}</div>
               <div className="truncate text-xs text-zinc-500">
                 {l.provider ? `${l.provider} · ` : ''}
-                {l.host} · linked {fmtDate(l.addedAt)}
+                {l.host} · {t('linked {date}', { date: fmtDate(l.addedAt) })}
               </div>
             </div>
           </Row>
-          <IconButton label={`Remove link to ${l.provider || l.host}`} className="mr-1 h-11 w-11 text-zinc-500" onClick={() => removeLink(l)}>
+          <IconButton label={t('Remove link to {app}', { app: l.provider || l.host })} className="mr-1 h-11 w-11 text-zinc-500" onClick={() => removeLink(l)}>
             <Trash2 size={16} />
           </IconButton>
         </div>
@@ -94,10 +95,10 @@ export default function LeaseSection({ unit }) {
       {error && <div className="px-4 py-2.5 text-xs text-red-300">{error}</div>}
       <div className="flex divide-x divide-white/[0.06]">
         <button onClick={() => fileInput.current?.click()} disabled={busy} className="press flex min-h-12 flex-1 items-center justify-center gap-2 text-sm font-medium text-[var(--brand)]">
-          {busy ? <Loader2 size={16} className="animate-spin" /> : <Paperclip size={16} />} Add lease file
+          {busy ? <Loader2 size={16} className="animate-spin" /> : <Paperclip size={16} />} {t('Add lease file')}
         </button>
         <button onClick={() => setLinking(true)} className="press flex min-h-12 flex-1 items-center justify-center gap-2 text-sm font-medium text-[var(--brand)]">
-          <Link2 size={16} /> Link from another app
+          <Link2 size={16} /> {t('Link from another app')}
         </button>
       </div>
       <input
@@ -106,7 +107,7 @@ export default function LeaseSection({ unit }) {
         accept="application/pdf,image/*"
         multiple
         hidden
-        aria-label="Lease files"
+        aria-label={t('Lease files')}
         onChange={(e) => {
           addFiles([...e.target.files]);
           e.target.value = '';
@@ -155,20 +156,20 @@ function LinkSheet({ open, onClose, onSave }) {
     <BottomSheet
       open={open}
       onClose={close}
-      title="Link the lease"
-      subtitle="Where it’s signed or stored"
+      title={t('Link the lease')}
+      subtitle={t('Where it’s signed or stored')}
       footer={
         <Btn className="w-full" onClick={save}>
-          Save link
+          {t('Save link')}
         </Btn>
       }
     >
       <div className="space-y-4">
         <p className="text-sm leading-relaxed text-zinc-400">
-          In the app that holds the lease, use Share or Copy link, then paste it here. Opening it takes you to that app, which handles sign-in and access.
+          {t('In the app that holds the lease, use Share or Copy link, then paste it here. Opening it takes you to that app, which handles sign-in and access.')}
         </p>
         <Field
-          label="Link"
+          label={t('Link')}
           type="url"
           inputMode="url"
           autoComplete="off"
@@ -178,17 +179,17 @@ function LinkSheet({ open, onClose, onSave }) {
           hint={
             url.trim() && !parsed.error
               ? parsed.provider
-                ? `Recognized: ${parsed.provider}`
-                : `Link to ${parsed.host}`
+                ? t('Recognized: {app}', { app: parsed.provider })
+                : t('Link to {host}', { host: parsed.host })
               : tried && parsed.error
-              ? parsed.error
+              ? t(parsed.error)
               : undefined
           }
         />
-        <Field label="Name (optional)" placeholder="e.g. Signed lease 2026–27" value={label} onChange={(e) => setLabel(e.target.value)} />
-        <p className="text-xs leading-relaxed text-zinc-500">Recognized apps: {PROVIDER_NAMES.join(', ')}. Links to any other site work too.</p>
+        <Field label={t('Name (optional)')} placeholder={t('e.g. Signed lease 2026–27')} value={label} onChange={(e) => setLabel(e.target.value)} />
+        <p className="text-xs leading-relaxed text-zinc-500">{t('Recognized apps: {apps}. Links to any other site work too.', { apps: PROVIDER_NAMES.join(', ') })}</p>
         <p className="text-xs leading-relaxed text-zinc-500">
-          To keep a copy here instead, download the lease from that app and use Add lease file. On a phone, Add lease file can also pick from iCloud Drive, Google Drive, Dropbox or OneDrive.
+          {t('To keep a copy here instead, download the lease from that app and use Add lease file. On a phone, Add lease file can also pick from iCloud Drive, Google Drive, Dropbox or OneDrive.')}
         </p>
       </div>
     </BottomSheet>

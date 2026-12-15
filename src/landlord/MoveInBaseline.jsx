@@ -12,6 +12,7 @@ import { celebrate } from '../lib/celebrate';
 import { CONDITION_EXAMPLES, itemExample, itemSample } from '../lib/examples';
 import SampleButton from '../components/Samples';
 import Explain, { OptionList } from '../components/Explain';
+import { t, tn } from '../lib/i18n';
 
 const CONDITIONS = ['New / just replaced.', 'Good condition.', 'Fair — minor wear.', 'Worn — noted at move-in.'];
 
@@ -37,17 +38,17 @@ export default function MoveInBaseline({ unit }) {
 
   return (
     <Screen
-      title="Move-in baseline"
-      subtitle={`${ls.baselinePhotos} photos · ${unit.name}`}
+      title={t('Move-in baseline')}
+      subtitle={`${tn(ls.baselinePhotos, '{n} photo', '{n} photos')} · ${unit.name}`}
       back={`landlord/${unit.id}`}
       footer={
         signed ? (
           <Btn className="flex-1" onClick={() => go(`landlord/${unit.id}`)}>
-            Done
+            {t('Done')}
           </Btn>
         ) : (
           <Btn className="flex-1" onClick={() => document.getElementById('signoff')?.scrollIntoView({ behavior: 'smooth' })}>
-            Continue to tenant sign-off
+            {t('Continue to tenant sign-off')}
           </Btn>
         )
       }
@@ -56,22 +57,22 @@ export default function MoveInBaseline({ unit }) {
         ref={camera}
         meta={() => ({ address: unit.address, label: `Move-in · ${target.current?.label || ''}` })}
         onCaptured={(photos) => {
-          const t = target.current;
-          if (t) upd((u) => findItem(u, t.roomId, t.itemId).moveIn.photos.push(...photos));
+          const tg = target.current;
+          if (tg) upd((u) => findItem(u, tg.roomId, tg.itemId).moveIn.photos.push(...photos));
         }}
       />
 
       {signed && (
         <div className="mb-6 flex items-center gap-2.5 rounded-xl bg-white/[0.04] px-4 py-3 text-sm text-zinc-400 ring-1 ring-inset ring-white/[0.06]">
-          <Lock size={15} className="shrink-0" /> Signed by {unit.moveInSignoff.name}, {fmtStamp(unit.moveInSignoff.ts)}. You can still add photos.
+          <Lock size={15} className="shrink-0" /> {t('Signed by {name}, {when}. You can still add photos.', { name: unit.moveInSignoff.name, when: fmtStamp(unit.moveInSignoff.ts) })}
         </div>
       )}
 
       <div className="mb-6 flex items-start gap-2 text-sm leading-relaxed text-zinc-400">
-        <p className="flex-1">Photograph each item and pick its condition. This is what move-out gets compared with.</p>
-        <Explain label="Conditions" title="What each condition means">
+        <p className="flex-1">{t('Photograph each item and pick its condition. This is what move-out gets compared with.')}</p>
+        <Explain label={t('Conditions')} title={t('What each condition means')}>
           <OptionList rows={Object.entries(CONDITION_EXAMPLES)} />
-          <p className="mt-5 text-sm leading-relaxed text-zinc-400">Record existing wear now. Anything marked Worn at move-in can’t fairly be charged at move-out.</p>
+          <p className="mt-5 text-sm leading-relaxed text-zinc-400">{t('Record existing wear now. Anything marked Worn at move-in can’t fairly be charged at move-out.')}</p>
         </Explain>
       </div>
 
@@ -83,8 +84,8 @@ export default function MoveInBaseline({ unit }) {
               <div key={item.id} className="p-4">
                 <div className="flex items-center gap-3">
                   <div className="min-w-0 flex-1">
-                    <div className="text-[15px] font-medium tracking-tight">{item.name}</div>
-                    <div className="text-sm text-zinc-500">{item.moveIn.note ? item.moveIn.note.replace(/\.$/, '') : 'No condition noted'}</div>
+                    <div className="text-[15px] font-medium tracking-tight">{t(item.name)}</div>
+                    <div className="text-sm text-zinc-500">{item.moveIn.note ? t(item.moveIn.note).replace(/\.$/, '') : t('No condition noted')}</div>
                     {itemExample(item.name) && <div className="mt-1 text-[13px] leading-snug text-zinc-600">{itemExample(item.name)}</div>}
                   </div>
                   <SampleButton kind={itemSample(item.name)} item={item.name} mode="baseline" className="h-11 w-14" />
@@ -92,7 +93,7 @@ export default function MoveInBaseline({ unit }) {
                     variant={item.moveIn.photos.length ? 'ghost' : 'secondary'}
                     className="px-3"
                     onClick={() => snap(room, item)}
-                    aria-label={`Photograph ${item.name}`}
+                    aria-label={t('Photograph {item}', { item: t(item.name) })}
                   >
                     {item.moveIn.photos.length ? <Plus size={18} /> : <Camera size={18} />}
                   </Btn>
@@ -115,7 +116,7 @@ export default function MoveInBaseline({ unit }) {
                         item.moveIn.note === c ? 'bg-[var(--brand)] text-[var(--brand-ink)] ring-[var(--brand)]' : 'text-zinc-400 ring-white/10'
                       )}
                     >
-                      {c.split(/[ .—]/)[0] === 'New' ? 'New' : c.split(/[.—]/)[0].trim()}
+                      {t(c.split(/[ .—]/)[0] === 'New' ? 'New' : c.split(/[.—]/)[0].trim())}
                     </button>
                   ))}
                 </div>
@@ -126,19 +127,19 @@ export default function MoveInBaseline({ unit }) {
       ))}
 
       <section id="signoff" className="scroll-mt-20 pt-2">
-        <SectionTitle meta={<Explain term="signingLink" />}>Tenant sign-off</SectionTitle>
+        <SectionTitle meta={<Explain term="signingLink" />}>{t('Tenant sign-off')}</SectionTitle>
         {signed ? (
           <div className="rounded-2xl bg-zinc-900/70 p-4 ring-1 ring-inset ring-white/[0.06]">
-            <img src={unit.moveInSignoff.signature} alt="Tenant signature" className="h-24 w-full rounded-xl bg-[#fafafa] object-contain" />
+            <img src={unit.moveInSignoff.signature} alt={t('Tenant signature')} className="h-24 w-full rounded-xl bg-[#fafafa] object-contain" />
             <div className="mt-3 text-sm text-zinc-400">
               <span className="font-medium text-zinc-100">{unit.moveInSignoff.name}</span> · {fmtStamp(unit.moveInSignoff.ts)}
-              {unit.moveInSignoff.remote && <> · signed remotely, fingerprint <span className="font-mono">{shortHash(unit.moveInSignoff.fp)}</span></>}
+              {unit.moveInSignoff.remote && <> · {t('signed remotely, fingerprint')} <span className="font-mono">{shortHash(unit.moveInSignoff.fp)}</span></>}
             </div>
           </div>
         ) : (
           <div className="space-y-5">
-            <p className="text-sm leading-relaxed text-zinc-400">Hand the phone to the tenant to review the photos above and sign.</p>
-            <Field label="Tenant name" value={name} onChange={(e) => setName(e.target.value)} />
+            <p className="text-sm leading-relaxed text-zinc-400">{t('Hand the phone to the tenant to review the photos above and sign.')}</p>
+            <Field label={t('Tenant name')} value={name} onChange={(e) => setName(e.target.value)} />
             <SignaturePad onChange={setSig} />
             <button type="button" onClick={() => setAgree(!agree)} className="flex min-h-12 w-full items-start gap-3 text-left text-sm leading-snug text-zinc-300">
               <span
@@ -149,7 +150,7 @@ export default function MoveInBaseline({ unit }) {
               >
                 {agree && <Check size={13} strokeWidth={3} />}
               </span>
-              I confirm these photos and notes accurately show the unit’s condition at move-in.
+              {t('I confirm these photos and notes accurately show the unit’s condition at move-in.')}
             </button>
             <Btn
               className="w-full"
@@ -160,7 +161,7 @@ export default function MoveInBaseline({ unit }) {
                 celebrate({ big: true });
               }}
             >
-              Sign and lock baseline
+              {t('Sign and lock baseline')}
             </Btn>
             <SendForSignature unit={unit} upd={upd} company={company} />
           </div>

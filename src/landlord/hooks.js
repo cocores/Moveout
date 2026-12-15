@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { useStore } from '../lib/store';
+import { t } from '../lib/i18n';
 
 /** updUnit(unit => { ...mutate... }, state) scoped to one landlord unit. */
 export function useUnit(unitId) {
@@ -15,7 +16,7 @@ export function useUnit(unitId) {
 }
 
 export function unitStatus(u) {
-  if (u.moveOut?.completedAt) return { label: 'Moved out', tone: 'idle' };
-  if (u.moveInSignoff) return { label: 'Occupied', tone: 'good' };
-  return { label: 'Needs move-in baseline', tone: 'info' };
+  if (u.moveOut?.completedAt) return { label: t('Moved out'), tone: 'idle' };
+  if (u.moveInSignoff) return { label: t('Occupied'), tone: 'good' };
+  return { label: t('Needs move-in baseline'), tone: 'info' };
 }
