@@ -17,6 +17,15 @@ const SOCIAL = [
 const errText = (e) => e?.errors?.[0]?.longMessage || e?.errors?.[0]?.message || e?.message || t('Something went wrong. Try again.');
 const errCode = (e) => e?.errors?.[0]?.code || '';
 
+// Clerk Protect can ask for a bot check mid-flow (sign-up: missing "protect_check"; sign-in: "needs_protect_check").
+// Clerk's own React components resolve it with this clerk-js function; returns the updated resource, or null.
+async function protectCheck(flow) {
+  const C = window.Clerk;
+  if (typeof C?.__internal_resolvePendingProtectCheck !== 'function') return null;
+  await C.__internal_resolvePendingProtectCheck(flow);
+  return C.client?.[flow] || null;
+}
+
 function enabledSocial() {
   const env = window.Clerk?.__internal_environment || window.Clerk?.__unstable__environment;
   const on = env?.userSettings?.authenticatableSocialStrategies || [];
@@ -67,7 +76,7 @@ export default function SignInForm({ onFallback }) {
   };
 
   // Moves a sign-in to its next step, whatever Clerk says that is.
-  async function next(r) {
+  async function next(r, depth = 0) {
     if (r.status === 'complete') return finish(r.createdSessionId);
     if (r.status === 'needs_first_factor') {
       const factors = r.supportedFirstFactors || [];
@@ -88,13 +97,21 @@ export default function SignInForm({ onFallback }) {
       }
     }
     if (r.status === 'needs_new_password') return setStep('newPassword');
+    if (r.status === 'needs_protect_check' && depth < 2) {
+      const after = await protectCheck('signIn');
+      if (after) return next(after, depth + 1);
+    }
     handOver(r);
   }
 
   // Moves a sign-up to its next step.
-  async function nextSignUp(r) {
+  async function nextSignUp(r, depth = 0) {
     if (r.status === 'complete') return finish(r.createdSessionId);
     const missing = r.missingFields || [];
+    if (missing.includes('protect_check') && depth < 2) {
+      const after = await protectCheck('signUp');
+      if (after) return nextSignUp(after, depth + 1);
+    }
     if (missing.includes('password') && !password) return setStep('password');
     if (missing.includes('password')) return nextSignUp(await r.update({ password }));
     if ((r.unverifiedFields || []).includes('email_address')) {
