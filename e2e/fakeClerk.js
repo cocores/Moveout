@@ -2,19 +2,25 @@
 (() => {
   window.__internal_ClerkUICtor = class {};
   if (window.Clerk) return; // the same file is served for Clerk's JS and UI scripts
-  // Signed in as sessionStorage['fake-clerk-user'] (default "e2e"), kept across reloads like a real session.
-  const name = sessionStorage.getItem('fake-clerk-user') || 'e2e';
+  // Signed in as sessionStorage['fake-clerk-user'] (default "tester"), kept across reloads like a real session.
+  // The custom form signs in "<name>@example.test" with the password "pw"; new accounts verify with 424242.
+  let name = sessionStorage.getItem('fake-clerk-user') || 'tester';
   const listeners = new Set();
   const out = { client: { sessions: [], signedInSessions: [] }, session: null, user: null, organization: null };
+  // (signIn/signUp are added to out.client below, once defined.)
   const emit = () => listeners.forEach((fn) => fn(state));
   const user = {
-    id: `user_${name}`,
+    get id() {
+      return `user_${name}`;
+    },
     unsafeMetadata: {},
     async updateMetadata({ unsafeMetadata }) {
       user.unsafeMetadata = { ...user.unsafeMetadata, ...unsafeMetadata };
       window.__clerkRole = unsafeMetadata.role;
     },
-    primaryEmailAddress: { emailAddress: name === 'e2e' ? 'tester@example.test' : `${name}@example.test` },
+    get primaryEmailAddress() {
+      return { emailAddress: `${name}@example.test` };
+    },
     emailAddresses: [],
     organizationMemberships: [],
   };
@@ -22,12 +28,51 @@
     id: `sess_${name}`,
     status: 'active',
     user,
-    lastActiveToken: { jwt: { claims: { sub: user.id } } },
+    get lastActiveToken() {
+      return { jwt: { claims: { sub: user.id } } };
+    },
     getToken: async () => `e2e-token-${name}`,
     checkAuthorization: () => true,
     factorVerificationAge: null,
   };
-  const inside = { client: { sessions: [session], signedInSessions: [session] }, session, user, organization: null };
+  const fail = (code, longMessage) => Object.assign(new Error(longMessage), { errors: [{ code, longMessage }] });
+  const nameOf = (email) => email.split('@')[0];
+  const known = () => JSON.parse(sessionStorage.getItem('fake-clerk-accounts') || '["tester","alice","bob"]');
+  const signIn = {
+    status: null,
+    async create({ identifier }) {
+      if (!known().includes(nameOf(identifier))) throw fail('form_identifier_not_found', 'Couldn’t find your account.');
+      this.identifier = identifier;
+      return Object.assign(this, { status: 'needs_first_factor', supportedFirstFactors: [{ strategy: 'password' }] });
+    },
+    async attemptFirstFactor({ password }) {
+      if (password !== 'pw') throw fail('form_password_incorrect', 'Password is incorrect. Try again.');
+      name = nameOf(this.identifier);
+      return Object.assign(this, { status: 'complete', createdSessionId: 'sess' });
+    },
+    async authenticateWithRedirect() {},
+  };
+  const signUp = {
+    status: null,
+    async create({ emailAddress }) {
+      this.emailAddress = emailAddress;
+      return Object.assign(this, { status: 'missing_requirements', missingFields: ['password'], unverifiedFields: ['email_address'] });
+    },
+    async update() {
+      return Object.assign(this, { missingFields: [] });
+    },
+    async prepareEmailAddressVerification() {
+      return this;
+    },
+    async attemptEmailAddressVerification({ code }) {
+      if (code !== '424242') throw fail('form_code_incorrect', 'Incorrect code');
+      name = nameOf(this.emailAddress);
+      sessionStorage.setItem('fake-clerk-accounts', JSON.stringify([...known(), name]));
+      return Object.assign(this, { status: 'complete', createdSessionId: 'sess' });
+    },
+  };
+  const inside = { client: { sessions: [session], signedInSessions: [session], signIn, signUp }, session, user, organization: null };
+  Object.assign(out.client, { signIn, signUp });
   let state = sessionStorage.getItem('fake-clerk-in') ? inside : out;
   window.Clerk = {
     loaded: false,
@@ -55,8 +100,12 @@
     get user() { return state.user; },
     get organization() { return null; },
     get isSignedIn() { return !!state.session; },
+    async setActive() {
+      this.openSignIn();
+    },
     openSignIn() {
       sessionStorage.setItem('fake-clerk-in', '1');
+      sessionStorage.setItem('fake-clerk-user', name);
       state = inside;
       emit();
     },

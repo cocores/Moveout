@@ -23,8 +23,6 @@ export default {
   'Link this phone’s backup to your account instead? The account’s other backup stays in the cloud and still opens with its recovery code.':
     '¿Vincular a tu cuenta la copia de este teléfono? La otra copia de la cuenta se queda en la nube y aún se abre con su código de recuperación.',
   'Sign in': 'Iniciar sesión',
-  'Choose how you use Move Proof, then sign in to keep your records backed up with your account.':
-    'Elige cómo usas Move Proof y luego inicia sesión para guardar una copia de tus registros con tu cuenta.',
   'Sign-in isn’t set up on this server yet. You can still use everything on this phone.':
     'El inicio de sesión aún no está configurado en este servidor. Puedes usar todo en este teléfono.',
   'Continue as landlord without an account': 'Continuar como arrendador sin cuenta',
@@ -33,4 +31,27 @@ export default {
   'Continue as renter': 'Continuar como inquilino',
   'Keep the places and photos already on this phone with this account? Cancel starts the account fresh.':
     '¿Guardar con esta cuenta los lugares y fotos que ya hay en este teléfono? Cancelar empieza la cuenta desde cero.',
+  Welcome: 'Bienvenido',
+  'Sign in to keep your places, photos and backups with your account.': 'Inicia sesión para guardar tus lugares, fotos y copias con tu cuenta.',
+  'Something went wrong. Try again.': 'Algo salió mal. Inténtalo de nuevo.',
+  'Continue with Google': 'Continuar con Google',
+  'Continue with Apple': 'Continuar con Apple',
+  'We sent a code to {to}.': 'Enviamos un código a {to}.',
+  'This is a new device for your account, so we sent a code to confirm it’s you.': 'Es un dispositivo nuevo para tu cuenta, así que enviamos un código para confirmar que eres tú.',
+  'There’s no account for that email yet. Create one below.': 'Todavía no hay una cuenta con ese correo. Crea una abajo.',
+  'That email already has an account. Sign in instead.': 'Ese correo ya tiene una cuenta. Inicia sesión.',
+  'Create account': 'Crear cuenta',
+  'Reset password': 'Restablecer contraseña',
+  Verify: 'Verificar',
+  'Set new password': 'Guardar contraseña nueva',
+  'Send reset code': 'Enviar código',
+  Continue: 'Continuar',
+  or: 'o',
+  Password: 'Contraseña',
+  'New password': 'Contraseña nueva',
+  'Code from your authenticator app': 'Código de tu app de autenticación',
+  'Verification code': 'Código de verificación',
+  'Forgot password?': '¿Olvidaste tu contraseña?',
+  'I already have an account': 'Ya tengo una cuenta',
+  'Use a different email': 'Usar otro correo',
 };

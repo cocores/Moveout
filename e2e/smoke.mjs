@@ -64,6 +64,16 @@ async function phone({ fresh, ...opts } = {}) {
   return page;
 }
 
+// Signs in through the app's own form on the login screen (the fake Clerk accepts the password "pw").
+async function formSignIn(page, who = 'tester') {
+  if (!page.url().includes('#/login')) await page.goto(URL + '#/login');
+  await page.fill('input[name=email]', `${who}@example.test`, { timeout: 30000 });
+  await page.click('form button[type=submit]');
+  await page.fill('input[name=password]', 'pw');
+  await page.click('form button[type=submit]');
+  await page.waitForSelector(`text=Signed in as ${who}@example.test`, { timeout: 30000 });
+}
+
 async function step(name, fn) {
   try {
     await fn();
@@ -511,7 +521,7 @@ try {
   await step('the login screen picks renter or landlord, with or without an account', async () => {
     const g = await phone({ fresh: true });
     await g.goto(URL);
-    await g.waitForSelector('h1:has-text("Sign in")', { timeout: 30000 });
+    await g.waitForSelector('h1:has-text("Welcome")', { timeout: 30000 });
     await g.waitForSelector('text=Sign-in isn’t set up on this server yet');
     await g.click('[role=radio]:has-text("Landlord")');
     await g.click('button:has-text("Continue as landlord without an account")');
@@ -524,8 +534,7 @@ try {
     const c = await phone({ fresh: true });
     await c.goto(URL);
     await c.click('[role=radio]:has-text("Landlord")');
-    await c.click('button:has-text("Fake Clerk sign in")', { timeout: 30000 });
-    await c.waitForSelector('text=Signed in as tester@example.test');
+    await formSignIn(c);
     await c.waitForFunction(() => window.__clerkRole === 'landlord');
     await c.click('button:has-text("Continue as landlord")');
     await c.waitForURL(/#\/landlord$/);
@@ -535,15 +544,34 @@ try {
     clerkOn = false;
   });
 
+  await step('the sign-in form handles a wrong password and creating an account with an emailed code', async () => {
+    clerkOn = true;
+    const f = await phone();
+    await f.goto(URL + '#/login');
+    await f.fill('input[name=email]', 'tester@example.test', { timeout: 30000 });
+    await f.click('form button[type=submit]');
+    await f.fill('input[name=password]', 'wrong');
+    await f.click('form button[type=submit]');
+    await f.waitForSelector('[role=alert]:has-text("Password is incorrect")');
+    await f.click('button:has-text("Use a different email")');
+    await f.fill('input[name=email]', 'carol@example.test');
+    await f.click('form button[type=submit]');
+    await f.waitForSelector('text=There’s no account for that email yet');
+    await f.click('form button[type=submit]'); // the email carries over to Create account
+    await f.fill('input[name=password]', 'a new password');
+    await f.click('form button[type=submit]');
+    await f.waitForSelector('text=We sent a code to carol@example.test');
+    await f.fill('input[name=code]', '424242');
+    await f.click('form button[type=submit]');
+    await f.waitForSelector('text=Signed in as carol@example.test', { timeout: 30000 });
+    await f.context().close();
+    clerkOn = false;
+  });
+
   await step('each account keeps its own places and addresses on a shared phone', async () => {
     clerkOn = true;
     const ph = await phone();
-    const signIn = async (who) => {
-      await ph.evaluate((w) => sessionStorage.setItem('fake-clerk-user', w), who);
-      await ph.goto(URL + '#/settings');
-      await ph.click('button:has-text("Sign in or create account")', { timeout: 30000 });
-      await ph.waitForSelector(`text=Signed in as ${who}@example.test`, { timeout: 30000 });
-    };
+    const signIn = (who) => formSignIn(ph, who);
     const signOut = async () => {
       await ph.click('button:has-text("Sign out")');
       await ph.waitForSelector('button:has-text("Sign in or create account")', { timeout: 30000 });
@@ -588,8 +616,9 @@ try {
     await a.waitForSelector('text=I’m a…', { timeout: 30000 });
     await a.goto(URL + '#/settings');
     await a.click('button:has-text("Sign in or create account")', { timeout: 30000 });
-    await a.waitForSelector('text=Signed in as tester@example.test');
-    await a.waitForSelector('text=Turn on cloud backup below');
+    await formSignIn(a);
+    await a.goto(URL + '#/settings');
+    await a.waitForSelector('text=Turn on cloud backup below', { timeout: 30000 });
     await a.click('button:has-text("Turn on cloud backup")');
     await a.waitForSelector('text=/Backed up .* encrypted/', { timeout: 30000 });
     await a.waitForSelector('text=Cloud backup is linked to your account');
@@ -604,14 +633,16 @@ try {
     await b.waitForSelector('text=I’m a…', { timeout: 30000 });
     await b.goto(URL + '#/settings');
     await b.click('button:has-text("Sign in or create account")', { timeout: 30000 });
-    await b.click('button:has-text("Restore my backup")');
+    await formSignIn(b);
+    await b.goto(URL + '#/settings');
+    await b.click('button:has-text("Restore my backup")', { timeout: 30000 });
     await b.waitForSelector('text=Restored. Cloud backup is on and linked to your account.', { timeout: 30000 });
     assert.equal(await b.evaluate(() => JSON.parse(localStorage.getItem('move-proof-cloud')).key), key);
     // Turning backup off and deleting it also clears it from the account.
     await b.click('button:has-text("Turn off")');
     await b.waitForSelector('text=Turn on cloud backup below');
     const { unseal } = await import('../server/account.js');
-    assert.deepEqual(unseal('e2e-secret', 'user_e2e', mem.get([...mem.keys()].find((k) => k.startsWith('accounts/')))).key, undefined, 'the account no longer holds the key');
+    assert.deepEqual(unseal('e2e-secret', 'user_tester', mem.get([...mem.keys()].find((k) => k.startsWith('accounts/')))).key, undefined, 'the account no longer holds the key');
     await b.click('button:has-text("Sign out")');
     await b.waitForSelector('text=Sign in or create account');
     await b.context().close();

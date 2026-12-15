@@ -1,12 +1,13 @@
 // Optional sign-in with Clerk (loaded only when this deployment offers it). While signed in, the cloud backup key is
 // kept with the account, so a new phone can sign in and restore without typing the recovery code.
 import { useEffect, useRef, useState } from 'react';
-import { ClerkProvider, SignIn, useAuth, useClerk, useUser } from '@clerk/react';
+import { AuthenticateWithRedirectCallback, ClerkProvider, SignIn, useAuth, useClerk, useUser } from '@clerk/react';
+import SignInForm from './SignInForm';
 import { esES } from '@clerk/localizations';
 import { ArrowRight, Cloud, Loader2, LogIn, LogOut, UserRound } from 'lucide-react';
 import { Btn, Group } from './ui';
 import { useCloud } from './CloudSettings';
-import { useStore } from '../lib/store';
+import { go, useStore } from '../lib/store';
 import { restoreBackup } from '../lib/backup';
 import { fmtStamp } from '../lib/templates';
 import { getLang, t } from '../lib/i18n';
@@ -42,7 +43,7 @@ export default function ClerkAccount({ publishableKey }) {
   );
 }
 
-/** The login screen's sign-in: Clerk's form, then the account card and a button into the chosen side of the app. */
+/** The login screen's sign-in: the app's own form, then the account card and a button into the chosen side of the app. */
 export function LoginPanel({ publishableKey, ...p }) {
   return (
     <Provider publishableKey={publishableKey}>
@@ -57,6 +58,7 @@ function Login({ role, touched, onRole, onContinue }) {
   const { isLoaded, isSignedIn } = useAuth();
   const { user } = useUser();
   const synced = useRef(false);
+  const [fallback, setFallback] = useState(false); // Clerk asked for a step SignInForm doesn't handle
 
   // The role is kept with the account: a new phone opens on the same side. Picking the other side updates it.
   useEffect(() => {
@@ -73,12 +75,15 @@ function Login({ role, touched, onRole, onContinue }) {
         <Loader2 size={18} className="animate-spin" />
       </p>
     );
-  if (!isSignedIn)
+  // Back from Google or Apple: Clerk finishes the sign-in, then returns to the login screen.
+  if (location.hash.startsWith('#/sso-callback')) return <AuthenticateWithRedirectCallback signInForceRedirectUrl={loginUrl()} signUpForceRedirectUrl={loginUrl()} />;
+  if (!isSignedIn && fallback)
     return (
       <div className="flex justify-center">
         <SignIn routing="virtual" withSignUp forceRedirectUrl={loginUrl()} signUpForceRedirectUrl={loginUrl()} />
       </div>
     );
+  if (!isSignedIn) return <SignInForm onFallback={() => setFallback(true)} />;
   return (
     <>
       <Account />
@@ -195,7 +200,7 @@ function Account() {
           <p className="text-sm leading-relaxed text-zinc-400">
             {t('Sign in with email, Google or Apple to keep your cloud backup with your account. On a new phone, just sign in to restore. Signing in is optional.')}
           </p>
-          <Btn className="w-full" icon={LogIn} onClick={() => clerk.openSignIn({ fallbackRedirectUrl: location.href, signUpFallbackRedirectUrl: location.href })}>
+          <Btn className="w-full" icon={LogIn} onClick={() => go('login')}>
             {t('Sign in or create account')}
           </Btn>
         </div>
@@ -245,7 +250,7 @@ function Account() {
           <Btn variant="secondary" className="flex-1" onClick={() => clerk.openUserProfile()}>
             {t('Manage account')}
           </Btn>
-          <Btn variant="secondary" className="flex-1" icon={LogOut} onClick={() => signOut()}>
+          <Btn variant="secondary" className="flex-1" icon={LogOut} onClick={() => (setSession({ welcomed: false }), signOut())}>
             {t('Sign out')}
           </Btn>
         </div>

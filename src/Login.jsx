@@ -16,8 +16,8 @@ class HideOnError extends Component {
 }
 
 const ROLES = [
-  { id: 'renter', icon: KeyRound, title: 'Renter', desc: 'Protect your deposit.' },
-  { id: 'landlord', icon: Building2, title: 'Landlord', desc: 'Inspect and itemize.' },
+  { id: 'renter', icon: KeyRound, title: 'Renter' },
+  { id: 'landlord', icon: Building2, title: 'Landlord' },
 ];
 
 // While this screen is open, Clerk's form may move the hash through its own steps (#/create, #/factor-one,
@@ -68,14 +68,15 @@ export default function Login() {
           </button>
         </div>
 
-        <div className="pb-6 pt-6">
+        <div className="pb-5 pt-4">
           <Wordmark size={26} />
-          <h1 className="mt-6 text-[30px] font-semibold leading-tight tracking-[-0.03em]">{t('Sign in')}</h1>
-          <p className="mt-2 text-[15px] leading-relaxed text-zinc-400">{t('Choose how you use Move Proof, then sign in to keep your records backed up with your account.')}</p>
+          <h1 className="mt-5 text-[30px] font-semibold leading-tight tracking-[-0.03em]">{t('Welcome')}</h1>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-zinc-400">{t('Sign in to keep your places, photos and backups with your account.')}</p>
         </div>
 
-        <div role="radiogroup" aria-label={t('I’m a…')} className="grid grid-cols-2 gap-3">
-          {ROLES.map(({ id, icon: Icon, title, desc }) => {
+        <div className="mb-1.5 px-1 text-[13px] font-medium text-zinc-500">{t('I’m a…')}</div>
+        <div role="radiogroup" aria-label={t('I’m a…')} className="grid grid-cols-2 gap-1 rounded-2xl bg-zinc-900/70 p-1 ring-1 ring-inset ring-white/[0.08]">
+          {ROLES.map(({ id, icon: Icon, title }) => {
             const on = role === id;
             return (
               <button
@@ -83,20 +84,15 @@ export default function Login() {
                 role="radio"
                 aria-checked={on}
                 onClick={() => pick(id)}
-                className={cx(
-                  'rounded-2xl p-4 text-left ring-1 ring-inset transition active:scale-[0.98]',
-                  on ? 'bg-[var(--brand)]/10 ring-2 ring-[var(--brand)]' : 'bg-zinc-900/70 ring-white/[0.08]',
-                )}
+                className={cx('flex min-h-11 items-center justify-center gap-2 rounded-xl text-[15px] font-medium transition', on ? 'bg-[var(--brand)] text-[var(--brand-ink)]' : 'text-zinc-400 active:bg-white/[0.04]')}
               >
-                <Icon size={22} className={on ? 'text-[var(--brand)]' : 'text-zinc-400'} />
-                <div className="mt-3 text-[17px] font-semibold tracking-tight">{t(title)}</div>
-                <div className="mt-0.5 text-sm text-zinc-500">{t(desc)}</div>
+                <Icon size={17} /> {t(title)}
               </button>
             );
           })}
         </div>
 
-        <div className="mt-6 space-y-4">
+        <div className="mt-5 space-y-4">
           {clerkKey === null ? (
             <p className="flex justify-center py-6 text-zinc-500">
               <Loader2 size={18} className="animate-spin" />
