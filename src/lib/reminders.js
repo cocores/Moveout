@@ -2,6 +2,7 @@
 import { addDays, fmtDate, todayISO } from './templates';
 import { lawFor, stateDeadline } from './stateLaws';
 import { stateFromAddress } from './address';
+import { t, tn } from './i18n';
 
 /** Whole calendar days from today to the date (0 = due today, negative = overdue). */
 const daysUntil = (iso) => Math.round((new Date(iso + 'T12:00:00') - new Date(todayISO() + 'T12:00:00')) / 864e5);
@@ -28,19 +29,19 @@ export function buildReminders(state) {
     if (deadline && !u.moveOut.packetSentAt)
       push({
         id: `ll-refund-${u.id}`,
-        title: `Send deposit disposition · ${u.name}`,
-        detail: `To ${u.tenantName}, due ${fmtDate(deadline)}`,
+        title: t('Send deposit disposition · {name}', { name: u.name }),
+        detail: t('To {tenant}, due {date}', { tenant: u.tenantName, date: fmtDate(deadline) }),
         date: deadline,
         to: `landlord/${u.id}/packet`,
         calendar: true,
       });
     if (!u.moveInSignoff && u.leaseStart)
-      push({ id: `ll-base-${u.id}`, title: `Move-in baseline · ${u.name}`, detail: 'Photograph the unit and get the tenant’s signature', date: u.leaseStart, to: `landlord/${u.id}/baseline` });
+      push({ id: `ll-base-${u.id}`, title: t('Move-in baseline · {name}', { name: u.name }), detail: t('Photograph the unit and get the tenant’s signature'), date: u.leaseStart, to: `landlord/${u.id}/baseline` });
     if (u.moveInSignoff && !u.moveOut.date && u.leaseEnd && daysUntil(u.leaseEnd) <= 45)
       push({
         id: `ll-end-${u.id}`,
-        title: `Lease ends · ${u.name}`,
-        detail: `Plan the move-out walkthrough with ${u.tenantName}`,
+        title: t('Lease ends · {name}', { name: u.name }),
+        detail: t('Plan the move-out walkthrough with {tenant}', { tenant: u.tenantName }),
         date: u.leaseEnd,
         to: `landlord/${u.id}`,
         calendar: true,
@@ -49,14 +50,16 @@ export function buildReminders(state) {
 
   for (const a of state.renter.apartments) {
     if (a.moveIn.completedAt && !a.moveIn.sentAt)
-      push({ id: `r-send-${a.id}`, title: `Send move-in report · ${a.nickname}`, detail: 'Starts your dated paper trail', to: `renter/${a.id}/report/movein` });
+      push({ id: `r-send-${a.id}`, title: t('Send move-in report · {name}', { name: a.nickname }), detail: t('Starts your dated paper trail'), to: `renter/${a.id}/report/movein` });
     const due = renterDeadline(a);
     if (due && !a.depositReturnedAt) {
       const law = lawFor(a.state || stateFromAddress(a.address));
       push({
         id: `r-deposit-${a.id}`,
-        title: daysUntil(due) < 0 ? `Deposit overdue · ${a.nickname}` : `Deposit due back · ${a.nickname}`,
-        detail: `${law ? `${law.name} law: ` : ''}deposit or itemized list due ${fmtDate(due)}`,
+        title: daysUntil(due) < 0 ? t('Deposit overdue · {name}', { name: a.nickname }) : t('Deposit due back · {name}', { name: a.nickname }),
+        detail: law
+          ? t('{state} law: deposit or itemized list due {date}', { state: law.name, date: fmtDate(due) })
+          : t('deposit or itemized list due {date}', { date: fmtDate(due) }),
         date: due,
         to: daysUntil(due) < 0 ? `renter/${a.id}/dispute` : `renter/${a.id}/moveout`,
         calendar: true,
@@ -65,7 +68,7 @@ export function buildReminders(state) {
   }
 
   const lb = state.settings?.lastBackupAt;
-  if (!lb || Date.now() - lb > 7 * 864e5) out.push({ id: 'backup', title: 'Back up your photos', detail: lb ? 'Last backup over a week ago' : 'Photos live only on this phone', to: 'settings', days: null });
+  if (!lb || Date.now() - lb > 7 * 864e5) out.push({ id: 'backup', title: t('Back up your photos'), detail: lb ? t('Last backup over a week ago') : t('Photos live only on this phone'), to: 'settings', days: null });
 
   for (const r of out) r.tone = r.days == null ? 'idle' : r.days < 0 ? 'danger' : r.days <= 7 ? 'issue' : 'good';
   return out.sort((x, y) => (x.days ?? 999) - (y.days ?? 999));
@@ -118,7 +121,7 @@ export async function notifyDue(state) {
   if (!due.length) return 0;
   const reg = await navigator.serviceWorker?.getRegistration?.().catch(() => null);
   for (const r of due) {
-    const body = `${r.detail}${r.days < 0 ? ` · ${-r.days} days late` : r.days === 0 ? ' · today' : ` · ${r.days} days left`}`;
+    const body = `${r.detail} · ${r.days < 0 ? tn(-r.days, '{n} day late', '{n} days late') : r.days === 0 ? t('today') : tn(r.days, '{n} day left', '{n} days left')}`;
     if (reg?.showNotification) await reg.showNotification(r.title, { body, tag: r.id, data: { to: r.to } });
     else new Notification(r.title, { body, tag: r.id });
     seen[r.id] = today;

@@ -1,5 +1,6 @@
 // Plain-language guides for the Resources screen. General information, not legal advice;
 // state-specific numbers come from stateLaws.js and stateResources.js.
+import { t } from './i18n';
 
 export const WEAR_VS_DAMAGE = {
   wear: [
@@ -26,75 +27,77 @@ export const WEAR_VS_DAMAGE = {
 
 /** Each guide: {id, title, summary, steps?: string[], points?: string[]}. `law` lets text reference the state rule. */
 export function renterGuides(law) {
-  const days = law ? `${law.days} ${law.business ? 'business ' : ''}days` : 'the time your state allows (usually 14–30 days)';
+  const days = law ? (law.business ? t('{n} business days', { n: law.days }) : t('{n} days', { n: law.days })) : t('the time your state allows (usually 14–30 days)');
   return [
     {
       id: 'deposit-back',
-      title: 'Getting your deposit back',
-      summary: 'What to do from the week before you leave until the money arrives.',
+      title: t('Getting your deposit back'),
+      summary: t('What to do from the week before you leave until the money arrives.'),
       steps: [
-        'Clean to the condition you moved in, not better. Use Clean exit to photograph every room, the oven, fridge and closets.',
-        'Return every key and remote. Ask for a receipt or text a photo of them on the counter.',
-        'Give your forwarding address in writing (email works). Several states start the clock or require it before the landlord must pay.',
-        `Your landlord has ${days} after move-out to return the deposit${law?.itemized !== false ? ' or send an itemized list of deductions' : ''}.`,
-        'If the deadline passes or a charge is wrong, send a demand letter (template below) and keep proof you sent it.',
-        'Still nothing after about two weeks? File in small claims court. You don’t need a lawyer.',
+        t('Clean to the condition you moved in, not better. Use Clean exit to photograph every room, the oven, fridge and closets.'),
+        t('Return every key and remote. Ask for a receipt or text a photo of them on the counter.'),
+        t('Give your forwarding address in writing (email works). Several states start the clock or require it before the landlord must pay.'),
+        law?.itemized !== false
+          ? t('Your landlord has {days} after move-out to return the deposit or send an itemized list of deductions.', { days })
+          : t('Your landlord has {days} after move-out to return the deposit.', { days }),
+        t('If the deadline passes or a charge is wrong, send a demand letter (template below) and keep proof you sent it.'),
+        t('Still nothing after about two weeks? File in small claims court. You don’t need a lawyer.'),
       ],
     },
     {
       id: 'not-chargeable',
-      title: 'What landlords usually can’t charge for',
-      summary: 'Common deductions that don’t hold up.',
+      title: t('What landlords usually can’t charge for'),
+      summary: t('Common deductions that don’t hold up.'),
       points: [
-        'Normal wear and tear (see the comparison below).',
-        'Anything already there at move-in, especially if your move-in report shows it.',
-        'Full replacement cost of something old. Carpet, paint and appliances lose value each year, so a 7-year-old carpet is worth little.',
-        'Routine cleaning or repainting between tenants, when you left the place reasonably clean.',
-        'Upgrades: replacing working items with nicer ones.',
-        'Vague charges with no amount, receipt or description. Many states require an itemized list, and some require receipts.',
+        t('Normal wear and tear (see the comparison below).'),
+        t('Anything already there at move-in, especially if your move-in report shows it.'),
+        t('Full replacement cost of something old. Carpet, paint and appliances lose value each year, so a 7-year-old carpet is worth little.'),
+        t('Routine cleaning or repainting between tenants, when you left the place reasonably clean.'),
+        t('Upgrades: replacing working items with nicer ones.'),
+        t('Vague charges with no amount, receipt or description. Many states require an itemized list, and some require receipts.'),
       ],
     },
   ];
 }
 
 export function landlordGuides(law) {
-  const days = law ? `${law.days} ${law.business ? 'business ' : ''}days` : 'your state’s deadline';
+  const days = law ? (law.business ? t('{n} business days', { n: law.days }) : t('{n} days', { n: law.days })) : t('your state’s deadline');
   return [
     {
       id: 'deadline',
-      title: 'Meeting the return deadline',
-      summary: 'Missing it can cost the right to keep anything, plus penalties.',
+      title: t('Meeting the return deadline'),
+      summary: t('Missing it can cost the right to keep anything, plus penalties.'),
       steps: [
-        'Do the move-out walkthrough as soon as you have the keys back, with photos of every room.',
-        `Send the itemized statement and any refund within ${days} of move-out.`,
-        'Mail it to the tenant’s forwarding address, and email a copy. Keep proof of mailing; certified mail is safest.',
-        'List each deduction with the amount and the reason, and attach receipts or estimates.',
-        'Refund the balance with the statement. Don’t wait for repairs to finish; use an estimate and note it.',
-        'Log the date with Mark sent on the deduction packet.',
+        t('Do the move-out walkthrough as soon as you have the keys back, with photos of every room.'),
+        t('Send the itemized statement and any refund within {days} of move-out.', { days }),
+        t('Mail it to the tenant’s forwarding address, and email a copy. Keep proof of mailing; certified mail is safest.'),
+        t('List each deduction with the amount and the reason, and attach receipts or estimates.'),
+        t('Refund the balance with the statement. Don’t wait for repairs to finish; use an estimate and note it.'),
+        t('Log the date with Mark sent on the deduction packet.'),
       ],
     },
     {
       id: 'deductible',
-      title: 'What you can deduct',
-      summary: 'Charges that hold up when they’re documented.',
+      title: t('What you can deduct'),
+      summary: t('Charges that hold up when they’re documented.'),
       points: [
-        'Damage beyond normal wear and tear, compared with the signed move-in report.',
-        'Cleaning needed to return the unit to its move-in condition (not a flat fee for routine turnover).',
-        'Missing items: keys, remotes, appliance parts, fixtures.',
-        'Unpaid rent and charges the lease allows, where your state permits taking them from the deposit.',
-        'Not: normal wear, conditions recorded at move-in, or upgrades.',
+        t('Damage beyond normal wear and tear, compared with the signed move-in report.'),
+        t('Cleaning needed to return the unit to its move-in condition (not a flat fee for routine turnover).'),
+        t('Missing items: keys, remotes, appliance parts, fixtures.'),
+        t('Unpaid rent and charges the lease allows, where your state permits taking them from the deposit.'),
+        t('Not: normal wear, conditions recorded at move-in, or upgrades.'),
       ],
     },
     {
       id: 'documenting',
-      title: 'Documenting charges',
-      summary: 'How to make a deduction hard to dispute.',
+      title: t('Documenting charges'),
+      summary: t('How to make a deduction hard to dispute.'),
       points: [
-        'Pair each charge with a move-in photo and a move-out photo of the same spot. The packet does this automatically.',
-        'Use real invoices, receipts or written estimates. Keep them for at least the small-claims filing period.',
-        'Prorate replacements by age. Enter the item’s age in the move-out sheet and the charge adjusts.',
-        'Charge reasonable labor rates. If you do the work yourself, bill an hourly rate you could defend.',
-        'Get the tenant’s signature on the move-in report. Without one, the move-in condition is your word against theirs.',
+        t('Pair each charge with a move-in photo and a move-out photo of the same spot. The packet does this automatically.'),
+        t('Use real invoices, receipts or written estimates. Keep them for at least the small-claims filing period.'),
+        t('Prorate replacements by age. Enter the item’s age in the move-out sheet and the charge adjusts.'),
+        t('Charge reasonable labor rates. If you do the work yourself, bill an hourly rate you could defend.'),
+        t('Get the tenant’s signature on the move-in report. Without one, the move-in condition is your word against theirs.'),
       ],
     },
   ];

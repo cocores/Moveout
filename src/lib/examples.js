@@ -1,6 +1,7 @@
 // Plain-language examples so people know what each checklist item, tag and option means.
 // Items are matched by name (not id), so rooms saved before this file existed, and custom items
 // with familiar names, get examples too.
+import { t } from './i18n';
 
 // Ordered: the first pattern that matches an item name wins.
 const ITEM_RULES = [
@@ -57,7 +58,7 @@ export const EXIT_SAMPLES = { door: 'door', living: 'wall', kitchen: 'counter', 
 /** Example text for a checklist item, or '' when nothing matches. */
 export function itemExample(name = '') {
   const hit = matchRule(name.toLowerCase());
-  return hit ? hit[1] : '';
+  return hit ? t(hit[1]) : '';
 }
 
 export const RENTER_TAG_EXAMPLES = {
