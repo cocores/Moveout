@@ -20,6 +20,11 @@ const ROLES = [
   { id: 'landlord', icon: Building2, title: 'Landlord', desc: 'Inspect and itemize.' },
 ];
 
+// While this screen is open, Clerk's form may move the hash through its own steps (#/create, #/factor-one,
+// #/client-trust…). The router keeps showing this screen for any address it doesn't know meanwhile.
+let open = false;
+export const loginOpen = () => open;
+
 export default function Login() {
   const lang = useLang();
   const [role, setRole] = useState(session().role === 'landlord' ? 'landlord' : 'renter');
@@ -28,6 +33,10 @@ export default function Login() {
   const signedIn = !!useSession().email;
   useEffect(() => {
     accountsKey().then(setClerkKey);
+    open = true;
+    return () => {
+      open = false;
+    };
   }, []);
 
   const pick = (id) => {

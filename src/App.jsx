@@ -6,7 +6,7 @@ import { ArrowUpRight, BookOpen, Building2, Camera, ChevronRight, CircleHelp, Fi
 import { useStore, useRoute, go } from './lib/store';
 import { Badge, Btn, Dot, SaveBadge, Wordmark, cx } from './components/ui';
 import Settings from './Settings';
-import Login from './Login';
+import Login, { loginOpen } from './Login';
 import { useSession } from './lib/session';
 import Resources from './Resources';
 import { setTimestampingEnabled, startAnchoring } from './lib/anchor';
@@ -237,8 +237,9 @@ export default function App() {
   );
 }
 
-// Steps of Clerk's sign-in form change the hash (e.g. #/create, #/factor-one, #/sso-callback); keep them on the login screen.
-const CLERK_STEPS = new Set(['create', 'factor-one', 'factor-two', 'sso-callback', 'verify', 'verify-email-address', 'verify-phone-number', 'continue', 'choose', 'reset-password', 'reset-password-success', 'tasks']);
+// Steps of Clerk's sign-in form change the hash (e.g. #/create, #/factor-one); these also arrive on a fresh load,
+// such as returning from Google. Other unknown addresses stay on the login screen while it's open (see Login.jsx).
+const CLERK_STEPS = new Set(['create', 'factor-one', 'factor-two', 'client-trust', 'sso-callback', 'verify', 'continue', 'choose', 'reset-password', 'reset-password-success', 'tasks']);
 
 function Routes() {
   const { state } = useStore();
@@ -329,5 +330,5 @@ function Routes() {
     if (b === 'issues') return <LandlordIssues unit={unit} />;
   }
 
-  return <NotFound />;
+  return loginOpen() ? <Login /> : <NotFound />;
 }
