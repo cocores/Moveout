@@ -7,6 +7,7 @@ import { deletePhoto } from '../lib/photos';
 import { stateFromAddress } from '../lib/address';
 import { unitStatus, useUnit } from './hooks';
 import LeaseSection from './LeaseSection';
+import { VideoSection } from '../components/Videos';
 import { IssuesRow } from '../renter/ApartmentDashboard';
 
 function Action({ n, title, desc, done, onClick, meta }) {
@@ -41,7 +42,7 @@ export default function UnitDashboard({ unit }) {
 
   const remove = async () => {
     if (!confirm(`Delete ${unit.name}, its inspection photos and lease files from this device?`)) return;
-    for (const p of [...allPhotos(), ...(unit.lease?.docs || []), ...(unit.issues || []).flatMap((i) => i.photos)]) await deletePhoto(p.id);
+    for (const p of [...allPhotos(), ...(unit.lease?.docs || []), ...(unit.issues || []).flatMap((i) => i.photos), ...(unit.videos || [])]) await deletePhoto(p.id);
     update((s) => (s.landlord.units = s.landlord.units.filter((u) => u.id !== unit.id)));
     go('landlord');
   };
@@ -137,6 +138,13 @@ export default function UnitDashboard({ unit }) {
       </div>
 
       <LeaseSection unit={unit} />
+
+      <VideoSection
+        videos={unit.videos}
+        address={unit.address}
+        defaultPhase={!unit.moveInSignoff ? 'movein' : unit.moveOut.startedAt || unit.moveOut.date ? 'moveout' : 'lease'}
+        onChange={(v) => updUnit((u) => (u.videos = v))}
+      />
 
       <div className="flex flex-wrap gap-x-6">
         <button onClick={() => go(`landlord/${unit.id}/rooms`)} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200">

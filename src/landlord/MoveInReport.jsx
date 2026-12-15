@@ -6,6 +6,7 @@ import { DocHeader, DocSection, Fingerprint, KV, Page, ReportPhoto, ReportScreen
 import { UNIT_TEMPLATES, fmtDate, fmtStamp, money } from '../lib/templates';
 import { useUnit } from './hooks';
 import { celebrate } from '../lib/celebrate';
+import { ShareVideosBanner, VideoReportSection } from '../components/Videos';
 
 /** Landlord's signed move-in inspection, sent to the tenant so both sides hold the same baseline. */
 export default function MoveInReport({ unit }) {
@@ -22,6 +23,7 @@ export default function MoveInReport({ unit }) {
     tenant: unit.tenantName,
     signed: signoff?.ts,
     items: unit.rooms.flatMap((r) => r.items.map((i) => [r.name, i.name, i.moveIn.note, i.moveIn.photos.map((p) => p.hash)])),
+    videos: (unit.videos || []).filter((v) => v.phase === 'movein').map((v) => v.hash),
   });
 
   const title = `Move-In Inspection — ${unit.name}`;
@@ -50,21 +52,27 @@ ${company}`;
       emailSubject={`Move-in inspection — ${unit.address}`}
       emailBody={emailBody}
       extraActions={
-        unit.moveInReportSentAt ? (
-          <p className="flex items-center gap-2 text-sm text-emerald-300">
-            <Check size={16} /> Sent to tenant {fmtStamp(unit.moveInReportSentAt)}
-          </p>
-        ) : (
-          <div className="flex items-center gap-3 rounded-2xl bg-zinc-900/70 p-3 pl-4 ring-1 ring-inset ring-white/[0.06]">
-            <p className="flex-1 text-sm leading-snug text-zinc-400">Many states require giving the tenant a copy. Log when you sent it.</p>
-            <Btn variant="secondary" onClick={() => {
-                upd((u) => (u.moveInReportSentAt = Date.now()));
-                celebrate();
-              }}>
-              Mark sent
-            </Btn>
-          </div>
-        )
+        <div className="space-y-4">
+          <ShareVideosBanner videos={unit.videos} phases={['movein']} title={title} />
+          {unit.moveInReportSentAt ? (
+            <p className="flex items-center gap-2 text-sm text-emerald-300">
+              <Check size={16} /> Sent to tenant {fmtStamp(unit.moveInReportSentAt)}
+            </p>
+          ) : (
+            <div className="flex items-center gap-3 rounded-2xl bg-zinc-900/70 p-3 pl-4 ring-1 ring-inset ring-white/[0.06]">
+              <p className="flex-1 text-sm leading-snug text-zinc-400">Many states require giving the tenant a copy. Log when you sent it.</p>
+              <Btn
+                variant="secondary"
+                onClick={() => {
+                  upd((u) => (u.moveInReportSentAt = Date.now()));
+                  celebrate();
+                }}
+              >
+                Mark sent
+              </Btn>
+            </div>
+          )}
+        </div>
       }
     >
       <Page>
@@ -117,13 +125,20 @@ ${company}`;
           </DocSection>
         ))}
 
+        <VideoReportSection videos={unit.videos} phases={['movein']} />
+
         <p className="avoid-break mt-8 max-w-[68ch] text-[12px] text-zinc-600">
-          By signing, the tenant agreed that these photos and notes accurately show the unit’s condition at the start of the tenancy. At move-out the unit will be
-          compared against this report, and normal wear and tear will not be charged.
+          By signing, the tenant agreed that these photos and notes accurately show the unit’s condition at the start of the tenancy. At move-out the unit will
+          be compared against this report, and normal wear and tear will not be charged.
         </p>
 
         <div className="mt-10 grid gap-10 sm:grid-cols-2">
-          <SignatureLine label="Tenant" name={signoff?.name || unit.tenantName} image={signoff?.signature} date={signoff ? fmtDate(new Date(signoff.ts).toISOString()) : ''} />
+          <SignatureLine
+            label="Tenant"
+            name={signoff?.name || unit.tenantName}
+            image={signoff?.signature}
+            date={signoff ? fmtDate(new Date(signoff.ts).toISOString()) : ''}
+          />
           <SignatureLine label="Landlord or agent" name={company} />
         </div>
         <Fingerprint value={fp} generatedAt={generatedAt} />

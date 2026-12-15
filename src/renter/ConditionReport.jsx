@@ -8,18 +8,25 @@ import { EXIT_SHOTS, fmtDate, fmtStamp, money } from '../lib/templates';
 import { lawFor, stateDeadline } from '../lib/stateLaws';
 import { stateFromAddress } from '../lib/address';
 import { IssueLogSection } from '../components/IssueLog';
+import { ShareVideosBanner, VideoReportSection } from '../components/Videos';
 
 export default function ConditionReport({ apt, kind }) {
   const upd = useApt(apt.id);
   const st = renterStats(apt);
   const isIn = kind === 'movein';
   const generatedAt = useMemo(() => Date.now(), []);
-  const exitShots = EXIT_SHOTS.map((s) => ({ ...s, photos: apt.moveOut.shots?.[s.key] || [] })).filter((s) => s.photos.length);
+  const exitShots = EXIT_SHOTS.map((s) => ({
+    ...s,
+    photos: apt.moveOut.shots?.[s.key] || [],
+  })).filter((s) => s.photos.length);
   const fp = useFingerprint({
     kind,
     address: apt.fullAddress,
-    items: apt.rooms.flatMap((r) => r.items.map((i) => [r.name, i.name, i.status, i.tags, i.note, i.photos.map((p) => p.hash), isIn ? null : (i.moveOutPhotos || []).map((p) => p.hash)])),
+    items: apt.rooms.flatMap((r) =>
+      r.items.map((i) => [r.name, i.name, i.status, i.tags, i.note, i.photos.map((p) => p.hash), isIn ? null : (i.moveOutPhotos || []).map((p) => p.hash)]),
+    ),
     exit: isIn ? null : exitShots.map((s) => [s.key, s.photos.map((p) => p.hash)]),
+    videos: (apt.videos || []).filter((v) => v.phase === kind).map((v) => v.hash),
     issues: isIn ? null : (apt.issues || []).map((i) => [i.title, i.reportedOn, i.fixedOn, i.photos.map((p) => p.hash)]),
   });
   const title = `${isIn ? 'Move-In' : 'Move-Out'} Condition Report — ${apt.fullAddress}`;
@@ -64,18 +71,21 @@ ${apt.tenantName || ''}`;
       heading={isIn ? 'Move-in report' : 'Move-out report'}
       subtitle={apt.fullAddress}
       extraActions={
-        sentAt ? (
-          <p className="flex items-center gap-2 text-sm text-emerald-300">
-            <Check size={16} /> Sent to landlord {fmtStamp(sentAt)}
-          </p>
-        ) : (
-          <div className="flex items-center gap-3 rounded-2xl bg-zinc-900/70 p-3 pl-4 ring-1 ring-inset ring-white/[0.06]">
-            <p className="flex-1 text-sm leading-snug text-zinc-400">Emailed it? Log the date to strengthen your paper trail.</p>
-            <Btn variant="secondary" onClick={() => upd((a) => (isIn ? (a.moveIn.sentAt = Date.now()) : (a.moveOut.sentAt = Date.now())))}>
-              Mark sent
-            </Btn>
-          </div>
-        )
+        <div className="space-y-4">
+          <ShareVideosBanner videos={apt.videos} phases={[kind]} title={title} />
+          {sentAt ? (
+            <p className="flex items-center gap-2 text-sm text-emerald-300">
+              <Check size={16} /> Sent to landlord {fmtStamp(sentAt)}
+            </p>
+          ) : (
+            <div className="flex items-center gap-3 rounded-2xl bg-zinc-900/70 p-3 pl-4 ring-1 ring-inset ring-white/[0.06]">
+              <p className="flex-1 text-sm leading-snug text-zinc-400">Emailed it? Log the date to strengthen your paper trail.</p>
+              <Btn variant="secondary" onClick={() => upd((a) => (isIn ? (a.moveIn.sentAt = Date.now()) : (a.moveOut.sentAt = Date.now())))}>
+                Mark sent
+              </Btn>
+            </div>
+          )}
+        </div>
       }
     >
       <Page>
@@ -168,10 +178,11 @@ ${apt.tenantName || ''}`;
                       </div>
                     )}
                   </div>
-                ))
+                )),
             )}
           </div>
         </DocSection>
+        <VideoReportSection videos={apt.videos} phases={[kind]} />
         {!isIn && <IssueLogSection issues={apt.issues} role="renter" />}
       </Page>
 

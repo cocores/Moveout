@@ -1,13 +1,20 @@
 // Documents (leases, receipts, estimates): PDFs and pictures kept on this device in the photo store, so they're
 // backed up, fingerprinted and timestamped like photos. Also recognizes links to leases kept in other apps.
-import { getPhoto, putPhoto, deletePhoto, sha256File } from './photos';
+import { getPhoto, putPhoto, deletePhoto } from './photos';
 import { downloadFile, shareOrDownloadFile } from './exporter';
 import { uid } from './templates';
 
 /** Store kinds that are documents rather than inspection photos. */
-export const DOC_KINDS = ['lease', 'receipt'];
+export const DOC_KINDS = ['lease', 'receipt', 'video'];
 
-const MAX_LEASE_BYTES = 20 * 1024 * 1024;
+const MB = 1024 * 1024;
+const RULES = {
+  lease: { type: /^(application\/pdf|image\/)/, what: 'PDFs and pictures', max: 20 * MB },
+  receipt: { type: /^(application\/pdf|image\/)/, what: 'PDFs and pictures', max: 20 * MB },
+  video: { type: /^video\//, what: 'videos', max: 150 * MB },
+};
+
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 const readDataUrl = (file) =>
   new Promise((resolve, reject) => {
@@ -17,14 +24,17 @@ const readDataUrl = (file) =>
     r.readAsDataURL(file);
   });
 
-/** Stores a document and returns what the record keeps about it. kind: 'lease' | 'receipt'. */
-export async function addDocFile(file, kind = 'lease') {
-  if (!/^(application\/pdf|image\/)/.test(file.type)) throw new Error(`${file.name}: only PDFs and pictures can be added.`);
-  if (file.size > MAX_LEASE_BYTES) throw new Error(`${file.name} is over 20 MB.`);
+/** Stores a document and returns what the record keeps about it. kind: 'lease' | 'receipt' | 'video'. */
+export async function addDocFile(file, kind = 'lease', extra = {}) {
+  const rule = RULES[kind];
+  if (!rule.type.test(file.type)) throw new Error(`${file.name}: only ${rule.what} can be added.`);
+  if (file.size > rule.max) throw new Error(`${file.name} is over ${rule.max / MB} MB.`);
+  // SHA-256 of the file's bytes, so it matches `sha256sum` on the original file.
+  const hash = hex(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
   const dataUrl = await readDataUrl(file);
-  const hash = await sha256File(dataUrl);
-  const doc = { id: uid(kind), name: file.name, type: file.type, size: file.size, hash, addedAt: Date.now() };
+  const doc = { id: uid(kind), name: file.name, type: file.type, size: file.size, hash, addedAt: Date.now(), ...extra };
   await putPhoto({ ...doc, kind, dataUrl, fileHash: hash, takenAt: doc.addedAt });
+  window.dispatchEvent(new Event('ds:photo-added'));
   return doc;
 }
 

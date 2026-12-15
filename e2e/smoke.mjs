@@ -365,6 +365,19 @@ try {
     await p.goto(URL + `#/renter/${id}/report/moveout`);
     await p.waitForSelector('.report-page div:text-is("Move-out")');
   });
+
+  await step('a walkthrough video is kept with the unit and listed in the move-in report', async () => {
+    await p.goto(URL + '#/landlord');
+    await p.click('text=Harbor Lofts #3');
+    await p.setInputFiles('input[aria-label="Video file"]', { name: 'walk.mp4', mimeType: 'video/mp4', buffer: Buffer.from('not really a video') });
+    await p.click('[role=dialog] button:has-text("Move-in")');
+    await p.fill('[role=dialog] input[placeholder="Whole apartment"]', 'Kitchen');
+    await p.click('[role=dialog] button:has-text("Save video")');
+    await p.waitForSelector('text=Move-in · Kitchen');
+    await p.goto(p.url() + '/report');
+    await p.waitForSelector('.report-page >> text=Walkthrough videos');
+    await p.waitForSelector('text=1 walkthrough video can’t go inside the PDF');
+  });
 } finally {
   await browser.close();
   await server.close();

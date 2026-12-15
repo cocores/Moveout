@@ -15,6 +15,7 @@ import { stateFromAddress } from '../lib/address';
 import AddressField from '../components/AddressField';
 import { StateRuleCard } from '../components/StateRule';
 import { PacketReplyCard, TenantReplySection } from './TenantReply';
+import { ShareVideosBanner, VideoReportSection } from '../components/Videos';
 
 export default function DeductionPacket({ unit }) {
   const { state, update } = useStore();
@@ -39,6 +40,7 @@ export default function DeductionPacket({ unit }) {
     deposit,
     items: ls.deductions.map((d) => [d.room, d.name, d.moveOut.status, d.moveOut.tags, d.moveOut.cost, d.moveOut.fullCost, d.moveOut.age, d.moveOut.life, d.moveIn.photos.map((p) => p.hash), d.moveOut.photos.map((p) => p.hash), (d.moveOut.receipts || []).map((r) => r.hash)]),
     interest: interest.amount,
+    videos: (unit.videos || []).filter((v) => v.phase !== 'lease').map((v) => v.hash),
     reply: unit.moveOut.tenantReply ? [unit.moveOut.tenantReply.fp, unit.moveOut.tenantReply.answers] : null,
     issues: (unit.issues || []).map((i) => [i.title, i.reportedOn, i.fixedOn, i.photos.map((p) => p.hash)]),
   });
@@ -135,6 +137,8 @@ ${company}`;
               </Btn>
             </div>
           )}
+
+          <ShareVideosBanner videos={unit.videos} phases={['movein', 'moveout']} title={`Walkthrough videos — ${unit.address}`} />
 
           <PacketReplyCard unit={unit} upd={upd} company={company} interest={interest.amount} />
 
@@ -284,6 +288,7 @@ ${company}`;
           {law ? ` This statement is provided under ${law.statute}, within the ${law.days}-${law.business ? 'business-' : ''}day period it allows.` : ''}
         </p>
 
+        <VideoReportSection videos={unit.videos} phases={['movein', 'moveout']} />
         <IssueLogSection issues={unit.issues} role="landlord" />
         <TenantReplySection reply={unit.moveOut.tenantReply} deductions={ls.deductions} />
 

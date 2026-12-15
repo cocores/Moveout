@@ -4,6 +4,8 @@ import { IconButton, Progress, Screen, cx } from '../components/ui';
 import { fmtDate, fmtStamp, money } from '../lib/templates';
 import { deletePhoto } from '../lib/photos';
 import { stateFromAddress } from '../lib/address';
+import { useApt } from './hooks';
+import { VideoSection } from '../components/Videos';
 
 function Step({ n, title, desc, done, active, onClick, children, last }) {
   return (
@@ -48,6 +50,7 @@ export function IssuesRow({ issues = [], onClick }) {
 
 export default function ApartmentDashboard({ apt }) {
   const { update } = useStore();
+  const upd = useApt(apt.id);
   const st = renterStats(apt);
   const exitShots = Object.values(apt.moveOut.shots || {}).filter((v) => v?.length).length;
   const photos = st.issues.reduce((n, i) => n + i.photos.length, 0);
@@ -57,6 +60,7 @@ export default function ApartmentDashboard({ apt }) {
     for (const r of apt.rooms) for (const i of r.items) for (const p of [...i.photos, ...(i.moveOutPhotos || [])]) await deletePhoto(p.id);
     for (const arr of Object.values(apt.moveOut.shots || {})) for (const p of arr) await deletePhoto(p.id);
     for (const i of apt.issues || []) for (const p of i.photos) await deletePhoto(p.id);
+    for (const v of apt.videos || []) await deletePhoto(v.id);
     update((s) => (s.renter.apartments = s.renter.apartments.filter((a) => a.id !== apt.id)));
     go('renter');
   };
@@ -136,6 +140,15 @@ export default function ApartmentDashboard({ apt }) {
       </div>
 
       <IssuesRow issues={apt.issues} onClick={() => go(`renter/${apt.id}/issues`)} />
+
+      <div className="mt-6">
+        <VideoSection
+          videos={apt.videos}
+          address={apt.fullAddress}
+          defaultPhase={!apt.moveIn.completedAt ? 'movein' : apt.moveOut.date || apt.moveOut.completedAt ? 'moveout' : 'lease'}
+          onChange={(v) => upd((a) => (a.videos = v))}
+        />
+      </div>
 
       <div className="mt-6 flex flex-wrap gap-x-6">
         <button onClick={() => go(`renter/${apt.id}/rooms`)} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200">
