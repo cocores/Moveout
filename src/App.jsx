@@ -188,8 +188,8 @@ function Home() {
 
         <div className="mb-2.5 px-1 text-[13px] font-medium text-zinc-500">{t('I’m a…')}</div>
         <div className="grid grid-cols-2 gap-3">
-          <ModeCard icon={KeyRound} tone="lime" title={t('Renter')} desc={t('Protect your deposit.')} meta={apt ? tn(apt, '{n} place', '{n} places') : ''} onClick={() => go('renter')} />
-          <ModeCard icon={Building2} tone="sky" title={t('Landlord')} desc={t('Inspect and itemize.')} meta={units ? tn(units, '{n} unit', '{n} units') : ''} onClick={() => go('landlord')} />
+          <ModeCard icon={KeyRound} tone="lime" title={t('Renter')} desc={t('Protect your deposit.')} meta={apt ? (state.renter.apartments.every((a) => a.sample) ? t('Sample') : tn(apt, '{n} place', '{n} places')) : ''} onClick={() => go('renter')} />
+          <ModeCard icon={Building2} tone="sky" title={t('Landlord')} desc={t('Inspect and itemize.')} meta={units ? (state.landlord.units.every((u) => u.sample) ? t('Sample') : tn(units, '{n} unit', '{n} units')) : ''} onClick={() => go('landlord')} />
         </div>
 
         <ul className="mt-6 flex flex-wrap gap-2 text-[13px]">

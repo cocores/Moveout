@@ -11,6 +11,8 @@ import { VideoSection } from '../components/Videos';
 import { SaveAllPhotos } from '../components/CameraRoll';
 import { IssuesRow } from '../renter/ApartmentDashboard';
 import { t, tn } from '../lib/i18n';
+import { unitMedia } from '../lib/samples';
+import SampleBanner from '../components/SampleBanner';
 
 function Action({ n, title, desc, done, onClick, meta }) {
   return (
@@ -40,11 +42,10 @@ export default function UnitDashboard({ unit }) {
   const st = unitStatus(unit);
   const deadline = landlordDeadline(unit); // business days and state rules, as in reminders and the packet
 
-  const allPhotos = () => unit.rooms.flatMap((r) => r.items.flatMap((i) => [...i.moveIn.photos, ...i.moveOut.photos, ...(i.moveOut.receipts || [])]));
 
   const remove = async () => {
     if (!confirm(t('Delete {name}, its inspection photos and lease files from this device?', { name: unit.name }))) return;
-    for (const p of [...allPhotos(), ...(unit.lease?.docs || []), ...(unit.issues || []).flatMap((i) => i.photos), ...(unit.videos || [])]) await deletePhoto(p.id);
+    for (const p of unitMedia(unit)) await deletePhoto(p.id);
     update((s) => (s.landlord.units = s.landlord.units.filter((u) => u.id !== unit.id)));
     go('landlord');
   };
@@ -72,6 +73,7 @@ export default function UnitDashboard({ unit }) {
         </IconButton>
       }
     >
+      <SampleBanner role="landlord" record={unit} />
       <div className="mb-8">
         <div className="flex items-center gap-2">
           <Badge tone={st.tone}>{st.label}</Badge>

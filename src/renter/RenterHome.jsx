@@ -4,6 +4,7 @@ import { go, renterStats, useStore } from '../lib/store';
 import { Badge, Btn, Empty, Group, IconButton, Progress, Row, Screen } from '../components/ui';
 import { fmtDate, money } from '../lib/templates';
 import { t } from '../lib/i18n';
+import SampleBanner, { SampleTag } from '../components/SampleBanner';
 
 export default function RenterHome() {
   const { state } = useStore();
@@ -18,6 +19,7 @@ export default function RenterHome() {
         </IconButton>
       }
     >
+      <SampleBanner role="renter" />
       {apts.length === 0 ? (
         <>
           <Empty icon={Home} title={t('Let’s protect that deposit')}>
@@ -37,6 +39,7 @@ export default function RenterHome() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="truncate text-[15px] font-medium tracking-tight">{a.nickname}</span>
+                    {a.sample && <SampleTag />}
                   </div>
                   <div className="truncate text-sm text-zinc-500">{a.fullAddress}</div>
                   <div className="mt-3 flex flex-wrap items-center gap-2">

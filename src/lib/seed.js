@@ -275,6 +275,7 @@ export async function buildSeed() {
 
   const renterApt = {
     id: uid('apt'),
+    sample: true,
     nickname: 'Apt 4B - Move-In Day',
     address: '418 Linden Ave, Portland, OR 97214',
     state: 'OR',
@@ -323,6 +324,7 @@ export async function buildSeed() {
   const units = [
     {
       id: uid('unit'),
+      sample: true,
       name: 'Willow Court #12',
       address: llAddr,
       state: 'TX',
@@ -340,6 +342,7 @@ export async function buildSeed() {
     },
     {
       id: uid('unit'),
+      sample: true,
       name: 'Harbor Lofts #3',
       address: '75 Harbor St, Unit 3, Austin, TX 78701',
       state: 'TX',

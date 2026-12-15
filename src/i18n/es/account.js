@@ -54,4 +54,21 @@ export default {
   'Forgot password?': '¿Olvidaste tu contraseña?',
   'I already have an account': 'Ya tengo una cuenta',
   'Use a different email': 'Usar otro correo',
+  Sample: 'Ejemplo',
+  'Sample content': 'Contenido de ejemplo',
+  'This is a sample': 'Esto es un ejemplo',
+  'You’re looking at sample content': 'Estás viendo contenido de ejemplo',
+  'Made-up example data, including the photos, to show how Move Proof works. It isn’t a real place.':
+    'Datos inventados, fotos incluidas, para mostrar cómo funciona Move Proof. No es un lugar real.',
+  'Places marked Sample are made-up examples to show how Move Proof works. Add your own apartment to get started.':
+    'Los lugares marcados como Ejemplo son inventados para mostrar cómo funciona Move Proof. Agrega tu propio apartamento para empezar.',
+  'Units marked Sample are made-up examples to show how Move Proof works. Add your own unit to get started.':
+    'Las unidades marcadas como Ejemplo son inventadas para mostrar cómo funciona Move Proof. Agrega tu propia unidad para empezar.',
+  'Add my apartment': 'Agregar mi apartamento',
+  'Add my unit': 'Agregar mi unidad',
+  'Remove samples': 'Quitar ejemplos',
+  'Remove the sample apartment and units, and their photos? Your own places stay.':
+    '¿Quitar el apartamento y las unidades de ejemplo, con sus fotos? Tus propios lugares se quedan.',
+  'Without an account you start with sample content to try things out. Remove it anytime.':
+    'Sin cuenta empiezas con contenido de ejemplo para probar. Puedes quitarlo cuando quieras.',
 };

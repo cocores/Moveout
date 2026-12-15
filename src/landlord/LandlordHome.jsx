@@ -4,6 +4,7 @@ import { Badge, Btn, Empty, Group, IconButton, Row, Screen } from '../components
 import { UNIT_TEMPLATES, fmtDate, money } from '../lib/templates';
 import { unitStatus } from './hooks';
 import { t, tn } from '../lib/i18n';
+import SampleBanner, { SampleTag } from '../components/SampleBanner';
 
 export default function LandlordHome() {
   const { state } = useStore();
@@ -20,6 +21,7 @@ export default function LandlordHome() {
         </IconButton>
       }
     >
+      <SampleBanner role="landlord" />
       {units.length === 0 ? (
         <>
           <Empty icon={Building2} title={t('Your first unit goes here')}>
@@ -38,7 +40,10 @@ export default function LandlordHome() {
               <Row key={u.id} onClick={() => go(`landlord/${u.id}`)} className="items-start py-4">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="truncate text-[15px] font-medium tracking-tight">{u.name}</span>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="truncate text-[15px] font-medium tracking-tight">{u.name}</span>
+                      {u.sample && <SampleTag />}
+                    </span>
                     <span className="tabular shrink-0 text-sm text-zinc-400">{money(u.deposit).replace('.00', '')}</span>
                   </div>
                   <div className="truncate text-sm text-zinc-500">

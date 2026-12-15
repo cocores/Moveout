@@ -10,6 +10,8 @@ import { stateFromAddress } from '../lib/address';
 import { useApt } from './hooks';
 import { VideoSection } from '../components/Videos';
 import { t, tn } from '../lib/i18n';
+import { aptMedia } from '../lib/samples';
+import SampleBanner from '../components/SampleBanner';
 
 function Step({ n, title, desc, done, active, onClick, children, last }) {
   return (
@@ -63,10 +65,7 @@ export default function ApartmentDashboard({ apt }) {
 
   const remove = async () => {
     if (!confirm(t('Delete {name} and all of its photos from this device?', { name: apt.nickname }))) return;
-    for (const r of apt.rooms) for (const i of r.items) for (const p of [...i.photos, ...(i.moveOutPhotos || [])]) await deletePhoto(p.id);
-    for (const arr of Object.values(apt.moveOut.shots || {})) for (const p of arr) await deletePhoto(p.id);
-    for (const i of apt.issues || []) for (const p of i.photos) await deletePhoto(p.id);
-    for (const v of apt.videos || []) await deletePhoto(v.id);
+    for (const p of aptMedia(apt)) await deletePhoto(p.id);
     update((s) => (s.renter.apartments = s.renter.apartments.filter((a) => a.id !== apt.id)));
     go('renter');
   };
@@ -120,6 +119,7 @@ export default function ApartmentDashboard({ apt }) {
         </IconButton>
       }
     >
+      <SampleBanner role="renter" record={apt} />
       <div className="mb-8">
         <div className="text-sm text-zinc-400">{apt.fullAddress}</div>
         <div className="mt-5 grid grid-cols-3 divide-x divide-white/[0.06] rounded-2xl bg-zinc-900/70 py-4 ring-1 ring-inset ring-white/[0.06]">

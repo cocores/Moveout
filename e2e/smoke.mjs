@@ -544,6 +544,26 @@ try {
     clerkOn = false;
   });
 
+  await step('sample content is marked as sample and can be removed', async () => {
+    const d = await phone();
+    await d.goto(URL);
+    await d.waitForSelector('text=I’m a…', { timeout: 30000 });
+    await d.goto(URL + '#/renter');
+    await d.waitForSelector('text=You’re looking at sample content', { timeout: 30000 });
+    assert.equal(await d.getByText('Sample', { exact: true }).count(), 1, 'the sample apartment is tagged');
+    await d.click('text=Apt 4B - Move-In Day');
+    await d.waitForSelector('text=This is a sample');
+    await d.goto(URL + '#/landlord');
+    await d.waitForSelector('text=Units marked Sample are made-up examples');
+    await d.click('button:has-text("Remove samples")'); // the confirm is accepted
+    await d.waitForSelector('text=You’re looking at sample content', { state: 'detached', timeout: 30000 });
+    const s = await d.evaluate(() => JSON.parse(localStorage.getItem('deposit-shield-state-v1')));
+    assert.equal(s.renter.apartments.length + s.landlord.units.length, 0, 'all samples removed');
+    await d.goto(URL + '#/renter');
+    await d.waitForSelector('text=Let’s protect that deposit');
+    await d.context().close();
+  });
+
   await step('the sign-in form handles a wrong password and creating an account with an emailed code', async () => {
     clerkOn = true;
     const f = await phone();

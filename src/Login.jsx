@@ -117,6 +117,7 @@ export default function Login() {
               {role === 'landlord' ? t('Continue as landlord without an account') : t('Continue as renter without an account')}
             </Btn>
           )}
+          {!(clerkKey && signedIn) && <p className="text-center text-xs leading-relaxed text-zinc-500">{t('Without an account you start with sample content to try things out. Remove it anytime.')}</p>}
         </div>
       </div>
     </main>

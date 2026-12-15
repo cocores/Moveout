@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { buildSeed } from './seed';
 import { clearPhotos } from './photos';
 import { storageSuffix } from './session';
+import { markSamples } from './samples';
 
 const KEY = 'deposit-shield-state-v1' + storageSuffix(); // per account (see session.js)
 const Ctx = createContext(null);
@@ -10,7 +11,7 @@ const Ctx = createContext(null);
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? JSON.parse(raw) : null;
+    return raw ? markSamples(JSON.parse(raw)) : null;
   } catch {
     return null;
   }
