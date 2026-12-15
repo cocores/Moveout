@@ -7,6 +7,7 @@ import { IssueLogSection } from '../components/IssueLog';
 import { DocHeader, DocSection, Fingerprint, KV, Page, ReportPhoto, ReportScreen, SignatureLine, useFingerprint } from '../components/Report';
 import { addDays, fmtDate, fmtStamp, money, todayISO } from '../lib/templates';
 import { useUnit } from './hooks';
+import { shareDocs } from '../lib/documents';
 import { celebrate } from '../lib/celebrate';
 import { LAW_DISCLAIMER, lawFor, stateDeadline } from '../lib/stateLaws';
 import { stateFromAddress } from '../lib/address';
@@ -32,10 +33,11 @@ export default function DeductionPacket({ unit }) {
   const fp = useFingerprint({
     unit: unit.address,
     deposit,
-    items: ls.deductions.map((d) => [d.room, d.name, d.moveOut.status, d.moveOut.tags, d.moveOut.cost, d.moveOut.fullCost, d.moveOut.age, d.moveOut.life, d.moveIn.photos.map((p) => p.hash), d.moveOut.photos.map((p) => p.hash)]),
+    items: ls.deductions.map((d) => [d.room, d.name, d.moveOut.status, d.moveOut.tags, d.moveOut.cost, d.moveOut.fullCost, d.moveOut.age, d.moveOut.life, d.moveIn.photos.map((p) => p.hash), d.moveOut.photos.map((p) => p.hash), (d.moveOut.receipts || []).map((r) => r.hash)]),
     issues: (unit.issues || []).map((i) => [i.title, i.reportedOn, i.fixedOn, i.photos.map((p) => p.hash)]),
   });
 
+  const pdfReceipts = ls.deductions.flatMap((d) => (d.moveOut.receipts || []).filter((r) => r.type === 'application/pdf'));
   const isDepreciated = (mo) => mo.life && mo.age != null && mo.age !== '' && Number(mo.fullCost) !== Number(mo.cost);
   const anyDepreciated = ls.deductions.some((d) => isDepreciated(d.moveOut));
   const label = (d) => book.find((p) => p.id === d.moveOut.priceId)?.label || 'Custom charge';
@@ -95,6 +97,17 @@ ${company}`;
               </span>
             )}
           </div>
+
+          {pdfReceipts.length > 0 && (
+            <div className="flex items-center gap-3 rounded-2xl bg-zinc-900/70 p-3 pl-4 ring-1 ring-inset ring-white/[0.06]">
+              <p className="flex-1 text-sm leading-snug text-zinc-400">
+                {pdfReceipts.length} PDF receipt{pdfReceipts.length > 1 ? 's' : ''} can’t go inside the packet PDF. Send {pdfReceipts.length > 1 ? 'them' : 'it'} with it.
+              </p>
+              <Btn variant="secondary" onClick={() => shareDocs(pdfReceipts, `Receipts — ${unit.address}`)}>
+                Share
+              </Btn>
+            </div>
+          )}
 
           {unit.moveOut.packetSentAt ? (
             <p className="flex items-center gap-2 px-1 text-sm text-emerald-300">
@@ -225,6 +238,7 @@ ${company}`;
                         {money(d.moveOut.fullCost)} new · {d.moveOut.age} of {d.moveOut.life} yr useful life used
                       </div>
                     )}
+                    {d.moveOut.receipts?.length > 0 && <div className="mt-0.5 text-zinc-500">Receipt attached ({d.moveOut.receipts.length})</div>}
                   </td>
                   <td className="tabular py-2.5 text-right font-medium text-zinc-900">{money(d.moveOut.cost)}</td>
                 </tr>
@@ -301,6 +315,23 @@ ${company}`;
                       {d.moveOut.photos.slice(1).map((p) => (
                         <ReportPhoto key={p.id} id={p.id} />
                       ))}
+                    </div>
+                  )}
+                  {d.moveOut.receipts?.length > 0 && (
+                    <div className="mt-3">
+                      <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">Receipts and estimates</div>
+                      <div className="grid grid-cols-2 gap-4">
+                        {d.moveOut.receipts.map((r) =>
+                          r.type.startsWith('image/') ? (
+                            <ReportPhoto key={r.id} id={r.id} label={r.name} />
+                          ) : (
+                            <div key={r.id} className="rounded-[3px] border border-zinc-200 p-3 text-[11px] text-zinc-600">
+                              <div className="font-medium text-zinc-900">{r.name}</div>
+                              PDF, sent with this packet · fingerprint <span className="font-mono">{r.hash.slice(0, 16)}</span>
+                            </div>
+                          )
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>

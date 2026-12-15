@@ -1,7 +1,11 @@
-// Lease documents for landlord units: files kept on this device (in the photo store, so they're backed up,
-// fingerprinted and timestamped like photos) and links to leases kept in other apps.
+// Documents (leases, receipts, estimates): PDFs and pictures kept on this device in the photo store, so they're
+// backed up, fingerprinted and timestamped like photos. Also recognizes links to leases kept in other apps.
 import { getPhoto, putPhoto, deletePhoto, sha256File } from './photos';
+import { downloadFile, shareOrDownloadFile } from './exporter';
 import { uid } from './templates';
+
+/** Store kinds that are documents rather than inspection photos. */
+export const DOC_KINDS = ['lease', 'receipt'];
 
 const MAX_LEASE_BYTES = 20 * 1024 * 1024;
 
@@ -13,24 +17,55 @@ const readDataUrl = (file) =>
     r.readAsDataURL(file);
   });
 
-/** Stores a lease file and returns what the unit keeps about it. */
-export async function addLeaseFile(file) {
+/** Stores a document and returns what the record keeps about it. kind: 'lease' | 'receipt'. */
+export async function addDocFile(file, kind = 'lease') {
   if (!/^(application\/pdf|image\/)/.test(file.type)) throw new Error(`${file.name}: only PDFs and pictures can be added.`);
   if (file.size > MAX_LEASE_BYTES) throw new Error(`${file.name} is over 20 MB.`);
   const dataUrl = await readDataUrl(file);
   const hash = await sha256File(dataUrl);
-  const doc = { id: uid('lease'), name: file.name, type: file.type, size: file.size, hash, addedAt: Date.now() };
-  await putPhoto({ ...doc, kind: 'lease', dataUrl, fileHash: hash, takenAt: doc.addedAt });
+  const doc = { id: uid(kind), name: file.name, type: file.type, size: file.size, hash, addedAt: Date.now() };
+  await putPhoto({ ...doc, kind, dataUrl, fileHash: hash, takenAt: doc.addedAt });
   return doc;
 }
 
-export async function leaseBlob(id) {
+async function docBlob(id) {
   const rec = await getPhoto(id);
   if (!rec) return null;
   return (await fetch(rec.dataUrl)).blob();
 }
 
-export const removeLeaseFile = deletePhoto;
+export const removeDocFile = deletePhoto;
+
+/** Opens a stored document in a new tab (or shares it where tabs can't open). Call from a tap. */
+export async function openDoc(doc) {
+  const win = window.open('', '_blank'); // opened during the tap, so it isn't blocked as a popup
+  const blob = await docBlob(doc.id);
+  if (!blob) return win?.close();
+  if (win) win.location.href = URL.createObjectURL(blob);
+  else shareOrDownloadFile(new File([blob], doc.name, { type: doc.type }), doc.name);
+}
+
+export async function shareDoc(doc) {
+  const blob = await docBlob(doc.id);
+  if (blob) shareOrDownloadFile(new File([blob], doc.name, { type: doc.type }), doc.name);
+}
+
+/** Shares several documents in one share sheet, or downloads each where sharing files isn't supported. */
+export async function shareDocs(docs, title) {
+  const files = [];
+  for (const d of docs) {
+    const blob = await docBlob(d.id);
+    if (blob) files.push(new File([blob], d.name, { type: d.type }));
+  }
+  if (navigator.canShare?.({ files })) {
+    try {
+      return await navigator.share({ files, title });
+    } catch (e) {
+      if (e?.name === 'AbortError') return;
+    }
+  }
+  files.forEach(downloadFile);
+}
 
 // Apps where leases are commonly signed or stored, recognized by the link's host.
 const PROVIDERS = [

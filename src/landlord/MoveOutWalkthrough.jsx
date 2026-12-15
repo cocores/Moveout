@@ -9,6 +9,7 @@ import { LANDLORD_TAG_EXAMPLES, STATUS_EXAMPLES, itemExample, itemSample } from 
 import Explain, { OptionList } from '../components/Explain';
 import RoomIcon, { RoomHeader } from '../components/RoomIcon';
 import SampleButton from '../components/Samples';
+import Receipts from './Receipts';
 import { celebrate, useCompletionCheer } from '../lib/celebrate';
 
 
@@ -66,7 +67,7 @@ export default function MoveOutWalkthrough({ unit }) {
   const markOk = (room, item) =>
     upd((u) => {
       const it = findItem(u, room.id, item.id);
-      it.moveOut = { ...emptyMoveOut(), photos: it.moveOut.photos, status: 'ok', at: Date.now() };
+      it.moveOut = { ...emptyMoveOut(), photos: it.moveOut.photos, receipts: it.moveOut.receipts || [], status: 'ok', at: Date.now() };
     });
 
   const markRoomOk = (room) =>
@@ -477,6 +478,8 @@ export default function MoveOutWalkthrough({ unit }) {
                 placeholder="Tap the mic and describe it"
               />
             </div>
+
+            <Receipts docs={sItem.moveOut.receipts} onChange={(docs) => upd((u) => (findItem(u, sRoom.id, sItem.id).moveOut.receipts = docs))} />
 
             <button
               onClick={() => {

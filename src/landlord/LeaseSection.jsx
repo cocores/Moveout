@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react';
 import { ExternalLink, FileText, Link2, Loader2, Paperclip, Share, Trash2 } from 'lucide-react';
 import { BottomSheet, Btn, Field, Group, IconButton, Row } from '../components/ui';
-import { PROVIDER_NAMES, addLeaseFile, fmtBytes, leaseBlob, parseLeaseLink, removeLeaseFile } from '../lib/leases';
-import { shareOrDownloadFile } from '../lib/exporter';
+import { PROVIDER_NAMES, addDocFile, fmtBytes, openDoc, parseLeaseLink, removeDocFile, shareDoc } from '../lib/documents';
 import { fmtDate, uid } from '../lib/templates';
 import { useUnit } from './hooks';
 
@@ -21,7 +20,7 @@ export default function LeaseSection({ unit }) {
     const added = [];
     for (const f of files) {
       try {
-        added.push(await addLeaseFile(f));
+        added.push(await addDocFile(f, 'lease'));
       } catch (e) {
         setError(e.message);
       }
@@ -30,22 +29,9 @@ export default function LeaseSection({ unit }) {
     setBusy(false);
   };
 
-  const open = async (doc) => {
-    const win = window.open('', '_blank'); // opened during the tap, so it isn't blocked as a popup
-    const blob = await leaseBlob(doc.id);
-    if (!blob) return win?.close();
-    if (win) win.location.href = URL.createObjectURL(blob);
-    else shareOrDownloadFile(new File([blob], doc.name, { type: doc.type }), doc.name);
-  };
-
-  const share = async (doc) => {
-    const blob = await leaseBlob(doc.id);
-    if (blob) shareOrDownloadFile(new File([blob], doc.name, { type: doc.type }), doc.name);
-  };
-
   const removeDoc = async (doc) => {
     if (!confirm(`Delete “${doc.name}” from this device?`)) return;
-    await removeLeaseFile(doc.id);
+    await removeDocFile(doc.id);
     upd((u) => (u.lease.docs = u.lease.docs.filter((d) => d.id !== doc.id)));
   };
 
@@ -64,7 +50,7 @@ export default function LeaseSection({ unit }) {
       )}
       {lease.docs.map((d) => (
         <div key={d.id} className="flex items-center">
-          <Row onClick={() => open(d)} className="min-w-0 flex-1 pr-1">
+          <Row onClick={() => openDoc(d)} className="min-w-0 flex-1 pr-1">
             <FileText size={18} className="shrink-0 text-zinc-400" />
             <div className="min-w-0 flex-1">
               <div className="truncate text-[15px]">{d.name}</div>
@@ -73,7 +59,7 @@ export default function LeaseSection({ unit }) {
               </div>
             </div>
           </Row>
-          <IconButton label={`Share ${d.name}`} className="h-11 w-11 text-zinc-400" onClick={() => share(d)}>
+          <IconButton label={`Share ${d.name}`} className="h-11 w-11 text-zinc-400" onClick={() => shareDoc(d)}>
             <Share size={16} />
           </IconButton>
           <IconButton label={`Delete ${d.name}`} className="mr-1 h-11 w-11 text-zinc-500" onClick={() => removeDoc(d)}>

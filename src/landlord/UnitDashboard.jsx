@@ -37,7 +37,7 @@ export default function UnitDashboard({ unit }) {
   const st = unitStatus(unit);
   const deadline = landlordDeadline(unit); // business days and state rules, as in reminders and the packet
 
-  const allPhotos = () => unit.rooms.flatMap((r) => r.items.flatMap((i) => [...i.moveIn.photos, ...i.moveOut.photos]));
+  const allPhotos = () => unit.rooms.flatMap((r) => r.items.flatMap((i) => [...i.moveIn.photos, ...i.moveOut.photos, ...(i.moveOut.receipts || [])]));
 
   const remove = async () => {
     if (!confirm(`Delete ${unit.name}, its inspection photos and lease files from this device?`)) return;
@@ -48,7 +48,7 @@ export default function UnitDashboard({ unit }) {
 
   const resetMoveOut = async () => {
     if (!confirm('Clear the move-out inspection for this unit? Move-in baseline is kept.')) return;
-    for (const r of unit.rooms) for (const i of r.items) for (const p of i.moveOut.photos) await deletePhoto(p.id);
+    for (const r of unit.rooms) for (const i of r.items) for (const p of [...i.moveOut.photos, ...(i.moveOut.receipts || [])]) await deletePhoto(p.id);
     updUnit((u) => {
       u.rooms.forEach((r) => {
         r.roomOk = false;

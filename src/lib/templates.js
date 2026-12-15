@@ -336,7 +336,7 @@ export const LL_ROOMS = {
 };
 
 /** A landlord item's move-out record before anything is recorded. */
-export const emptyMoveOut = () => ({ status: null, tags: [], photos: [], note: '', priceId: null, cost: 0, fullCost: 0, age: null, life: null, at: null });
+export const emptyMoveOut = () => ({ status: null, tags: [], photos: [], note: '', priceId: null, cost: 0, fullCost: 0, age: null, life: null, at: null, receipts: [] });
 
 export const newLandlordItem = (name, dmg = 'pb_wall', miss = dmg) => ({
   id: uid('item'),

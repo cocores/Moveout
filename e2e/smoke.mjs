@@ -93,6 +93,12 @@ try {
     await p.selectOption('[aria-label="Price book item"]', 'pb_wall');
     await p.fill('[aria-label="Age of the item in years"]', '3');
     await p.waitForSelector('[role=dialog] >> text=$37.50');
+    await p.setInputFiles('input[aria-label="Receipt files"]', { name: 'Paint invoice.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF\n') });
+    await p.waitForSelector('[role=dialog] >> text=Paint invoice.pdf');
+    await p.click('[role=dialog] button:has-text("Save deduction")');
+    await p.goto(p.url().replace('/moveout', '/packet'));
+    await p.waitForSelector('.report-page >> text=Paint invoice.pdf');
+    await p.waitForSelector('text=1 PDF receipt can’t go inside the packet PDF');
   });
 
   await step('deduction packet cites Texas law and exports a PDF', async () => {

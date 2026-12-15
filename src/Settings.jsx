@@ -8,6 +8,7 @@ import { downloadFile } from './lib/exporter';
 import { buildBackup, readBackup, restoreBackup } from './lib/backup';
 import { shareOrDownloadFile } from './lib/exporter';
 import { getAllPhotos } from './lib/photos';
+import { DOC_KINDS } from './lib/documents';
 import { runAnchors, setTimestampingEnabled } from './lib/anchor';
 import Explain from './components/Explain';
 import { fmtStamp } from './lib/templates';
@@ -48,7 +49,7 @@ export default function Settings() {
   const [theme, setTheme] = useState(getThemePref);
 
   const refresh = useCallback(async () => {
-    const photos = (await getAllPhotos()).filter((p) => p.kind !== 'lease');
+    const photos = (await getAllPhotos()).filter((p) => !DOC_KINDS.includes(p.kind));
     setCounts({
       total: photos.length,
       confirmed: photos.filter((p) => p.ots?.status === 'confirmed').length,

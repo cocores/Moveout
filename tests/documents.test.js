@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fmtBytes, parseLeaseLink } from '../src/lib/leases';
+import { fmtBytes, parseLeaseLink } from '../src/lib/documents';
 
 describe('parseLeaseLink', () => {
   it.each([
