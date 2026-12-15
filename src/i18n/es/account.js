@@ -71,4 +71,6 @@ export default {
     '¿Quitar el apartamento y las unidades de ejemplo, con sus fotos? Tus propios lugares se quedan.',
   'Without an account you start with sample content to try things out. Remove it anytime.':
     'Sin cuenta empiezas con contenido de ejemplo para probar. Puedes quitarlo cuando quieras.',
+  'This sign-in step isn’t available in the app yet. Finish it on the website, then sign in here again.':
+    'Este paso de inicio de sesión aún no está disponible en la app. Termínalo en el sitio web y vuelve a iniciar sesión aquí.',
 };

@@ -1,14 +1,24 @@
 import { verifyToken } from '@clerk/backend';
 import { accountHandlers } from '../server/account.js';
 import { blobStore } from '../server/blobStore.js';
-import { NATIVE_ORIGINS, withCors } from '../server/cors.js';
+import { withCors } from '../server/cors.js';
+
+const claims = (jwt) => {
+  try {
+    return JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString());
+  } catch {
+    return {};
+  }
+};
 
 async function verify(req) {
   const m = (req.headers.get('authorization') || '').match(/^Bearer (\S+)$/);
   if (!m || !process.env.CLERK_SECRET_KEY) return null;
-  // Tokens from the iPhone app name its own origin as the authorized party.
-  const parties = [new URL(req.url).origin, process.env.APP_URL, ...NATIVE_ORIGINS].filter(Boolean);
-  const payload = await verifyToken(m[1], { secretKey: process.env.CLERK_SECRET_KEY, authorizedParties: parties });
+  const parties = [new URL(req.url).origin, process.env.APP_URL].filter(Boolean);
+  // Browser tokens name the site they were issued to (azp), which must be ours. Tokens from the iPhone app (Clerk's
+  // native mode, as in its mobile SDKs) have no site and no azp; the signature and expiry are still checked.
+  const native = !claims(m[1]).azp;
+  const payload = await verifyToken(m[1], { secretKey: process.env.CLERK_SECRET_KEY, authorizedParties: native ? undefined : parties });
   return payload.sub || null;
 }
 

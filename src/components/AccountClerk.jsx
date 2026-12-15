@@ -11,6 +11,7 @@ import { go, useStore } from '../lib/store';
 import { restoreBackup } from '../lib/backup';
 import { fmtStamp } from '../lib/templates';
 import { getLang, t } from '../lib/i18n';
+import { NATIVE_AUTH } from '../lib/clerkNative';
 import { session, setSession } from '../lib/session';
 import { accountKeys, adoptReminderKey, cloudSettings, enableCloud, fetchCloudBackup, saveToAccount, setAccountSession } from '../lib/cloud';
 
@@ -30,6 +31,7 @@ const Provider = ({ publishableKey, children }) => (
     localization={getLang() === 'es' ? esES : undefined}
     routerPush={navigate(false)}
     routerReplace={navigate(true)}
+    standardBrowser={!NATIVE_AUTH}
   >
     {children}
   </ClerkProvider>
@@ -77,6 +79,16 @@ function Login({ role, touched, onRole, onContinue }) {
     );
   // Back from Google or Apple: Clerk finishes the sign-in, then returns to the login screen.
   if (location.hash.startsWith('#/sso-callback')) return <AuthenticateWithRedirectCallback signInForceRedirectUrl={loginUrl()} signUpForceRedirectUrl={loginUrl()} />;
+  // In the iPhone app Clerk runs without its own screens, so a step the app's form doesn't handle can't be shown.
+  if (!isSignedIn && fallback && NATIVE_AUTH)
+    return (
+      <div className="space-y-3 text-center text-sm text-zinc-500">
+        <p>{t('This sign-in step isn’t available in the app yet. Finish it on the website, then sign in here again.')}</p>
+        <Btn variant="secondary" className="w-full" onClick={() => setFallback(false)}>
+          {t('Back')}
+        </Btn>
+      </div>
+    );
   if (!isSignedIn && fallback)
     return (
       <div className="flex justify-center">
