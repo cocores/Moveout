@@ -3,6 +3,7 @@ import { Bell, CalendarPlus, Download, HardDrive, Loader2, Monitor, Moon, Refres
 import { useStore } from './lib/store';
 import { Badge, Btn, Group, Row, Screen, Segmented, cx } from './components/ui';
 import { getThemePref, setThemePref } from './lib/theme';
+import { setLang, useLang } from './lib/i18n';
 import { buildIcs, buildReminders, notifyDue } from './lib/reminders';
 import { downloadFile } from './lib/exporter';
 import { buildBackup, readBackup, restoreBackup } from './lib/backup';
@@ -47,6 +48,7 @@ export default function Settings() {
   const [msg, setMsg] = useState('');
   const fileInput = useRef(null);
   const [theme, setTheme] = useState(getThemePref);
+  const lang = useLang();
 
   const refresh = useCallback(async () => {
     const photos = (await getAllPhotos()).filter((p) => !DOC_KINDS.includes(p.kind));
@@ -149,6 +151,22 @@ export default function Settings() {
             ]}
           />
         </div>
+      </Group>
+
+      <Group title="Language · Idioma">
+        <div className="p-1">
+          <Segmented
+            value={lang}
+            onChange={setLang}
+            options={[
+              { value: 'en', label: 'English' },
+              { value: 'es', label: 'Español' },
+            ]}
+          />
+        </div>
+        <p className="px-4 pb-3 pt-1 text-xs leading-relaxed text-zinc-500">
+          Reports, packets and letters stay in English, because they go to the other side or a US court.
+        </p>
       </Group>
 
       <Group title="Reminders">

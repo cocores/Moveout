@@ -16,6 +16,7 @@ import MoveOutMode from './renter/MoveOutMode';
 import ConditionReport from './renter/ConditionReport';
 import DisputeGenerator from './renter/DisputeGenerator';
 import RoommateSplit from './renter/RoommateSplit';
+import { setLang, t, tn, useLang } from './lib/i18n';
 import RenterRooms from './renter/RoomsEditor';
 import LandlordHome from './landlord/LandlordHome';
 import UnitSetup from './landlord/UnitSetup';
@@ -44,9 +45,9 @@ function NotFound() {
   return (
     <main className="grid min-h-dvh place-items-center bg-zinc-950 p-6 text-center text-zinc-100">
       <div>
-        <h1 className="mb-2 text-xl font-semibold">Page not found</h1>
-        <p className="mb-5 text-zinc-400">This page doesn’t exist. It may have been deleted.</p>
-        <Btn onClick={() => go('')}>Go home</Btn>
+        <h1 className="mb-2 text-xl font-semibold">{t('Page not found')}</h1>
+        <p className="mb-5 text-zinc-400">{t('This page doesn’t exist. It may have been deleted.')}</p>
+        <Btn onClick={() => go('')}>{t('Go home')}</Btn>
       </div>
     </main>
   );
@@ -76,11 +77,11 @@ const MODE_TONES = {
 };
 
 function ModeCard({ icon: Icon, title, desc, meta, tone, onClick }) {
-  const t = MODE_TONES[tone];
+  const tc = MODE_TONES[tone];
   return (
-    <button onClick={onClick} className={cx('press hover-wiggle group relative flex min-h-40 flex-col rounded-3xl p-4 text-left ring-1 ring-inset', t.card)}>
+    <button onClick={onClick} className={cx('press hover-wiggle group relative flex min-h-40 flex-col rounded-3xl p-4 text-left ring-1 ring-inset', tc.card)}>
       <div className="flex items-start justify-between">
-        <span className={cx('wiggle-target grid h-12 w-12 place-items-center rounded-2xl shadow-lg', t.tile)}>
+        <span className={cx('wiggle-target grid h-12 w-12 place-items-center rounded-2xl shadow-lg', tc.tile)}>
           <Icon size={22} strokeWidth={2} />
         </span>
         <ArrowUpRight size={20} className="text-zinc-500 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
@@ -115,7 +116,7 @@ function ComingUp({ state }) {
   if (!items.length) return null;
   return (
     <div>
-      <div className="mb-2 px-1 text-[13px] font-medium text-zinc-500">Coming up</div>
+      <div className="mb-2 px-1 text-[13px] font-medium text-zinc-500">{t('Coming up')}</div>
       <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
         {items.map((r) => (
           <button key={r.id} onClick={() => go(r.to)} className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition active:bg-white/[0.04]">
@@ -126,7 +127,7 @@ function ComingUp({ state }) {
             </div>
             {r.days != null && (
               <span className={`tabular shrink-0 text-sm ${r.days < 0 ? 'text-red-300' : r.days <= 7 ? 'text-amber-300' : 'text-zinc-500'}`}>
-                {r.days < 0 ? `${-r.days}d late` : r.days === 0 ? 'Today' : r.days <= 60 ? `${r.days}d` : fmtDate(r.date)}
+                {r.days < 0 ? t('{n}d late', { n: -r.days }) : r.days === 0 ? t('Today') : r.days <= 60 ? t('{n}d', { n: r.days }) : fmtDate(r.date)}
               </span>
             )}
             <ChevronRight size={18} className="shrink-0 text-zinc-600" />
@@ -143,29 +144,36 @@ function Home() {
   const backupDue = !lastBackup || Date.now() - lastBackup > 7 * 864e5;
   const apt = state.renter.apartments.length;
   const units = state.landlord.units.length;
+  const lang = useLang();
   return (
     <main className="min-h-dvh bg-zinc-950 px-5 pb-12 pt-[max(1.25rem,env(safe-area-inset-top))] text-zinc-100">
       <div className="mx-auto max-w-xl">
-        <div className="flex h-12 items-center">
+        <div className="flex h-12 items-center justify-between">
           <Wordmark size={26} />
+          <button
+            onClick={() => setLang(lang === 'es' ? 'en' : 'es')}
+            lang={lang === 'es' ? 'en' : 'es'}
+            className="min-h-11 rounded-full px-3 text-sm font-medium text-zinc-400 ring-1 ring-inset ring-white/10 active:text-zinc-200"
+          >
+            {lang === 'es' ? 'English' : 'Español'}
+          </button>
         </div>
 
         <div className="pb-8 pt-10">
           <h1 className="text-[36px] font-semibold leading-[1.05] tracking-[-0.035em]">
-            Snap it at move{"\u2011"}in.
+            {t('Snap it at move‑in.')}
             <br />
-            <span className="text-[var(--brand)]">Get it back</span>{' '}
-            <span className="text-zinc-500">at move{"\u2011"}out.</span>
+            <span className="text-[var(--brand)]">{t('Get it back')}</span> <span className="text-zinc-500">{t('at move‑out.')}</span>
           </h1>
           <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-zinc-400">
-            Time-stamped move-in and move-out inspections that hold up when a security deposit is on the line.
+            {t('Time-stamped move-in and move-out inspections that hold up when a security deposit is on the line.')}
           </p>
         </div>
 
-        <div className="mb-2.5 px-1 text-[13px] font-medium text-zinc-500">I’m a…</div>
+        <div className="mb-2.5 px-1 text-[13px] font-medium text-zinc-500">{t('I’m a…')}</div>
         <div className="grid grid-cols-2 gap-3">
-          <ModeCard icon={KeyRound} tone="lime" title="Renter" desc="Protect your deposit." meta={apt ? `${apt} place${apt > 1 ? 's' : ''}` : ''} onClick={() => go('renter')} />
-          <ModeCard icon={Building2} tone="sky" title="Landlord" desc="Inspect and itemize." meta={units ? `${units} unit${units > 1 ? 's' : ''}` : ''} onClick={() => go('landlord')} />
+          <ModeCard icon={KeyRound} tone="lime" title={t('Renter')} desc={t('Protect your deposit.')} meta={apt ? tn(apt, '{n} place', '{n} places') : ''} onClick={() => go('renter')} />
+          <ModeCard icon={Building2} tone="sky" title={t('Landlord')} desc={t('Inspect and itemize.')} meta={units ? tn(units, '{n} unit', '{n} units') : ''} onClick={() => go('landlord')} />
         </div>
 
         <ul className="mt-6 flex flex-wrap gap-2 text-[13px]">
@@ -175,7 +183,7 @@ function Home() {
             [Stamp, 'Bitcoin timestamps', 'timestamp'],
           ].map(([I, label, term]) => (
             <li key={label}>
-              <ExplainChip icon={I} label={label} term={term} />
+              <ExplainChip icon={I} label={t(label)} term={term} />
             </li>
           ))}
         </ul>
@@ -185,12 +193,12 @@ function Home() {
         </div>
 
         <div className="mt-8 divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
-          <ModeRow icon={BookOpen} title="Resources" desc="Deposit law by state, guides and letters." meta="" onClick={() => go('resources/renter/_/home')} />
+          <ModeRow icon={BookOpen} title={t('Resources')} desc={t('Deposit law by state, guides and letters.')} meta="" onClick={() => go('resources/renter/_/home')} />
           <ModeRow
             icon={ShieldCheck}
-            title="Settings"
-            desc={lastBackup ? 'Backup, timestamps, appearance.' : 'Photos live only on this phone. Save a backup.'}
-            meta={backupDue ? <Badge tone="issue">Backup due</Badge> : ''}
+            title={t('Settings')}
+            desc={lastBackup ? t('Backup, timestamps, appearance, language.') : t('Photos live only on this phone. Save a backup.')}
+            meta={backupDue ? <Badge tone="issue">{t('Backup due')}</Badge> : ''}
             onClick={() => go('settings')}
           />
         </div>
@@ -204,6 +212,11 @@ function Home() {
 }
 
 export default function App() {
+  const lang = useLang();
+  return <Routes key={lang} />;
+}
+
+function Routes() {
   const { state } = useStore();
   const r = useRoute();
   const ready = !!state;
@@ -232,7 +245,7 @@ export default function App() {
     return (
       <div className="grid min-h-dvh place-items-center bg-zinc-950 text-zinc-400">
         <div className="flex items-center gap-3 text-sm">
-          <Loader2 size={16} className="animate-spin" /> Preparing sample data…
+          <Loader2 size={16} className="animate-spin" /> {t('Preparing sample data…')}
         </div>
       </div>
     );
