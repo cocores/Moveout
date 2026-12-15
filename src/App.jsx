@@ -15,6 +15,7 @@ import MoveInWalkthrough from './renter/MoveInWalkthrough';
 import MoveOutMode from './renter/MoveOutMode';
 import ConditionReport from './renter/ConditionReport';
 import DisputeGenerator from './renter/DisputeGenerator';
+import RoommateSplit from './renter/RoommateSplit';
 import RenterRooms from './renter/RoomsEditor';
 import LandlordHome from './landlord/LandlordHome';
 import UnitSetup from './landlord/UnitSetup';
@@ -258,6 +259,7 @@ export default function App() {
     if (b === 'rooms') return <RenterRooms apt={apt} />;
     if (b === 'dispute') return <DisputeGenerator apt={apt} itemId={c} />;
     if (b === 'issues') return <RenterIssues apt={apt} />;
+    if (b === 'split') return <RoommateSplit apt={apt} />;
   }
 
   if (mode === 'landlord') {

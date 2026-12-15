@@ -381,6 +381,19 @@ try {
     await p.waitForSelector('.report-page >> text=Walkthrough videos');
     await p.waitForSelector('text=1 walkthrough video can’t go inside the PDF');
   });
+
+  await step('roommates split the returned deposit', async () => {
+    await p.goto(URL + '#/renter');
+    await p.click('text=Apt 4B - Move-In Day');
+    await p.click('button:has-text("Split with roommates")');
+    await p.fill('input[aria-label="Name of roommate 2"]', 'Sam');
+    await p.fill('input[placeholder="0"] >> nth=0', '1000');
+    await p.click('button:has-text("Add deduction")');
+    await p.fill('input[aria-label="Deduction 1"]', 'Carpet');
+    await p.fill('input[aria-label="Amount of deduction 1"]', '100');
+    await p.locator('button:text-is("Sam")').first().click();
+    await p.waitForSelector('text=sends Sam');
+  });
 } finally {
   await browser.close();
   await server.close();
