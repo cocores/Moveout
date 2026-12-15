@@ -11,6 +11,9 @@
     "test:e2e": "node e2e/smoke.mjs"
   },
   "dependencies": {
+    "@clerk/backend": "^3.39.0",
+    "@clerk/localizations": "^4.29.5",
+    "@clerk/react": "^6.22.1",
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/geist-mono": "^5.3.1",
     "@vercel/blob": "^2.9.0",

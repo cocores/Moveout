@@ -4,7 +4,7 @@ import { useStore } from './lib/store';
 import { Badge, Btn, Group, Row, Screen, Segmented, cx } from './components/ui';
 import { getThemePref, setThemePref } from './lib/theme';
 import { setLang, t, tn, useLang } from './lib/i18n';
-import { CloudBackupGroup, EmailRemindersGroup } from './components/CloudSettings';
+import { AccountGroup, CloudBackupGroup, EmailRemindersGroup } from './components/CloudSettings';
 import { saveToRollEnabled, setSaveToRoll } from './lib/cameraRoll';
 import { buildIcs, buildReminders, notifyDue } from './lib/reminders';
 import { downloadFile } from './lib/exporter';
@@ -263,6 +263,8 @@ export default function Settings() {
           <span className="flex-1 text-sm">{t('Add deadlines to calendar')}</span>
         </Row>
       </Group>
+
+      <AccountGroup />
 
       <EmailRemindersGroup />
 

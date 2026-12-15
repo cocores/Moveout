@@ -3,7 +3,9 @@
 import { build, preview } from 'vite';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { backupHandlers, reminderHandlers } from '../server/vault.js';
+import { accountHandlers } from '../server/account.js';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
@@ -25,7 +27,14 @@ const memStore = {
   list: async (prefix) => [...mem.keys()].filter((k) => k.startsWith(prefix)),
   del: async (ps) => ps.forEach((p) => mem.delete(p)),
 };
-const apis = { backup: backupHandlers(memStore, () => true, () => true), reminders: reminderHandlers(memStore, () => URL) };
+// Sign-in: a fake Clerk (e2e/fakeClerk.js) served from the host in this publishable key, once a step turns it on.
+const CLERK_PK = 'pk_test_' + Buffer.from('clerk.e2e.test$').toString('base64');
+let clerkOn = false;
+const apis = {
+  backup: backupHandlers(memStore, () => true, () => true, () => (clerkOn ? { clerk: CLERK_PK } : {})),
+  reminders: reminderHandlers(memStore, () => URL),
+  account: accountHandlers(memStore, async (req) => (req.headers.get('authorization') === 'Bearer e2e-session-token' ? 'user_e2e' : null), () => 'e2e-secret'),
+};
 async function serveApi(route) {
   const r = route.request();
   const name = new globalThis.URL(r.url()).pathname.split('/')[2];
@@ -45,8 +54,10 @@ async function phone(opts = {}) {
     navigator.share = async (d) => void window.__shared.push(d.url || d.files?.[0]?.name);
   });
   await ctx.route('**/api/**', serveApi);
+  await ctx.route('https://clerk.e2e.test/**', async (route) => route.fulfill({ contentType: 'text/javascript', body: await readFile(new globalThis.URL('./fakeClerk.js', import.meta.url), 'utf8') }));
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
+  if (process.env.E2E_DEBUG) page.on('console', (m) => console.log('[console]', m.text()));
   page.on('dialog', (d) => d.accept());
   return page;
 }
@@ -493,6 +504,38 @@ try {
     await q.click('button:has-text("Save 1 to camera roll")');
     await q.waitForFunction(() => window.__shared.some((n) => /^move-proof-.*\.jpg$/.test(n)));
     await q.context().close();
+  });
+
+  await step('signing in links cloud backup to the account, and a new phone restores by signing in', async () => {
+    clerkOn = true;
+    const a = await phone();
+    await a.goto(URL);
+    await a.waitForSelector('text=I’m a…', { timeout: 30000 });
+    await a.goto(URL + '#/settings');
+    await a.click('button:has-text("Sign in or create account")', { timeout: 30000 });
+    await a.waitForSelector('text=Signed in as tester@example.test');
+    await a.waitForSelector('text=Turn on cloud backup below');
+    await a.click('button:has-text("Turn on cloud backup")');
+    await a.waitForSelector('text=/Backed up .* encrypted/', { timeout: 30000 });
+    await a.waitForSelector('text=Cloud backup is linked to your account');
+    const sealed = [...mem.entries()].find(([k]) => k.startsWith('accounts/'));
+    assert.ok(sealed, 'the key is saved with the account');
+    const key = await a.evaluate(() => JSON.parse(localStorage.getItem('move-proof-cloud')).key);
+    assert.ok(!sealed[1].includes(key), 'the saved key is sealed');
+    await a.context().close();
+
+    const b = await phone();
+    await b.goto(URL);
+    await b.waitForSelector('text=I’m a…', { timeout: 30000 });
+    await b.goto(URL + '#/settings');
+    await b.click('button:has-text("Sign in or create account")', { timeout: 30000 });
+    await b.click('button:has-text("Restore my backup")');
+    await b.waitForSelector('text=Restored. Cloud backup is on and linked to your account.', { timeout: 30000 });
+    assert.equal(await b.evaluate(() => JSON.parse(localStorage.getItem('move-proof-cloud')).key), key);
+    await b.click('button:has-text("Sign out")');
+    await b.waitForSelector('text=Sign in or create account');
+    await b.context().close();
+    clerkOn = false;
   });
 } finally {
   await browser.close();

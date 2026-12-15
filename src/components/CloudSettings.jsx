@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { Component, lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
 import { Cloud, CloudOff, Copy, Loader2, Mail } from 'lucide-react';
 import { Btn, Field, Group } from './ui';
 import { useStore } from '../lib/store';
@@ -6,7 +6,7 @@ import { restoreBackup } from '../lib/backup';
 import { fmtBytes } from '../lib/documents';
 import { fmtStamp } from '../lib/templates';
 import { t } from '../lib/i18n';
-import { backupNow, cloudAvailable, remindersAvailable, cloudSettings, disableCloud, enableCloud, fetchCloudBackup, recoveryCode, setReminderContact } from '../lib/cloud';
+import { accountsKey, backupNow, cloudAvailable, remindersAvailable, cloudSettings, disableCloud, enableCloud, fetchCloudBackup, recoveryCode, setReminderContact } from '../lib/cloud';
 
 let snap = cloudSettings();
 const sub = (fn) => {
@@ -17,7 +17,7 @@ const sub = (fn) => {
   window.addEventListener('ds:cloud', on);
   return () => window.removeEventListener('ds:cloud', on);
 };
-const useCloud = () => useSyncExternalStore(sub, () => snap);
+export const useCloud = () => useSyncExternalStore(sub, () => snap);
 
 function useAvailable(check = cloudAvailable) {
   const [ok, setOk] = useState(null);
@@ -25,6 +25,28 @@ function useAvailable(check = cloudAvailable) {
     check().then(setOk);
   }, [check]);
   return ok;
+}
+
+const ClerkAccount = lazy(() => import('./AccountClerk'));
+
+// If sign-in can't load (bad key, Clerk unreachable), hide it rather than break Settings.
+class HideOnError extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError = () => ({ failed: true });
+  render = () => (this.state.failed ? null : this.props.children);
+}
+
+/** Settings: optional sign-in, shown when this deployment has Clerk set up. */
+export function AccountGroup() {
+  const key = useAvailable(accountsKey);
+  if (!key) return null;
+  return (
+    <HideOnError>
+      <Suspense fallback={null}>
+        <ClerkAccount publishableKey={key} />
+      </Suspense>
+    </HideOnError>
+  );
 }
 
 /** Settings: automatic encrypted cloud backup. */

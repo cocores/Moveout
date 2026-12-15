@@ -96,17 +96,51 @@ export const cloudAvailable = async () => (await serverStatus()).configured === 
 /** Whether this deployment can send reminder emails or texts. */
 export const remindersAvailable = async () => (await serverStatus()).reminders === true;
 
+/** Clerk's publishable key when this deployment offers sign-in, else ''. */
+export const accountsKey = async () => (await serverStatus()).clerk || '';
+
 /** Turns cloud backup on with a new key (or an existing one from a recovery code). Returns the recovery code. */
 export function enableCloud(keyBytes = crypto.getRandomValues(new Uint8Array(32))) {
   save({ key: hex(keyBytes), enabled: true, error: '' });
+  saveToAccount().catch(() => {});
   return encodeRecovery(keyBytes);
 }
+
+// ---------- Account (optional sign-in) ----------
+// While signed in, the backup and reminder keys are also kept with the account, so a new phone can sign in to restore.
+
+let accountToken = null; // async () => Clerk session token, while signed in
+
+export function setAccountSession(getToken) {
+  accountToken = getToken;
+}
+
+/** The keys saved with the signed-in account: { key?, remindKey? }. */
+export async function accountKeys() {
+  if (!accountToken) return {};
+  return (await (await api('account', { tok: await accountToken() })).json()).keys || {};
+}
+
+/** Saves this phone's keys to the signed-in account. Pass fields to save (null clears); default is this phone's. */
+export async function saveToAccount(keys) {
+  if (!accountToken) return;
+  const s = load();
+  const body = keys || { ...(s.key && { key: s.key }), ...(s.remindKey && { remindKey: s.remindKey }) };
+  if (!Object.keys(body).length) return;
+  await api('account', { method: 'PUT', tok: await accountToken(), type: 'application/json', body: JSON.stringify(body) });
+}
+
+/** Uses the reminder key saved with the account, so this phone updates the same reminders. */
+export const adoptReminderKey = (remindKey) => save({ remindKey });
 
 export const recoveryCode = () => (load().key ? encodeRecovery(unhex(load().key)) : '');
 
 export async function disableCloud({ deleteRemote }) {
   const s = load();
-  if (deleteRemote && s.key) await api('backup', { method: 'DELETE', tok: await token(s.key, 'backup') });
+  if (deleteRemote && s.key) {
+    await api('backup', { method: 'DELETE', tok: await token(s.key, 'backup') });
+    if (accountToken && (await accountKeys()).key === s.key) await saveToAccount({ key: null });
+  }
   save({ enabled: false, ...(deleteRemote && { key: '', lastAt: null, lastSig: '' }) });
 }
 
@@ -156,9 +190,9 @@ export async function autoBackup(state) {
   await backupNow(state).catch(() => {});
 }
 
-/** Downloads and decrypts the backup a recovery code opens. Returns readBackup's result, plus savedAt. */
-export async function fetchCloudBackup(code) {
-  const bytes = decodeRecovery(code);
+/** Downloads and decrypts the backup a recovery code (or a key saved with the account) opens. Returns readBackup's result, plus savedAt. */
+export async function fetchCloudBackup(code, { keyHex: given } = {}) {
+  const bytes = given ? unhex(given) : decodeRecovery(code);
   if (!bytes) throw new Error(t('That isn’t a valid recovery code. It has 52 letters and numbers.'));
   const keyHex = hex(bytes);
   const tok = await token(keyHex, 'backup');
@@ -182,7 +216,10 @@ export async function fetchCloudBackup(code) {
 /** Email/text reminders use their own key, so they work with or without cloud backup. */
 function reminderKey() {
   const s = load();
-  return s.remindKey || save({ remindKey: hex(crypto.getRandomValues(new Uint8Array(32))) }).remindKey;
+  if (s.remindKey) return s.remindKey;
+  const { remindKey } = save({ remindKey: hex(crypto.getRandomValues(new Uint8Array(32))) });
+  saveToAccount({ remindKey }).catch(() => {});
+  return remindKey;
 }
 
 export async function syncReminders(state, contact = load().remind) {

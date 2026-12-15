@@ -1,19 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { backupHandlers, composeMessage, dueReminders, reminderHandlers, runReminders } from '../server/vault.js';
+import { memStore } from './helpers/memStore.js';
 
-function memStore() {
-  const m = new Map();
-  return {
-    m,
-    put: async (p, b) => void m.set(p, typeof b === 'string' ? b : new Uint8Array(b)),
-    getText: async (p) => (m.has(p) ? (typeof m.get(p) === 'string' ? m.get(p) : new TextDecoder().decode(m.get(p))) : null),
-    getStream: async (p) => (m.has(p) ? new Response(m.get(p)).body : null),
-    exists: async (p) => m.has(p),
-    list: async (prefix) => [...m.keys()].filter((k) => k.startsWith(prefix)),
-    del: async (ps) => ps.forEach((p) => m.delete(p)),
-  };
-}
 const TOKEN = 'a'.repeat(64);
 const req = (method, path, body, token = TOKEN) =>
   new Request(`https://app.test${path}`, { method, body, headers: token ? { authorization: `Bearer ${token}` } : {} });

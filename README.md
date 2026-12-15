@@ -70,16 +70,19 @@ All app data autosaves to `localStorage`, and photos are kept in IndexedDB on th
 
 **Cloud backup** (Settings, needs the server setup below) uploads the same backup automatically, when the app goes to the background and something changed, at most every 6 hours. It's encrypted on the phone with AES-GCM using a random key shown once as a 52-character recovery code; the server only sees ciphertext and a token derived from the key. Restore on a new phone with the recovery code. Without the code a backup can't be opened, by anyone.
 
+**Account (optional sign-in)** (Settings, shown once Clerk is set up) signs in with an email code, Google or Apple. While signed in, the cloud backup key is also saved with the account, so a new phone only has to sign in and tap **Restore my backup**; the recovery code still works too. The app works the same without signing in. Backups stay encrypted with the phone's key. The saved key is stored apart from the backups, sealed with a server secret (`ACCOUNT_SECRET`) and a per-user subkey, and is only handed to that signed-in user. The trade-off: with sign-in on, the server (not just the phone) can unlock a backup, where with the recovery code alone it never can.
+
 ## Server setup (Vercel)
 
-Cloud backup and email/text reminders use two functions in `api/` and a daily schedule in `vercel.json`. Everything else works without them. Cloud backup appears in Settings once storage is connected; email and text reminders appear once Resend or Twilio is set up too.
+Cloud backup, sign-in and email/text reminders use functions in `api/` and a daily schedule in `vercel.json`. Everything else works without them. Cloud backup appears in Settings once storage is connected; email and text reminders appear once Resend or Twilio is set up too.
 
 1. Storage: a private Blob store (`moveout-blob`) is connected to the project, which sets `BLOB_READ_WRITE_TOKEN`, and `APP_URL` is set to https://moveout-inky.vercel.app. Done.
 2. For email: create a [Resend](https://resend.com) API key and verified sending domain, then set `RESEND_API_KEY` and `REMINDER_FROM` (e.g. `Move Proof <reminders@yourdomain.com>`).
 3. For texts (optional): set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM`.
-4. Set `APP_URL` to the app's address (used in email links) and redeploy. The `send-reminders` schedule runs daily at 15:07 UTC; run it now with `vercel schedules invoke send-reminders`.
+4. Sign-in: add **Clerk** from the Vercel Marketplace (Integrations → Clerk) and connect it to this project. It sets `CLERK_SECRET_KEY` and the publishable key (`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `VITE_CLERK_PUBLISHABLE_KEY` or `CLERK_PUBLISHABLE_KEY`; any of them works, the app reads it at runtime). In the Clerk dashboard, turn on Email code, Google and Apple, and add the app's domain. `ACCOUNT_SECRET` is already set; don't change it, or saved account keys can no longer be opened. Redeploy afterwards.
+5. Set `APP_URL` to the app's address (used in email links) and redeploy. The `send-reminders` schedule runs daily at 15:07 UTC; run it now with `vercel schedules invoke send-reminders`.
 
-Server code is in `server/vault.js` (tested with an in-memory store in `tests/server.test.js`).
+Server code is in `server/vault.js` and `server/account.js` (tested with an in-memory store in `tests/server.test.js` and `tests/account.test.js`). The e2e test drives sign-in with a stand-in for Clerk's browser script (`e2e/fakeClerk.js`).
 
 ## Export
 - **Share PDF / Download PDF** builds a real letter-size PDF in the browser (jsPDF + html-to-image), with smart page breaks and page numbers. On phones it opens the share sheet, so you can attach it in Mail.
