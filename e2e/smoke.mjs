@@ -233,6 +233,9 @@ try {
     await p.click('text=Apt 4B - Move-In Day');
     await p.click('button:has-text("Resources")');
     await p.waitForSelector('text=Oregon deposit law');
+    await p.waitForSelector('text=Evidence you have');
+    await p.fill('input[type=number] >> nth=0', '100');
+    await p.waitForSelector('text=You can ask for:');
     await p.click('text=Deposit demand letter');
     await p.waitForSelector('pre >> text=Or. Rev. Stat. § 90.300');
     await p.click('button:has-text("Landlords")');

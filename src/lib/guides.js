@@ -54,20 +54,6 @@ export function renterGuides(law) {
         'Vague charges with no amount, receipt or description. Many states require an itemized list, and some require receipts.',
       ],
     },
-    {
-      id: 'small-claims',
-      title: 'Preparing for small claims',
-      summary: 'What to bring so the judge can decide quickly.',
-      points: [
-        'Your lease and any written move-out notice.',
-        'Your move-in report and proof of when you sent it.',
-        'Move-in and move-out photos. This app’s PDF reports show the date, address and fingerprint on each.',
-        'The landlord’s deduction letter, or proof that none arrived by the deadline.',
-        'Your demand letter and proof you sent it.',
-        'Three copies of everything: one for you, one for the judge, one for the landlord.',
-        'Ask for the deposit, plus any penalty your state allows for wrongful withholding.',
-      ],
-    },
   ];
 }
 

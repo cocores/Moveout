@@ -13,6 +13,7 @@ import { GLOSSARY, GLOSSARY_ORDER } from './lib/glossary';
 import { Example } from './components/Explain';
 import { SamplePair } from './components/Samples';
 import { depositInterest } from './components/InterestCard';
+import SmallClaimsKit from './components/SmallClaims';
 import { SAMPLE_KINDS, SAMPLE_TITLES } from './components/SampleArt';
 
 const search = (q) => `https://www.google.com/search?q=${encodeURIComponent(q)}`;
@@ -264,6 +265,15 @@ export default function Resources({ role: roleParam, stateParam, contextId }) {
           Pick a state to see its deposit deadline, penalties, small-claims limit and official guides.
         </p>
       )}
+
+      <SmallClaimsKit
+        role={role}
+        rec={role === 'renter' ? apt : unit}
+        upd={(fn) => update((s) => fn(s.renter.apartments.find((x) => x.id === apt.id)))}
+        law={law}
+        res={res}
+        code={code}
+      />
 
       <Group title={role === 'renter' ? 'Guides for renters' : 'Guides for landlords'}>
         <div className="divide-y divide-white/[0.06]">
