@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Check, ChevronRight, LayoutList, Pencil, Trash2, BookOpen, ScanText, Users, Wrench } from 'lucide-react';
 import LeaseTermsSheet from '../components/LeaseTerms';
+import { SaveAllPhotos } from '../components/CameraRoll';
 import { go, renterStats, useStore } from '../lib/store';
 import { IconButton, Progress, Screen, cx } from '../components/ui';
 import { fmtDate, fmtStamp, money } from '../lib/templates';
@@ -173,6 +174,13 @@ export default function ApartmentDashboard({ apt }) {
         <button onClick={() => leaseInput.current?.click()} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200">
           <ScanText size={15} /> {t('Read my lease')}
         </button>
+        <SaveAllPhotos
+          ids={[
+            ...apt.rooms.flatMap((r) => r.items.flatMap((i) => [...i.photos, ...(i.moveOutPhotos || [])])),
+            ...Object.values(apt.moveOut.shots || {}).flat(),
+            ...(apt.issues || []).flatMap((i) => i.photos),
+          ].map((p) => p.id)}
+        />
         <input
           ref={leaseInput}
           type="file"

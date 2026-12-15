@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, CalendarPlus, Download, HardDrive, Loader2, Monitor, Moon, RefreshCw, RotateCcw, Sun, Upload } from 'lucide-react';
+import { Bell, CalendarPlus, Download, HardDrive, Images, Loader2, Monitor, Moon, RefreshCw, RotateCcw, Sun, Upload } from 'lucide-react';
 import { useStore } from './lib/store';
 import { Badge, Btn, Group, Row, Screen, Segmented, cx } from './components/ui';
 import { getThemePref, setThemePref } from './lib/theme';
 import { setLang, t, tn, useLang } from './lib/i18n';
 import { CloudBackupGroup, EmailRemindersGroup } from './components/CloudSettings';
+import { saveToRollEnabled, setSaveToRoll } from './lib/cameraRoll';
 import { buildIcs, buildReminders, notifyDue } from './lib/reminders';
 import { downloadFile } from './lib/exporter';
 import { buildBackup, readBackup, restoreBackup } from './lib/backup';
@@ -50,6 +51,7 @@ export default function Settings() {
   const fileInput = useRef(null);
   const [theme, setTheme] = useState(getThemePref);
   const lang = useLang();
+  const [roll, setRoll] = useState(saveToRollEnabled);
 
   const refresh = useCallback(async () => {
     const photos = (await getAllPhotos()).filter((p) => !DOC_KINDS.includes(p.kind));
@@ -81,7 +83,14 @@ export default function Settings() {
       const r = await shareOrDownloadFile(file, 'Move Proof backup');
       if (r !== 'cancelled') {
         update((s) => (s.settings = { ...(s.settings || {}), lastBackupAt: Date.now() }));
-        setMsg(tn(photoCount, 'Backup saved: {n} photo, {size}. Keep it somewhere other than this phone, like email, iCloud or Google Drive.', 'Backup saved: {n} photos, {size}. Keep it somewhere other than this phone, like email, iCloud or Google Drive.', { size: mb(file.size) }));
+        setMsg(
+          tn(
+            photoCount,
+            'Backup saved: {n} photo, {size}. Keep it somewhere other than this phone, like email, iCloud or Google Drive.',
+            'Backup saved: {n} photos, {size}. Keep it somewhere other than this phone, like email, iCloud or Google Drive.',
+            { size: mb(file.size) },
+          ),
+        );
       }
     } catch (e) {
       setMsg(t('Backup failed: {error}', { error: e.message }));
@@ -97,7 +106,11 @@ export default function Settings() {
       const ok = confirm(
         (data.exportedAt ? t('Restore this backup from {when}?', { when: fmtStamp(data.exportedAt) }) : t('Restore this backup?')) +
           '\n\n' +
-          tn(data.photos.length, 'It has {n} photo. Everything currently on this device will be replaced.', 'It has {n} photos. Everything currently on this device will be replaced.')
+          tn(
+            data.photos.length,
+            'It has {n} photo. Everything currently on this device will be replaced.',
+            'It has {n} photos. Everything currently on this device will be replaced.',
+          ),
       );
       if (!ok) return;
       setBusy('restore');
@@ -114,7 +127,11 @@ export default function Settings() {
 
   const persist = async () => {
     const granted = await navigator.storage?.persist?.();
-    setMsg(granted ? t('This browser will keep your data unless you delete it yourself.') : t('The browser declined. Add the app to your home screen and try again, and keep regular backups.'));
+    setMsg(
+      granted
+        ? t('This browser will keep your data unless you delete it yourself.')
+        : t('The browser declined. Add the app to your home screen and try again, and keep regular backups.'),
+    );
     refresh();
   };
 
@@ -127,8 +144,12 @@ export default function Settings() {
     else
       setMsg(
         r.failed
-          ? t('Checked: {stamped} newly timestamped, {confirmed} newly confirmed in Bitcoin, {failed} couldn’t reach the service.', { stamped: r.stamped, confirmed: r.confirmed, failed: r.failed })
-          : t('Checked: {stamped} newly timestamped, {confirmed} newly confirmed in Bitcoin.', { stamped: r.stamped, confirmed: r.confirmed })
+          ? t('Checked: {stamped} newly timestamped, {confirmed} newly confirmed in Bitcoin, {failed} couldn’t reach the service.', {
+              stamped: r.stamped,
+              confirmed: r.confirmed,
+              failed: r.failed,
+            })
+          : t('Checked: {stamped} newly timestamped, {confirmed} newly confirmed in Bitcoin.', { stamped: r.stamped, confirmed: r.confirmed }),
       );
     refresh();
   };
@@ -159,6 +180,28 @@ export default function Settings() {
             ]}
           />
         </div>
+      </Group>
+
+      <Group title={t('Camera roll')}>
+        <Row>
+          <Images size={16} className="shrink-0 text-zinc-400" />
+          <div className="min-w-0 flex-1">
+            <div className="text-[15px] font-medium tracking-tight">{t('Also save to camera roll')}</div>
+            <div className="text-sm leading-snug text-zinc-500">
+              {t(
+                'New photos and videos get a “Save to camera roll” button that opens the share sheet (choose Save Image or Save Video). Where that isn’t available, they’re downloaded. The saved copies keep the date and address stamp.',
+              )}
+            </div>
+          </div>
+          <Toggle
+            on={roll}
+            label={t('Also save to camera roll')}
+            onChange={(v) => {
+              setSaveToRoll(v);
+              setRoll(v);
+            }}
+          />
+        </Row>
       </Group>
 
       <Group title="Language · Idioma">
@@ -207,7 +250,13 @@ export default function Settings() {
             if (!rs.length) return setMsg(t('No dated deadlines yet. They appear once a move-out date or lease end is set.'));
             const url = location.href.split('#')[0];
             downloadFile(new File([buildIcs(rs, url)], 'move-proof-deadlines.ics', { type: 'text/calendar' }));
-            setMsg(tn(rs.length, 'Calendar file saved with {n} deadline. Open it to add them to your calendar, with an alert 3 days before each.', 'Calendar file saved with {n} deadlines. Open it to add them to your calendar, with an alert 3 days before each.'));
+            setMsg(
+              tn(
+                rs.length,
+                'Calendar file saved with {n} deadline. Open it to add them to your calendar, with an alert 3 days before each.',
+                'Calendar file saved with {n} deadlines. Open it to add them to your calendar, with an alert 3 days before each.',
+              ),
+            );
           }}
         >
           <CalendarPlus size={16} className="shrink-0 text-zinc-400" />
@@ -251,7 +300,9 @@ export default function Settings() {
         </div>
       </Group>
       <p className="-mt-4 mb-6 px-1 text-xs leading-relaxed text-zinc-500">
-        {t('Your apartments, units and every photo with its proof live only on this phone. A backup is one file you can keep in email or cloud storage and restore on any device.')}
+        {t(
+          'Your apartments, units and every photo with its proof live only on this phone. A backup is one file you can keep in email or cloud storage and restore on any device.',
+        )}
       </p>
 
       <Group title={t('Address suggestions')}>
@@ -259,7 +310,9 @@ export default function Settings() {
           <div className="min-w-0 flex-1">
             <div className="text-[15px] font-medium tracking-tight">{t('Suggest and check addresses on the map')}</div>
             <div className="text-sm leading-snug text-zinc-500">
-              {t('Sends what you type in address fields to Photon, a free OpenStreetMap search service, and nothing else. Off: suggestions come only from addresses saved in this app.')}
+              {t(
+                'Sends what you type in address fields to Photon, a free OpenStreetMap search service, and nothing else. Off: suggestions come only from addresses saved in this app.',
+              )}
             </div>
           </div>
           <Toggle
@@ -306,8 +359,17 @@ export default function Settings() {
         </Row>
       </Group>
       <p className="-mt-4 mb-6 px-1 text-xs leading-relaxed text-zinc-500">
-        {t('Only a 64-character fingerprint of each photo is sent to the public OpenTimestamps calendars, never the photo itself. Open any photo to save the original and its .ots proof file, which anyone can check with the free OpenTimestamps verifier.')}
-        {counts?.imported ? ' ' + tn(counts.imported, '{n} photo was imported from the library and labeled as such.', '{n} photos were imported from the library and labeled as such.') : ''}
+        {t(
+          'Only a 64-character fingerprint of each photo is sent to the public OpenTimestamps calendars, never the photo itself. Open any photo to save the original and its .ots proof file, which anyone can check with the free OpenTimestamps verifier.',
+        )}
+        {counts?.imported
+          ? ' ' +
+            tn(
+              counts.imported,
+              '{n} photo was imported from the library and labeled as such.',
+              '{n} photos were imported from the library and labeled as such.',
+            )
+          : ''}
       </p>
 
       {storage && (
@@ -316,9 +378,13 @@ export default function Settings() {
             <HardDrive size={16} className="text-zinc-400" />
             <div className="min-w-0 flex-1">
               <div className="text-sm">
-                {storage.quota ? t('{used} used of {total} available', { used: mb(storage.usage), total: mb(storage.quota) }) : t('{used} used', { used: mb(storage.usage) })}
+                {storage.quota
+                  ? t('{used} used of {total} available', { used: mb(storage.usage), total: mb(storage.quota) })
+                  : t('{used} used', { used: mb(storage.usage) })}
               </div>
-              <div className="text-xs text-zinc-500">{storage.persisted ? t('Protected from automatic cleanup') : t('The browser may clear this if the phone runs low on space')}</div>
+              <div className="text-xs text-zinc-500">
+                {storage.persisted ? t('Protected from automatic cleanup') : t('The browser may clear this if the phone runs low on space')}
+              </div>
             </div>
             {storage.persisted ? (
               <Badge tone="good">{t('Protected')}</Badge>

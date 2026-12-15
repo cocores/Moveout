@@ -9,6 +9,7 @@ import Settings from './Settings';
 import Resources from './Resources';
 import { setTimestampingEnabled, startAnchoring } from './lib/anchor';
 import { autoBackup, syncReminders } from './lib/cloud';
+import CameraRollPrompt from './components/CameraRoll';
 import RenterHome from './renter/RenterHome';
 import ApartmentSetup from './renter/ApartmentSetup';
 import ApartmentDashboard from './renter/ApartmentDashboard';
@@ -214,7 +215,12 @@ function Home() {
 
 export default function App() {
   const lang = useLang();
-  return <Routes key={lang} />;
+  return (
+    <>
+      <Routes key={lang} />
+      <CameraRollPrompt />
+    </>
+  );
 }
 
 function Routes() {

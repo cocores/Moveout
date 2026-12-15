@@ -477,6 +477,23 @@ try {
     await p.click('button:has-text("English")');
     await p.waitForSelector('text=I’m a…');
   });
+
+  await step('new photos can be saved to the camera roll', async () => {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    const q = await phone();
+    await q.context().addInitScript(() => (navigator.canShare = () => true));
+    await q.goto(URL);
+    await q.waitForSelector('text=I’m a…', { timeout: 30000 });
+    await q.goto(URL + '#/settings');
+    await q.click('[role=switch][aria-label="Also save to camera roll"]');
+    const id = await q.evaluate(() => JSON.parse(localStorage.getItem('deposit-shield-state-v1')).renter.apartments[0].id);
+    await q.goto(URL + `#/renter/${id}/moveout`);
+    const [chooser] = await Promise.all([q.waitForEvent('filechooser'), q.locator('button[aria-label^="Take a move-out photo of"]').first().click()]);
+    await chooser.setFiles({ name: 'after.png', mimeType: 'image/png', buffer: png });
+    await q.click('button:has-text("Save 1 to camera roll")');
+    await q.waitForFunction(() => window.__shared.some((n) => /^move-proof-.*\.jpg$/.test(n)));
+    await q.context().close();
+  });
 } finally {
   await browser.close();
   await server.close();

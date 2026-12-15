@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Circle, Film, Loader2, Paperclip, Share, Square, Trash2, Video, X } from 'lucide-react';
 import { BottomSheet, Btn, Chip, Field, Group, IconButton, Row } from './ui';
 import { DocSection } from './Report';
+import { offerToRoll } from '../lib/cameraRoll';
 import { addDocFile, fmtBytes, openDoc, removeDocFile, shareDoc, shareDocs } from '../lib/documents';
 import { fmtStamp } from '../lib/templates';
 import { t, tn } from '../lib/i18n';
@@ -155,6 +156,7 @@ export function VideoSection({ videos = [], onChange, address, defaultPhase = 'm
       const v = await addDocFile(file, 'video', { phase, room: room.trim(), duration, recordedAt: meta.recordedAt || file.lastModified || null, stamped: !!meta.stamped });
       onChange([...videos, v]);
       setPending(null);
+      if (meta.stamped) offerToRoll([file]);
     } catch (e) {
       setError(e.message);
     } finally {

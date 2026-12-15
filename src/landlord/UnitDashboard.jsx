@@ -8,6 +8,7 @@ import { stateFromAddress } from '../lib/address';
 import { unitStatus, useUnit } from './hooks';
 import LeaseSection from './LeaseSection';
 import { VideoSection } from '../components/Videos';
+import { SaveAllPhotos } from '../components/CameraRoll';
 import { IssuesRow } from '../renter/ApartmentDashboard';
 import { t, tn } from '../lib/i18n';
 
@@ -157,6 +158,7 @@ export default function UnitDashboard({ unit }) {
         >
           <BookOpen size={14} /> {t('Resources')}
         </button>
+        <SaveAllPhotos ids={[...unit.rooms.flatMap((r) => r.items.flatMap((i) => [...i.moveIn.photos, ...i.moveOut.photos])), ...(unit.issues || []).flatMap((i) => i.photos)].map((p) => p.id)} />
         {unit.moveOut.startedAt && (
           <button onClick={resetMoveOut} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-500 active:text-zinc-300">
             <RotateCcw size={14} /> {t('Reset move-out')}

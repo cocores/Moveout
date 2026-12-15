@@ -1,7 +1,8 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { ChevronLeft, Download, FileCheck2, Loader2, Mic, PenLine, Square, X } from 'lucide-react';
 import { useStore } from '../lib/store';
-import { captureFromFile, dataUrlBytes, usePhoto } from '../lib/photos';
+import { captureFromFile, usePhoto } from '../lib/photos';
+import { offerToRoll, recordFile, saveFilesToRoll } from '../lib/cameraRoll';
 import { otsFile } from '../lib/ots';
 import { proofStatus } from '../lib/proof';
 import { downloadFile } from '../lib/exporter';
@@ -368,9 +369,8 @@ export function Lightbox({ id, onClose }) {
   if (!id) return null;
   if (editing) return <MarkupEditor id={id} onClose={() => setEditing(false)} />;
   const st = proofStatus(rec, t);
-  const base = rec ? `${(rec.label || 'photo').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase()}-${rec.id.slice(3, 10)}` : '';
-  const savePhoto = () => downloadFile(new File([dataUrlBytes(rec.dataUrl)], `${base}.jpg`, { type: 'image/jpeg' }));
-  const saveProof = () => downloadFile(new File([otsFile(rec.ots)], `${base}.jpg.ots`, { type: 'application/octet-stream' }));
+  const savePhoto = () => saveFilesToRoll([recordFile(rec)]);
+  const saveProof = () => downloadFile(new File([otsFile(rec.ots)], `${recordFile(rec).name}.ots`, { type: 'application/octet-stream' }));
   return (
     <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('Photo')} className="theme-dark fade-in fixed inset-0 z-[60] flex flex-col bg-black no-print outline-none" onClick={onClose}>
       <div className="flex justify-end p-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
@@ -403,7 +403,7 @@ export function Lightbox({ id, onClose }) {
               {rec.markup?.shapes?.length ? t('Edit markup') : t('Mark up')}
             </Btn>
             <Btn variant="secondary" className="flex-1" icon={Download} onClick={savePhoto}>
-              {t('Original')}
+              {t('Save photo')}
             </Btn>
             <Btn variant="secondary" className="flex-1" icon={FileCheck2} onClick={saveProof} disabled={!rec.ots}>
               {t('Proof')}
@@ -451,7 +451,10 @@ export const CameraInput = forwardRef(function CameraInput({ meta, onCaptured, m
               }
               out.push(await captureFromFile(f, { ...m, ts: Date.now(), origin: info.origin, takenAt: info.takenAt }));
             }
-            if (out.length) onCaptured(out);
+            if (out.length) {
+              onCaptured(out);
+              offerToRoll(out.filter((o) => o.origin !== 'imported').map((o) => o.id));
+            }
           } catch (err) {
             alert(t('Could not read that photo: {error}', { error: err?.message || err }));
           } finally {

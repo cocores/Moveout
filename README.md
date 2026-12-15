@@ -43,6 +43,8 @@ A Resources section for renters and for landlords, opened from Home, either mode
 - **Small claims case kit** (Resources): for the apartment or unit in context, what can be claimed against the state's limit, the evidence already in the app, and how to file.
 - **Roommates**: Split with roommates divides what the landlord returned by what each paid, with deductions assigned to one person or shared, and says who sends whom what.
 
+- **Camera roll**: Settings → Camera roll → Also save to camera roll. After each photo or in-app video, a "Save to camera roll" button opens the share sheet, where Save Image / Save Video puts it in Photos. Where the share sheet can't take files, the copies download instead (Android shows downloads in the gallery). Web apps can't write to the camera roll without that one tap. The copies are the stamped versions, with the date and address on them. A photo's Save photo button and each apartment's or unit's "Save all photos to camera roll" do the same for photos you already have. Code: `src/lib/cameraRoll.js`.
+
 ## Remote signing
 
 If the tenant isn't there for the move-in walkthrough, tap **Send signing link** under Tenant sign-off. The link carries the checklist (rooms, items, notes and each photo's fingerprint) and a SHA-256 fingerprint of all of it; no server is involved. The tenant opens it on their own phone, signs, and sends back a short reply link. Opening that link on the landlord's phone attaches the signature, but only if the fingerprint still matches the baseline: if photos or notes changed after the link went out, the reply is refused and a new link has to be sent. Send the move-in report PDF alongside so the tenant can see the photos.
