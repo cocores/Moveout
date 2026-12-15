@@ -8,6 +8,7 @@ import { downloadFile } from '../lib/exporter';
 import { inspectCapture } from '../lib/exif';
 import { fmtStamp } from '../lib/templates';
 import { MarkupEditor, MarkupOverlay } from './Markup';
+import { getLang, t } from '../lib/i18n';
 
 export const cx = (...c) => c.filter(Boolean).join(' ');
 
@@ -50,11 +51,11 @@ export function SaveBadge() {
       window.removeEventListener('offline', on);
     };
   }, []);
-  if (saveError) return <span className="text-xs text-red-400">Couldn’t save — {saveError}</span>;
+  if (saveError) return <span className="text-xs text-red-400">{t('Couldn’t save — {error}', { error: saveError })}</span>;
   return (
     <span className="inline-flex items-center gap-1.5 text-xs text-zinc-500" aria-live="polite">
       <span className={cx('h-1.5 w-1.5 rounded-full', online ? 'bg-emerald-400' : 'bg-amber-400')} />
-      {online ? 'Saved on device' : 'Offline — saved on device'}
+      {online ? t('Saved on device') : t('Offline — saved on device')}
       {savedAt ? <span className="tabular text-zinc-600">· {new Date(savedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span> : null}
     </span>
   );
@@ -74,7 +75,7 @@ export function Screen({ title, subtitle, back, right, children, footer, wide })
             <button
               onClick={() => (typeof back === 'function' ? back() : (location.hash = '#/' + back))}
               className="press grid h-12 w-12 shrink-0 place-items-center rounded-full text-zinc-300 active:bg-white/10"
-              aria-label="Back"
+              aria-label={t('Back')}
             >
               <ChevronLeft size={24} strokeWidth={2} />
             </button>
@@ -88,7 +89,7 @@ export function Screen({ title, subtitle, back, right, children, footer, wide })
       </header>
       <main className={cx('screen-in mx-auto px-4 pb-36 pt-5', width)}>{children}</main>
       {footer && (
-        <section aria-label="Actions" className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.06] bg-zinc-950/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl no-print">
+        <section aria-label={t('Actions')} className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.06] bg-zinc-950/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl no-print">
           <div className={cx('mx-auto flex gap-2 px-4 py-3', width)}>{footer}</div>
         </section>
       )}
@@ -262,13 +263,13 @@ export function Timer({ startedAt, stoppedAt }) {
   const [, force] = useState(0);
   useEffect(() => {
     if (!startedAt || stoppedAt) return;
-    const t = setInterval(() => force((n) => n + 1), 500);
-    return () => clearInterval(t);
+    const id = setInterval(() => force((n) => n + 1), 500);
+    return () => clearInterval(id);
   }, [startedAt, stoppedAt]);
   if (!startedAt) return null;
   const s = Math.max(0, Math.floor(((stoppedAt || Date.now()) - startedAt) / 1000));
   return (
-    <span className={cx('rounded-full px-2.5 py-1 font-mono text-xs tabular', s > 60 ? 'bg-white/[0.06] text-zinc-400' : 'bg-emerald-400/10 text-emerald-300')} title="Walkthrough timer">
+    <span className={cx('rounded-full px-2.5 py-1 font-mono text-xs tabular', s > 60 ? 'bg-white/[0.06] text-zinc-400' : 'bg-emerald-400/10 text-emerald-300')} title={t('Walkthrough timer')}>
       {Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}
     </span>
   );
@@ -320,7 +321,7 @@ export function BottomSheet({ open, onClose, title, subtitle, children, footer }
             {subtitle && <div className="text-xs text-zinc-500">{subtitle}</div>}
             <h2 className="text-[17px] font-semibold leading-snug tracking-tight">{title}</h2>
           </div>
-          <IconButton label="Close" onClick={onClose} className="-mr-2 -mt-2 bg-white/[0.06]">
+          <IconButton label={t('Close')} onClick={onClose} className="-mr-2 -mt-2 bg-white/[0.06]">
             <X size={18} />
           </IconButton>
         </div>
@@ -341,13 +342,13 @@ export function Photo({ id, className, onClick, imgClass }) {
       {...(onClick && {
         role: 'button',
         tabIndex: 0,
-        'aria-label': rec?.label ? `Open photo: ${rec.label}` : 'Open photo',
+        'aria-label': rec?.label ? t('Open photo: {label}', { label: rec.label }) : t('Open photo'),
         onKeyDown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onClick()),
       })}
     >
       {rec ? (
         <div className="relative h-full w-full">
-          <img src={rec.dataUrl} alt={rec.label || 'Inspection photo'} className={cx('block h-full w-full object-cover', imgClass)} />
+          <img src={rec.dataUrl} alt={rec.label || t('Inspection photo')} className={cx('block h-full w-full object-cover', imgClass)} />
           <MarkupOverlay markup={rec.markup} fit="slice" />
         </div>
       ) : (
@@ -366,14 +367,14 @@ export function Lightbox({ id, onClose }) {
   useLayer(!!id && !editing, onClose, ref);
   if (!id) return null;
   if (editing) return <MarkupEditor id={id} onClose={() => setEditing(false)} />;
-  const st = proofStatus(rec);
+  const st = proofStatus(rec, t);
   const base = rec ? `${(rec.label || 'photo').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase()}-${rec.id.slice(3, 10)}` : '';
   const savePhoto = () => downloadFile(new File([dataUrlBytes(rec.dataUrl)], `${base}.jpg`, { type: 'image/jpeg' }));
   const saveProof = () => downloadFile(new File([otsFile(rec.ots)], `${base}.jpg.ots`, { type: 'application/octet-stream' }));
   return (
-    <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Photo" className="theme-dark fade-in fixed inset-0 z-[60] flex flex-col bg-black no-print outline-none" onClick={onClose}>
+    <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('Photo')} className="theme-dark fade-in fixed inset-0 z-[60] flex flex-col bg-black no-print outline-none" onClick={onClose}>
       <div className="flex justify-end p-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <IconButton label="Close photo" className="bg-white/10 text-[#fff]">
+        <IconButton label={t('Close photo')} className="bg-white/10 text-[#fff]">
           <X size={20} />
         </IconButton>
       </div>
@@ -389,7 +390,7 @@ export function Lightbox({ id, onClose }) {
           <div className="space-y-1 text-[13px]">
             <div className="flex items-center gap-2 text-zinc-200">
               <Dot tone={st.imported ? 'issue' : 'good'} />
-              {st.source || 'Photo'} · {fmtStamp(rec.ts)}
+              {st.source || t('Photo')} · {fmtStamp(rec.ts)}
             </div>
             <div className="flex items-center gap-2 text-zinc-400">
               <Dot tone={st.anchor.tone} />
@@ -399,13 +400,13 @@ export function Lightbox({ id, onClose }) {
           </div>
           <div className="flex gap-2">
             <Btn variant="secondary" className="flex-1" icon={PenLine} onClick={() => setEditing(true)}>
-              {rec.markup?.shapes?.length ? 'Edit markup' : 'Mark up'}
+              {rec.markup?.shapes?.length ? t('Edit markup') : t('Mark up')}
             </Btn>
             <Btn variant="secondary" className="flex-1" icon={Download} onClick={savePhoto}>
-              Original
+              {t('Original')}
             </Btn>
             <Btn variant="secondary" className="flex-1" icon={FileCheck2} onClick={saveProof} disabled={!rec.ots}>
-              Proof
+              {t('Proof')}
             </Btn>
           </div>
         </div>
@@ -444,7 +445,7 @@ export const CameraInput = forwardRef(function CameraInput({ meta, onCaptured, m
               if (info.origin === 'imported') {
                 const when = new Date(info.takenAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
                 const ok = confirm(
-                  `This photo was taken ${when}, not just now.\n\nIt will be stamped and labeled as an imported photo, which carries less weight as proof. For the strongest evidence, take a new photo with the camera.\n\nAdd it anyway?`
+                  t('This photo was taken {when}, not just now.\n\nIt will be stamped and labeled as an imported photo, which carries less weight as proof. For the strongest evidence, take a new photo with the camera.\n\nAdd it anyway?', { when })
                 );
                 if (!ok) continue;
               }
@@ -452,7 +453,7 @@ export const CameraInput = forwardRef(function CameraInput({ meta, onCaptured, m
             }
             if (out.length) onCaptured(out);
           } catch (err) {
-            alert('Could not read that photo: ' + (err?.message || err));
+            alert(t('Could not read that photo: {error}', { error: err?.message || err }));
           } finally {
             setBusy(false);
           }
@@ -461,7 +462,7 @@ export const CameraInput = forwardRef(function CameraInput({ meta, onCaptured, m
       {busy && (
         <div className="fade-in fixed inset-0 z-[70] grid place-items-center bg-black/50 backdrop-blur-sm no-print">
           <div className="flex items-center gap-3 rounded-2xl bg-zinc-900 px-5 py-4 text-sm font-medium ring-1 ring-white/10">
-            <Loader2 size={18} className="animate-spin text-zinc-400" /> Time-stamping photo…
+            <Loader2 size={18} className="animate-spin text-zinc-400" /> {t('Time-stamping photo…')}
           </div>
         </div>
       )}
@@ -470,7 +471,7 @@ export const CameraInput = forwardRef(function CameraInput({ meta, onCaptured, m
 });
 
 /** Voice-to-text dictation via the Web Speech API, with graceful fallback to typing. */
-export function VoiceNote({ value, onChange, placeholder = 'Add a note' }) {
+export function VoiceNote({ value, onChange, placeholder = t('Add a note') }) {
   const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
   const [listening, setListening] = useState(false);
   const recRef = useRef(null);
@@ -483,7 +484,7 @@ export function VoiceNote({ value, onChange, placeholder = 'Add a note' }) {
       return;
     }
     const rec = new SR();
-    rec.lang = 'en-US';
+    rec.lang = getLang() === 'es' ? 'es-US' : 'en-US';
     rec.interimResults = true;
     rec.continuous = false;
     baseRef.current = value ? value.trim() + ' ' : '';
@@ -512,7 +513,7 @@ export function VoiceNote({ value, onChange, placeholder = 'Add a note' }) {
             'absolute bottom-2 right-2 grid h-12 w-12 place-items-center rounded-full transition',
             listening ? 'bg-red-500 text-[#fff]' : 'bg-white/[0.08] text-zinc-200 active:bg-white/15'
           )}
-          aria-label={listening ? 'Stop dictation' : 'Dictate note'}
+          aria-label={listening ? t('Stop dictation') : t('Dictate note')}
         >
           {listening ? <Square size={16} fill="currentColor" /> : <Mic size={20} />}
           {listening && <span className="absolute inset-0 animate-ping rounded-full ring-2 ring-red-500/60" />}

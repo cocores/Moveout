@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Circle, PenLine, Undo2 } from 'lucide-react';
 import { patchPhoto, usePhoto } from '../lib/photos';
+import { t } from '../lib/i18n';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 
@@ -111,14 +112,14 @@ export function MarkupEditor({ id, onClose }) {
   };
 
   return (
-    <div className="theme-dark fade-in fixed inset-0 z-[80] flex flex-col bg-black text-zinc-100 no-print" role="dialog" aria-label="Mark up photo">
+    <div className="theme-dark fade-in fixed inset-0 z-[80] flex flex-col bg-black text-zinc-100 no-print" role="dialog" aria-label={t('Mark up photo')}>
       <div className="flex items-center justify-between px-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
         <button onClick={onClose} className="min-h-12 px-3 text-[15px] text-zinc-300">
-          Cancel
+          {t('Cancel')}
         </button>
-        <span className="text-[15px] font-semibold tracking-tight">Mark up</span>
+        <span className="text-[15px] font-semibold tracking-tight">{t('Mark up')}</span>
         <button onClick={save} disabled={!size || saving} className="min-h-12 px-3 text-[15px] font-semibold text-zinc-50 disabled:opacity-40">
-          Save
+          {t('Save')}
         </button>
       </div>
 
@@ -144,17 +145,17 @@ export function MarkupEditor({ id, onClose }) {
         )}
       </div>
 
-      <p className="px-5 pb-2 text-center text-xs text-zinc-500">Markup is saved as a separate layer. The original photo and its fingerprint don’t change.</p>
+      <p className="px-5 pb-2 text-center text-xs text-zinc-500">{t('Markup is saved as a separate layer. The original photo and its fingerprint don’t change.')}</p>
       <div className="flex items-center gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-1">
         <div className="grid flex-1 grid-cols-3 gap-1 rounded-xl bg-zinc-900 p-1 ring-1 ring-inset ring-white/[0.08]">
-          {TOOLS.map((t) => (
+          {TOOLS.map((tl) => (
             <button
-              key={t.key}
-              onClick={() => setTool(t.key)}
-              aria-pressed={tool === t.key}
-              className={cx('flex min-h-12 items-center justify-center gap-1.5 rounded-lg text-sm font-medium', tool === t.key ? 'bg-zinc-700 text-zinc-50' : 'text-zinc-400')}
+              key={tl.key}
+              onClick={() => setTool(tl.key)}
+              aria-pressed={tool === tl.key}
+              className={cx('flex min-h-12 items-center justify-center gap-1.5 rounded-lg text-sm font-medium', tool === tl.key ? 'bg-zinc-700 text-zinc-50' : 'text-zinc-400')}
             >
-              <t.icon size={16} /> {t.label}
+              <tl.icon size={16} /> {t(tl.label)}
             </button>
           ))}
         </div>
@@ -162,7 +163,7 @@ export function MarkupEditor({ id, onClose }) {
           onClick={() => setShapes((s) => s.slice(0, -1))}
           disabled={!shapes?.length}
           className="grid h-14 w-14 place-items-center rounded-xl bg-zinc-900 text-zinc-200 ring-1 ring-inset ring-white/[0.08] disabled:opacity-30"
-          aria-label="Undo"
+          aria-label={t('Undo')}
         >
           <Undo2 size={18} />
         </button>

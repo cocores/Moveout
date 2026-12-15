@@ -3,7 +3,8 @@ import { Bell, CalendarPlus, Download, HardDrive, Loader2, Monitor, Moon, Refres
 import { useStore } from './lib/store';
 import { Badge, Btn, Group, Row, Screen, Segmented, cx } from './components/ui';
 import { getThemePref, setThemePref } from './lib/theme';
-import { setLang, useLang } from './lib/i18n';
+import { setLang, t, tn, useLang } from './lib/i18n';
+import { CloudBackupGroup, EmailRemindersGroup } from './components/CloudSettings';
 import { buildIcs, buildReminders, notifyDue } from './lib/reminders';
 import { downloadFile } from './lib/exporter';
 import { buildBackup, readBackup, restoreBackup } from './lib/backup';
@@ -80,10 +81,10 @@ export default function Settings() {
       const r = await shareOrDownloadFile(file, 'Move Proof backup');
       if (r !== 'cancelled') {
         update((s) => (s.settings = { ...(s.settings || {}), lastBackupAt: Date.now() }));
-        setMsg(`Backup saved: ${photoCount} photos, ${mb(file.size)}. Keep it somewhere other than this phone, like email, iCloud or Google Drive.`);
+        setMsg(tn(photoCount, 'Backup saved: {n} photo, {size}. Keep it somewhere other than this phone, like email, iCloud or Google Drive.', 'Backup saved: {n} photos, {size}. Keep it somewhere other than this phone, like email, iCloud or Google Drive.', { size: mb(file.size) }));
       }
     } catch (e) {
-      setMsg(`Backup failed: ${e.message}`);
+      setMsg(t('Backup failed: {error}', { error: e.message }));
     } finally {
       setBusy('');
     }
@@ -94,13 +95,15 @@ export default function Settings() {
     try {
       const data = await readBackup(file);
       const ok = confirm(
-        `Restore this backup${data.exportedAt ? ` from ${fmtStamp(data.exportedAt)}` : ''}?\n\nIt has ${data.photos.length} photos. Everything currently on this device will be replaced.`
+        (data.exportedAt ? t('Restore this backup from {when}?', { when: fmtStamp(data.exportedAt) }) : t('Restore this backup?')) +
+          '\n\n' +
+          tn(data.photos.length, 'It has {n} photo. Everything currently on this device will be replaced.', 'It has {n} photos. Everything currently on this device will be replaced.')
       );
       if (!ok) return;
       setBusy('restore');
       await restoreBackup(data);
       replaceState(data.state);
-      setMsg(`Restored ${data.photos.length} photos.`);
+      setMsg(tn(data.photos.length, 'Restored {n} photo.', 'Restored {n} photos.'));
       refresh();
     } catch (e) {
       setMsg(e.message);
@@ -111,7 +114,7 @@ export default function Settings() {
 
   const persist = async () => {
     const granted = await navigator.storage?.persist?.();
-    setMsg(granted ? 'This browser will keep your data unless you delete it yourself.' : 'The browser declined. Add the app to your home screen and try again, and keep regular backups.');
+    setMsg(granted ? t('This browser will keep your data unless you delete it yourself.') : t('The browser declined. Add the app to your home screen and try again, and keep regular backups.'));
     refresh();
   };
 
@@ -120,8 +123,13 @@ export default function Settings() {
     setMsg('');
     const r = await runAnchors({ force: true });
     setBusy('');
-    if (r.skipped) setMsg(r.offline ? 'You’re offline. Timestamps will be added when you reconnect.' : 'Timestamping is turned off.');
-    else setMsg(`Checked: ${r.stamped} newly timestamped, ${r.confirmed} newly confirmed in Bitcoin${r.failed ? `, ${r.failed} couldn’t reach the service` : ''}.`);
+    if (r.skipped) setMsg(r.offline ? t('You’re offline. Timestamps will be added when you reconnect.') : t('Timestamping is turned off.'));
+    else
+      setMsg(
+        r.failed
+          ? t('Checked: {stamped} newly timestamped, {confirmed} newly confirmed in Bitcoin, {failed} couldn’t reach the service.', { stamped: r.stamped, confirmed: r.confirmed, failed: r.failed })
+          : t('Checked: {stamped} newly timestamped, {confirmed} newly confirmed in Bitcoin.', { stamped: r.stamped, confirmed: r.confirmed })
+      );
     refresh();
   };
 
@@ -129,14 +137,14 @@ export default function Settings() {
   const stale = !lastBackup || Date.now() - lastBackup > 7 * 864e5;
 
   return (
-    <Screen title="Settings" back="">
+    <Screen title={t('Settings')} back="">
       {msg && (
         <div className="mb-6 rounded-xl bg-white/[0.04] px-4 py-3 text-sm text-zinc-300 ring-1 ring-inset ring-white/[0.06]" role="status">
           {msg}
         </div>
       )}
 
-      <Group title="Appearance">
+      <Group title={t('Appearance')}>
         <div className="p-1">
           <Segmented
             value={theme}
@@ -145,9 +153,9 @@ export default function Settings() {
               setThemePref(v);
             }}
             options={[
-              { value: 'system', label: 'System', icon: Monitor },
-              { value: 'light', label: 'Light', icon: Sun },
-              { value: 'dark', label: 'Dark', icon: Moon },
+              { value: 'system', label: t('System'), icon: Monitor },
+              { value: 'light', label: t('Light'), icon: Sun },
+              { value: 'dark', label: t('Dark'), icon: Moon },
             ]}
           />
         </div>
@@ -165,28 +173,28 @@ export default function Settings() {
           />
         </div>
         <p className="px-4 pb-3 pt-1 text-xs leading-relaxed text-zinc-500">
-          Reports, packets and letters stay in English, because they go to the other side or a US court.
+          {t('Reports, packets and letters stay in English, because they go to the other side or a US court.')}
         </p>
       </Group>
 
-      <Group title="Reminders">
+      <Group title={t('Reminders')}>
         <Row>
           <Bell size={16} className="shrink-0 text-zinc-400" />
           <div className="min-w-0 flex-1">
-            <div className="text-[15px] font-medium tracking-tight">Deadline notifications</div>
+            <div className="text-[15px] font-medium tracking-tight">{t('Deadline notifications')}</div>
             <div className="text-sm leading-snug text-zinc-500">
               {typeof Notification === 'undefined'
-                ? 'Not supported in this browser. Add deadlines to your calendar instead.'
-                : 'Alerts when a deposit deadline is 3 days away, shown when you open the app.'}
+                ? t('Not supported in this browser. Add deadlines to your calendar instead.')
+                : t('Alerts when a deposit deadline is 3 days away, shown when you open the app.')}
             </div>
           </div>
           <Toggle
-            label="Deadline notifications"
+            label={t('Deadline notifications')}
             on={!!settings.notifications}
             onChange={async (v) => {
               if (v && typeof Notification !== 'undefined' && Notification.permission !== 'granted') {
                 const p = await Notification.requestPermission();
-                if (p !== 'granted') return setMsg('Notifications are blocked for this site. Allow them in your browser settings.');
+                if (p !== 'granted') return setMsg(t('Notifications are blocked for this site. Allow them in your browser settings.'));
               }
               update((s) => (s.settings = { ...(s.settings || {}), notifications: v }));
               if (v) notifyDue({ ...state, settings: { ...settings, notifications: true } });
@@ -196,34 +204,38 @@ export default function Settings() {
         <Row
           onClick={() => {
             const rs = buildReminders(state).filter((r) => r.date && r.calendar);
-            if (!rs.length) return setMsg('No dated deadlines yet. They appear once a move-out date or lease end is set.');
+            if (!rs.length) return setMsg(t('No dated deadlines yet. They appear once a move-out date or lease end is set.'));
             const url = location.href.split('#')[0];
             downloadFile(new File([buildIcs(rs, url)], 'move-proof-deadlines.ics', { type: 'text/calendar' }));
-            setMsg(`Calendar file saved with ${rs.length} deadline${rs.length > 1 ? 's' : ''}. Open it to add them to your calendar, with an alert 3 days before each.`);
+            setMsg(tn(rs.length, 'Calendar file saved with {n} deadline. Open it to add them to your calendar, with an alert 3 days before each.', 'Calendar file saved with {n} deadlines. Open it to add them to your calendar, with an alert 3 days before each.'));
           }}
         >
           <CalendarPlus size={16} className="shrink-0 text-zinc-400" />
-          <span className="flex-1 text-sm">Add deadlines to calendar</span>
+          <span className="flex-1 text-sm">{t('Add deadlines to calendar')}</span>
         </Row>
       </Group>
 
-      <Group title="Backup">
+      <EmailRemindersGroup />
+
+      <CloudBackupGroup />
+
+      <Group title={t('Backup')}>
         <Row>
           <div className="min-w-0 flex-1">
-            <div className="text-[15px] font-medium tracking-tight">Back up everything</div>
+            <div className="text-[15px] font-medium tracking-tight">{t('Back up everything')}</div>
             <div className="text-sm text-zinc-500">
-              {lastBackup ? `Last backup ${fmtStamp(lastBackup)}` : 'No backup yet'}
-              {counts ? ` · ${counts.total} photos` : ''}
+              {lastBackup ? t('Last backup {when}', { when: fmtStamp(lastBackup) }) : t('No backup yet')}
+              {counts ? ` · ${tn(counts.total, '{n} photo', '{n} photos')}` : ''}
             </div>
           </div>
-          {stale && <Badge tone="issue">Due</Badge>}
+          {stale && <Badge tone="issue">{t('Due')}</Badge>}
         </Row>
         <div className="grid grid-cols-2 gap-2 p-3">
           <Btn icon={busy === 'backup' ? Loader2 : Download} onClick={backup} disabled={!!busy}>
-            Save backup
+            {t('Save backup')}
           </Btn>
           <Btn variant="secondary" icon={busy === 'restore' ? Loader2 : Upload} onClick={() => fileInput.current?.click()} disabled={!!busy}>
-            Restore
+            {t('Restore')}
           </Btn>
           <input
             ref={fileInput}
@@ -239,34 +251,33 @@ export default function Settings() {
         </div>
       </Group>
       <p className="-mt-4 mb-6 px-1 text-xs leading-relaxed text-zinc-500">
-        Your apartments, units and every photo with its proof live only on this phone. A backup is one file you can keep in email or cloud storage and
-        restore on any device.
+        {t('Your apartments, units and every photo with its proof live only on this phone. A backup is one file you can keep in email or cloud storage and restore on any device.')}
       </p>
 
-      <Group title="Address suggestions">
+      <Group title={t('Address suggestions')}>
         <Row>
           <div className="min-w-0 flex-1">
-            <div className="text-[15px] font-medium tracking-tight">Suggest and check addresses on the map</div>
+            <div className="text-[15px] font-medium tracking-tight">{t('Suggest and check addresses on the map')}</div>
             <div className="text-sm leading-snug text-zinc-500">
-              Sends what you type in address fields to Photon, a free OpenStreetMap search service, and nothing else. Off: suggestions come only from addresses saved in this app.
+              {t('Sends what you type in address fields to Photon, a free OpenStreetMap search service, and nothing else. Off: suggestions come only from addresses saved in this app.')}
             </div>
           </div>
           <Toggle
-            label="Address suggestions"
+            label={t('Address suggestions')}
             on={settings.addressLookup !== false}
             onChange={(v) => update((s) => (s.settings = { ...(s.settings || {}), addressLookup: v }))}
           />
         </Row>
       </Group>
 
-      <Group title="Independent timestamps" action={<Explain term="timestamp" label="What’s this?" />}>
+      <Group title={t('Independent timestamps')} action={<Explain term="timestamp" label={t('What’s this?')} />}>
         <Row>
           <div className="min-w-0 flex-1">
-            <div className="text-[15px] font-medium tracking-tight">Timestamp photos with OpenTimestamps</div>
-            <div className="text-sm leading-snug text-zinc-500">Proves when each photo existed without trusting this phone’s clock.</div>
+            <div className="text-[15px] font-medium tracking-tight">{t('Timestamp photos with OpenTimestamps')}</div>
+            <div className="text-sm leading-snug text-zinc-500">{t('Proves when each photo existed without trusting this phone’s clock.')}</div>
           </div>
           <Toggle
-            label="Independent timestamps"
+            label={t('Independent timestamps')}
             on={timestamping}
             onChange={(v) => {
               update((s) => (s.settings = { ...(s.settings || {}), timestamping: v }));
@@ -278,9 +289,9 @@ export default function Settings() {
         {counts && (
           <div className="grid grid-cols-3 divide-x divide-white/[0.06] py-3">
             {[
-              [counts.confirmed, 'In Bitcoin'],
-              [counts.pending, 'Submitted'],
-              [counts.waiting, 'Waiting'],
+              [counts.confirmed, t('In Bitcoin')],
+              [counts.pending, t('Submitted')],
+              [counts.waiting, t('Waiting')],
             ].map(([v, l]) => (
               <div key={l} className="px-4">
                 <div className="tabular text-lg font-semibold tracking-tight">{v}</div>
@@ -291,30 +302,29 @@ export default function Settings() {
         )}
         <Row onClick={busy ? undefined : checkNow}>
           {busy === 'anchor' ? <Loader2 size={16} className="animate-spin text-zinc-400" /> : <RefreshCw size={16} className="text-zinc-400" />}
-          <span className="flex-1 text-sm">Check now</span>
+          <span className="flex-1 text-sm">{t('Check now')}</span>
         </Row>
       </Group>
       <p className="-mt-4 mb-6 px-1 text-xs leading-relaxed text-zinc-500">
-        Only a 64-character fingerprint of each photo is sent to the public OpenTimestamps calendars, never the photo itself. Open any photo to save the
-        original and its .ots proof file, which anyone can check with the free OpenTimestamps verifier.
-        {counts?.imported ? ` ${counts.imported} photo${counts.imported > 1 ? 's were' : ' was'} imported from the library and labeled as such.` : ''}
+        {t('Only a 64-character fingerprint of each photo is sent to the public OpenTimestamps calendars, never the photo itself. Open any photo to save the original and its .ots proof file, which anyone can check with the free OpenTimestamps verifier.')}
+        {counts?.imported ? ' ' + tn(counts.imported, '{n} photo was imported from the library and labeled as such.', '{n} photos were imported from the library and labeled as such.') : ''}
       </p>
 
       {storage && (
-        <Group title="Storage on this device">
+        <Group title={t('Storage on this device')}>
           <Row>
             <HardDrive size={16} className="text-zinc-400" />
             <div className="min-w-0 flex-1">
               <div className="text-sm">
-                {mb(storage.usage)} used{storage.quota ? ` of ${mb(storage.quota)} available` : ''}
+                {storage.quota ? t('{used} used of {total} available', { used: mb(storage.usage), total: mb(storage.quota) }) : t('{used} used', { used: mb(storage.usage) })}
               </div>
-              <div className="text-xs text-zinc-500">{storage.persisted ? 'Protected from automatic cleanup' : 'The browser may clear this if the phone runs low on space'}</div>
+              <div className="text-xs text-zinc-500">{storage.persisted ? t('Protected from automatic cleanup') : t('The browser may clear this if the phone runs low on space')}</div>
             </div>
             {storage.persisted ? (
-              <Badge tone="good">Protected</Badge>
+              <Badge tone="good">{t('Protected')}</Badge>
             ) : (
               <Btn variant="secondary" className="px-3 text-sm" onClick={persist}>
-                Protect
+                {t('Protect')}
               </Btn>
             )}
           </Row>
@@ -322,10 +332,10 @@ export default function Settings() {
       )}
 
       <button
-        onClick={() => confirm('Erase all data on this device and reload the sample apartments?') && resetDemo().then(refresh)}
+        onClick={() => confirm(t('Erase all data on this device and reload the sample apartments?')) && resetDemo().then(refresh)}
         className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-500 active:text-zinc-300"
       >
-        <RotateCcw size={14} /> Reset to sample data
+        <RotateCcw size={14} /> {t('Reset to sample data')}
       </button>
     </Screen>
   );

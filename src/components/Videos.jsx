@@ -4,8 +4,9 @@ import { BottomSheet, Btn, Chip, Field, Group, IconButton, Row } from './ui';
 import { DocSection } from './Report';
 import { addDocFile, fmtBytes, openDoc, removeDocFile, shareDoc, shareDocs } from '../lib/documents';
 import { fmtStamp } from '../lib/templates';
+import { t, tn } from '../lib/i18n';
 
-export const PHASES = { movein: 'Move-in', lease: 'During the lease', moveout: 'Move-out' };
+const PHASES = { movein: 'Move-in', lease: 'During the lease', moveout: 'Move-out' };
 const fmtDur = (s) => (s ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}` : '');
 
 function videoDuration(file) {
@@ -21,7 +22,7 @@ function videoDuration(file) {
   });
 }
 
-const pickType = () => ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find((t) => globalThis.MediaRecorder?.isTypeSupported?.(t)) || '';
+const pickType = () => ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find((ty) => globalThis.MediaRecorder?.isTypeSupported?.(ty)) || '';
 
 /**
  * Full-screen camera that records a walkthrough with the date, time and address burned into every frame
@@ -43,7 +44,7 @@ function Recorder({ address, onDone, onClose }) {
     (async () => {
       try {
         s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true });
-        if (!alive) return s.getTracks().forEach((t) => t.stop());
+        if (!alive) return s.getTracks().forEach((tr) => tr.stop());
         setStream(s);
         const v = videoRef.current;
         v.srcObject = s;
@@ -68,20 +69,20 @@ function Recorder({ address, onDone, onClose }) {
         };
         draw();
       } catch (e) {
-        setErr(e?.name === 'NotAllowedError' ? 'Camera access was blocked. Allow it in your browser settings, or add a video you already took.' : 'The camera couldn’t start on this device. Add a video you already took instead.');
+        setErr(e?.name === 'NotAllowedError' ? t('Camera access was blocked. Allow it in your browser settings, or add a video you already took.') : t('The camera couldn’t start on this device. Add a video you already took instead.'));
       }
     })();
     return () => {
       alive = false;
       cancelAnimationFrame(raf);
-      s?.getTracks().forEach((t) => t.stop());
+      s?.getTracks().forEach((tr) => tr.stop());
     };
   }, [address]);
 
   useEffect(() => {
     if (!startedAt) return;
-    const t = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(t);
+    const id = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(id);
   }, [startedAt]);
 
   const start = () => {
@@ -105,21 +106,21 @@ function Recorder({ address, onDone, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col bg-black" role="dialog" aria-modal="true" aria-label="Record a walkthrough">
+    <div className="fixed inset-0 z-[60] flex flex-col bg-black" role="dialog" aria-modal="true" aria-label={t('Record a walkthrough')}>
       <video ref={videoRef} muted playsInline className="hidden" />
-      <canvas ref={canvasRef} className="min-h-0 w-full flex-1 object-contain" aria-label="Camera preview" />
+      <canvas ref={canvasRef} className="min-h-0 w-full flex-1 object-contain" aria-label={t('Camera preview')} />
       {err && <p className="absolute inset-x-6 top-1/3 text-center text-sm text-zinc-200">{err}</p>}
-      <IconButton label="Close camera" onClick={() => (rec.current?.state === 'recording' ? null : onClose())} className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] bg-black/50 text-white">
+      <IconButton label={t('Close camera')} onClick={() => (rec.current?.state === 'recording' ? null : onClose())} className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] bg-black/50 text-white">
         <X size={20} />
       </IconButton>
       {startedAt && <div className="tabular absolute left-4 top-[max(1.25rem,env(safe-area-inset-top))] rounded-full bg-red-600 px-3 py-1 text-sm font-medium text-white">● {fmtDur((now - startedAt) / 1000) || '0:00'}</div>}
       <div className="flex justify-center py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         {startedAt ? (
-          <button aria-label="Stop recording" onClick={() => rec.current.stop()} className="grid h-18 w-18 place-items-center rounded-full ring-4 ring-white">
+          <button aria-label={t('Stop recording')} onClick={() => rec.current.stop()} className="grid h-18 w-18 place-items-center rounded-full ring-4 ring-white">
             <Square size={28} className="fill-red-500 text-red-500" />
           </button>
         ) : (
-          <button aria-label="Start recording" disabled={!stream} onClick={start} className="grid h-18 w-18 place-items-center rounded-full ring-4 ring-white disabled:opacity-40">
+          <button aria-label={t('Start recording')} disabled={!stream} onClick={start} className="grid h-18 w-18 place-items-center rounded-full ring-4 ring-white disabled:opacity-40">
             <Circle size={52} className="fill-red-500 text-red-500" />
           </button>
         )}
@@ -162,17 +163,17 @@ export function VideoSection({ videos = [], onChange, address, defaultPhase = 'm
   };
 
   const remove = async (v) => {
-    if (!confirm(`Delete “${v.name}” from this device?`)) return;
+    if (!confirm(t('Delete “{name}” from this device?', { name: v.name }))) return;
     await removeDocFile(v.id);
     onChange(videos.filter((x) => x.id !== v.id));
   };
 
   const canRecord = !!(navigator.mediaDevices?.getUserMedia && globalThis.MediaRecorder);
   return (
-    <Group title="Walkthrough videos">
+    <Group title={t('Walkthrough videos')}>
       {!videos.length && (
         <div className="px-4 py-3.5 text-sm leading-snug text-zinc-500">
-          Walk each room slowly with the camera running. Videos recorded here have the date, time and address on every frame, and each gets a fingerprint.
+          {t('Walk each room slowly with the camera running. Videos recorded here have the date, time and address on every frame, and each gets a fingerprint.')}
         </div>
       )}
       {videos.map((v) => (
@@ -181,20 +182,20 @@ export function VideoSection({ videos = [], onChange, address, defaultPhase = 'm
             <Film size={18} className="shrink-0 text-zinc-400" />
             <div className="min-w-0 flex-1">
               <div className="truncate text-[15px]">
-                {PHASES[v.phase] || 'Video'}
-                {v.room ? ` · ${v.room}` : ''}
+                {PHASES[v.phase] ? t(PHASES[v.phase]) : t('Video')}
+                {v.room ? ` · ${t(v.room)}` : ''}
                 {v.duration ? ` · ${fmtDur(v.duration)}` : ''}
               </div>
               <div className="text-xs text-zinc-500">
-                {v.recordedAt ? fmtStamp(v.recordedAt) : `added ${fmtStamp(v.addedAt)}`} · {fmtBytes(v.size)} · {v.stamped ? 'time-stamped' : 'imported'} · fingerprint{' '}
+                {v.recordedAt ? fmtStamp(v.recordedAt) : t('added {when}', { when: fmtStamp(v.addedAt) })} · {fmtBytes(v.size)} · {v.stamped ? t('time-stamped') : t('imported')} · {t('fingerprint')}{' '}
                 <span className="font-mono">{v.hash.slice(0, 8)}</span>
               </div>
             </div>
           </Row>
-          <IconButton label={`Share ${v.name}`} className="h-11 w-11 text-zinc-400" onClick={() => shareDoc(v)}>
+          <IconButton label={t('Share {name}', { name: v.name })} className="h-11 w-11 text-zinc-400" onClick={() => shareDoc(v)}>
             <Share size={16} />
           </IconButton>
-          <IconButton label={`Delete ${v.name}`} className="mr-1 h-11 w-11 text-zinc-500" onClick={() => remove(v)}>
+          <IconButton label={t('Delete {name}', { name: v.name })} className="mr-1 h-11 w-11 text-zinc-500" onClick={() => remove(v)}>
             <Trash2 size={16} />
           </IconButton>
         </div>
@@ -202,11 +203,11 @@ export function VideoSection({ videos = [], onChange, address, defaultPhase = 'm
       <div className="flex divide-x divide-white/[0.06]">
         {canRecord && (
           <button onClick={() => setRecording(true)} className="press flex min-h-12 flex-1 items-center justify-center gap-2 text-sm font-medium text-[var(--brand)]">
-            <Video size={16} /> Record walkthrough
+            <Video size={16} /> {t('Record walkthrough')}
           </button>
         )}
         <button onClick={() => fileInput.current?.click()} className="press flex min-h-12 flex-1 items-center justify-center gap-2 text-sm font-medium text-[var(--brand)]">
-          <Paperclip size={16} /> Add a video
+          <Paperclip size={16} /> {t('Add a video')}
         </button>
       </div>
       <input
@@ -214,7 +215,7 @@ export function VideoSection({ videos = [], onChange, address, defaultPhase = 'm
         type="file"
         accept="video/*"
         hidden
-        aria-label="Video file"
+        aria-label={t('Video file')}
         onChange={(e) => {
           const f = e.target.files[0];
           e.target.value = '';
@@ -225,29 +226,29 @@ export function VideoSection({ videos = [], onChange, address, defaultPhase = 'm
       <BottomSheet
         open={!!pending}
         onClose={() => setPending(null)}
-        title="Save video"
+        title={t('Save video')}
         subtitle={pending ? `${pending.file.name} · ${fmtBytes(pending.file.size)}` : ''}
         footer={
           <Btn className="flex-1" onClick={save} disabled={busy} icon={busy ? Loader2 : undefined}>
-            Save video
+            {t('Save video')}
           </Btn>
         }
       >
         <div className="space-y-4">
           <div>
-            <div className="mb-1.5 text-[13px] font-medium text-zinc-400">Which walkthrough?</div>
+            <div className="mb-1.5 text-[13px] font-medium text-zinc-400">{t('Which walkthrough?')}</div>
             <div className="flex flex-wrap gap-2">
               {Object.entries(PHASES).map(([k, l]) => (
                 <Chip key={k} active={phase === k} onClick={() => setPhase(k)}>
-                  {l}
+                  {t(l)}
                 </Chip>
               ))}
             </div>
           </div>
-          <Field label="Room (optional)" placeholder="Whole apartment" value={room} onChange={(e) => setRoom(e.target.value)} />
+          <Field label={t('Room (optional)')} placeholder={t('Whole apartment')} value={room} onChange={(e) => setRoom(e.target.value)} />
           {pending && !pending.meta.stamped && (
             <p className="text-xs leading-relaxed text-zinc-500">
-              Imported videos don’t have the time stamped on them. Their fingerprint proves they haven’t changed since today, and the file’s own date is kept.
+              {t('Imported videos don’t have the time stamped on them. Their fingerprint proves they haven’t changed since today, and the file’s own date is kept.')}
             </p>
           )}
           {error && <p className="text-sm text-red-300">{error}</p>}
@@ -294,10 +295,10 @@ export function ShareVideosBanner({ videos = [], phases, title }) {
   return (
     <div className="flex items-center gap-3 rounded-2xl bg-zinc-900/70 p-3 pl-4 ring-1 ring-inset ring-white/[0.06]">
       <p className="flex-1 text-sm leading-snug text-zinc-400">
-        {list.length} walkthrough video{list.length > 1 ? 's' : ''} can’t go inside the PDF. Send {list.length > 1 ? 'them' : 'it'} with it.
+        {tn(list.length, '{n} walkthrough video can’t go inside the PDF. Send it with it.', '{n} walkthrough videos can’t go inside the PDF. Send them with it.')}
       </p>
       <Btn variant="secondary" onClick={() => shareDocs(list, title)}>
-        Share
+        {t('Share')}
       </Btn>
     </div>
   );

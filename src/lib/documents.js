@@ -3,6 +3,7 @@
 import { getPhoto, putPhoto, deletePhoto } from './photos';
 import { downloadFile, shareOrDownloadFile } from './exporter';
 import { uid } from './templates';
+import { t } from './i18n';
 
 /** Store kinds that are documents rather than inspection photos. */
 export const DOC_KINDS = ['lease', 'receipt', 'video'];
@@ -27,8 +28,8 @@ const readDataUrl = (file) =>
 /** Stores a document and returns what the record keeps about it. kind: 'lease' | 'receipt' | 'video'. */
 export async function addDocFile(file, kind = 'lease', extra = {}) {
   const rule = RULES[kind];
-  if (!rule.type.test(file.type)) throw new Error(`${file.name}: only ${rule.what} can be added.`);
-  if (file.size > rule.max) throw new Error(`${file.name} is over ${rule.max / MB} MB.`);
+  if (!rule.type.test(file.type)) throw new Error(t('{name}: only {what} can be added.', { name: file.name, what: t(rule.what) }));
+  if (file.size > rule.max) throw new Error(t('{name} is over {mb} MB.', { name: file.name, mb: rule.max / MB }));
   // SHA-256 of the file's bytes, so it matches `sha256sum` on the original file.
   const hash = hex(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
   const dataUrl = await readDataUrl(file);
@@ -110,15 +111,15 @@ export const PROVIDER_NAMES = PROVIDERS.map(([name]) => name);
 /** Checks a pasted link: { url, host, provider } with provider '' when the app isn't recognized, or { error }. */
 export function parseLeaseLink(raw = '') {
   const text = raw.trim();
-  if (!text) return { error: 'Paste the link to the lease.' };
+  if (!text) return { error: t('Paste the link to the lease.') };
   let u;
   try {
     u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(text) ? text : `https://${text}`);
   } catch {
-    return { error: 'That doesn’t look like a link.' };
+    return { error: t('That doesn’t look like a link.') };
   }
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') return { error: 'Use a web link (https://…).' };
-  if (!u.hostname.includes('.')) return { error: 'That doesn’t look like a link.' };
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return { error: t('Use a web link (https://…).') };
+  if (!u.hostname.includes('.')) return { error: t('That doesn’t look like a link.') };
   const host = u.hostname.toLowerCase().replace(/^www\./, '');
   const hit = PROVIDERS.find(([, re]) => re.test(host));
   return { url: u.href, host, provider: hit ? hit[0] : '' };

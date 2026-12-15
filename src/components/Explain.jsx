@@ -3,13 +3,14 @@ import { createPortal } from 'react-dom';
 import { CircleHelp } from 'lucide-react';
 import { BottomSheet, cx } from './ui';
 import { GLOSSARY } from '../lib/glossary';
+import { t } from '../lib/i18n';
 
 /** One term: what it means and an example. */
 function TermBody({ entry }) {
   return (
     <div className="space-y-3">
-      <p className="text-[15px] leading-relaxed text-zinc-200">{entry.what}</p>
-      <Example>{entry.example}</Example>
+      <p className="text-[15px] leading-relaxed text-zinc-200">{t(entry.what)}</p>
+      <Example>{t(entry.example)}</Example>
     </div>
   );
 }
@@ -17,7 +18,7 @@ function TermBody({ entry }) {
 export function Example({ children, className }) {
   return (
     <div className={cx('rounded-xl bg-[color-mix(in_oklab,var(--brand)_10%,transparent)] px-3.5 py-2.5 text-sm leading-relaxed text-zinc-300 ring-1 ring-inset ring-[color-mix(in_oklab,var(--brand)_22%,transparent)]', className)}>
-      <span className="font-semibold text-zinc-100">Example </span>
+      <span className="font-semibold text-zinc-100">{t('Example')} </span>
       {children}
     </div>
   );
@@ -29,8 +30,8 @@ export function OptionList({ rows }) {
     <dl className="space-y-4">
       {rows.map(([label, text]) => (
         <div key={label}>
-          <dt className="text-[15px] font-medium text-zinc-100">{label}</dt>
-          <dd className="mt-0.5 text-sm leading-relaxed text-zinc-400">{text}</dd>
+          <dt className="text-[15px] font-medium text-zinc-100">{t(label)}</dt>
+          <dd className="mt-0.5 text-sm leading-relaxed text-zinc-400">{t(text)}</dd>
         </div>
       ))}
     </dl>
@@ -45,7 +46,7 @@ export function OptionList({ rows }) {
 export default function Explain({ term, title, children, label, className, size = 16, trigger }) {
   const [open, setOpen] = useState(false);
   const entry = term && GLOSSARY[term];
-  const heading = title || entry?.term || 'What this means';
+  const heading = title || (entry?.term && t(entry.term)) || t('What this means');
   return (
     <>
       <button
@@ -55,7 +56,7 @@ export default function Explain({ term, title, children, label, className, size 
           e.preventDefault();
           setOpen(true);
         }}
-        aria-label={label || trigger ? undefined : `What is ${heading}?`}
+        aria-label={label || trigger ? undefined : t('What is {term}?', { term: heading })}
         className={
           trigger
             ? className

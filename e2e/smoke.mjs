@@ -3,6 +3,7 @@
 import { build, preview } from 'vite';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { backupHandlers, reminderHandlers } from '../server/vault.js';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
@@ -13,6 +14,27 @@ await build({ logLevel: 'error' });
 const server = await preview({ preview: { port: PORT, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch();
 const results = [];
+
+// The app's /api functions, served in-process from an in-memory store instead of Vercel Blob.
+const mem = new Map();
+const memStore = {
+  put: async (p, b) => void mem.set(p, typeof b === 'string' ? b : new Uint8Array(b)),
+  getText: async (p) => (mem.has(p) ? (typeof mem.get(p) === 'string' ? mem.get(p) : new TextDecoder().decode(mem.get(p))) : null),
+  getStream: async (p) => (mem.has(p) ? new Response(mem.get(p)).body : null),
+  exists: async (p) => mem.has(p),
+  list: async (prefix) => [...mem.keys()].filter((k) => k.startsWith(prefix)),
+  del: async (ps) => ps.forEach((p) => mem.delete(p)),
+};
+const apis = { backup: backupHandlers(memStore, () => true), reminders: reminderHandlers(memStore, () => URL) };
+async function serveApi(route) {
+  const r = route.request();
+  const name = new globalThis.URL(r.url()).pathname.split('/')[2];
+  const fn = apis[name]?.[r.method()];
+  if (!fn) return route.fulfill({ status: 404, body: '' });
+  const body = ['GET', 'HEAD'].includes(r.method()) ? undefined : r.postDataBuffer();
+  const res = await fn(new Request(r.url(), { method: r.method(), headers: r.headers(), body }));
+  route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer()) });
+}
 const errors = [];
 
 async function phone(opts = {}) {
@@ -22,6 +44,7 @@ async function phone(opts = {}) {
     window.__shared = [];
     navigator.share = async (d) => void window.__shared.push(d.url || d.files?.[0]?.name);
   });
+  await ctx.route('**/api/**', serveApi);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('dialog', (d) => d.accept());
@@ -410,6 +433,49 @@ try {
     await p.waitForSelector('[role=dialog] >> text=Carpet cleaning');
     await p.click('[role=dialog] button:has-text("Use deposit")');
     await p.waitForFunction(() => JSON.parse(localStorage.getItem('deposit-shield-state-v1')).renter.apartments.some((a) => a.deposit === 1900 && a.leaseStart === '2026-03-01'));
+  });
+
+  await step('cloud backup is encrypted, uploaded and restored on a new phone with the recovery code', async () => {
+    await p.goto(URL + '#/settings');
+    await p.click('button:has-text("Turn on cloud backup")');
+    const code = (await p.locator('.select-all').textContent()).trim();
+    assert.match(code, /^([0-9A-Z]{4}-){12}[0-9A-Z]{4}$/);
+    await p.waitForSelector('text=/Backed up .* encrypted/', { timeout: 30000 });
+    const stored = [...mem.entries()].filter(([k]) => k.includes('/part-'));
+    assert.ok(stored.length > 0);
+    assert.ok(!new TextDecoder().decode(stored[0][1].slice(0, 2000)).includes('deposit'), 'only ciphertext reaches the server');
+
+    const q = await phone();
+    await q.goto(URL);
+    await q.waitForSelector('text=I’m a…', { timeout: 30000 });
+    await q.goto(URL + '#/settings');
+    await q.fill('input[placeholder="Recovery code"]', code.toLowerCase());
+    await q.click('button:has-text("Restore from cloud")');
+    await q.waitForSelector('text=Restored. Cloud backup is on', { timeout: 30000 });
+    await q.context().close();
+  });
+
+  await step('email reminders register deadlines with the server', async () => {
+    await p.goto(URL + '#/settings');
+    await p.fill('input[type=email]', 'renter@example.com');
+    await p.click('button:has-text("Turn on reminders")');
+    await p.waitForSelector('text=Reminders on.');
+    const rec = JSON.parse([...mem.entries()].find(([k]) => k.startsWith('reminders/'))[1]);
+    assert.equal(rec.email, 'renter@example.com');
+    assert.ok(rec.reminders.length > 0);
+  });
+
+  await step('the app switches to Spanish and back', async () => {
+    await p.goto(URL);
+    await p.click('button:has-text("Español")');
+    await p.waitForSelector('text=Soy…');
+    await p.click('text=Inquilino');
+    const id = await p.evaluate(() => JSON.parse(localStorage.getItem('deposit-shield-state-v1')).renter.apartments[0].id);
+    await p.goto(URL + `#/renter/${id}`);
+    await p.waitForSelector('button:has-text("Dividir con compañeros")');
+    await p.goto(URL);
+    await p.click('button:has-text("English")');
+    await p.waitForSelector('text=I’m a…');
   });
 } finally {
   await browser.close();

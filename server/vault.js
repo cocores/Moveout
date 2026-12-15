@@ -2,14 +2,14 @@
 // Vercel Blob. Backups arrive already encrypted on the phone: the server only ever sees ciphertext and a token hash.
 import { createHash, randomBytes } from 'node:crypto';
 
-export const PART_MAX = 4 * 1024 * 1024; // under the 4.5 MB request limit of Vercel Functions
-export const VAULT_MAX = 600 * 1024 * 1024;
+const PART_MAX = 4 * 1024 * 1024; // under the 4.5 MB request limit of Vercel Functions
+const VAULT_MAX = 600 * 1024 * 1024;
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 
 /** The vault a bearer token opens. Tokens are 64 hex characters derived from a key that never leaves the phone. */
-export function vaultFor(req) {
+function vaultFor(req) {
   const m = (req.headers.get('authorization') || '').match(/^Bearer ([0-9a-f]{64})$/);
   return m ? sha(m[1]).slice(0, 40) : null;
 }
@@ -88,9 +88,9 @@ const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
 const PHONE = /^\+[1-9]\d{7,14}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** Days before a deadline when a reminder goes out (0 = the day itself). */
-export const LEAD_DAYS = [7, 1, 0];
+const LEAD_DAYS = [7, 1, 0];
 
-export function cleanReminders(body) {
+function cleanReminders(body) {
   const email = String(body?.email || '').trim();
   const phone = String(body?.phone || '').replace(/[\s()-]/g, '');
   if (email && !EMAIL.test(email)) return { error: 'That email address doesn’t look right.' };

@@ -5,6 +5,7 @@ import { DocSection, ReportPhoto } from './Report';
 import { fmtDate, todayISO, uid } from '../lib/templates';
 import { deletePhoto } from '../lib/photos';
 import { mailto } from '../lib/exporter';
+import { t } from '../lib/i18n';
 
 const HOW = ['Email', 'Text', 'Portal', 'Phone', 'In person', 'Letter'];
 
@@ -37,7 +38,7 @@ export default function IssueLog({ role, rec, upd, back }) {
       else r.issues.unshift(issue);
     });
   const remove = async (issue) => {
-    if (!confirm(`Delete “${issue.title}” and its photos?`)) return;
+    if (!confirm(t('Delete “{title}” and its photos?', { title: issue.title }))) return;
     for (const p of issue.photos) await deletePhoto(p.id);
     upd((r) => (r.issues = r.issues.filter((x) => x.id !== issue.id)));
     setEditing(null);
@@ -51,7 +52,7 @@ export default function IssueLog({ role, rec, upd, back }) {
         <div className="min-w-0 flex-1">
           <div className="truncate text-[15px]">{i.title}</div>
           <div className="text-xs text-zinc-500">
-            {[i.room, i.reportedOn ? `${role === 'renter' ? 'Landlord told' : 'Reported'} ${fmtDate(i.reportedOn)}` : role === 'renter' ? 'Landlord not told yet' : '', i.fixedOn ? `Fixed ${fmtDate(i.fixedOn)}` : '']
+            {[i.room && t(i.room), i.reportedOn ? (role === 'renter' ? t('Landlord told {date}', { date: fmtDate(i.reportedOn) }) : t('Reported {date}', { date: fmtDate(i.reportedOn) })) : role === 'renter' ? t('Landlord not told yet') : '', i.fixedOn ? t('Fixed {date}', { date: fmtDate(i.fixedOn) }) : '']
               .filter(Boolean)
               .join(' · ')}
           </div>
@@ -61,27 +62,27 @@ export default function IssueLog({ role, rec, upd, back }) {
 
   return (
     <Screen
-      title="Problems during the lease"
+      title={t('Problems during the lease')}
       subtitle={role === 'renter' ? rec.nickname : rec.name}
       back={back}
       footer={
         <Btn className="flex-1" icon={Plus} onClick={() => setEditing(blank())}>
-          Log a problem
+          {t('Log a problem')}
         </Btn>
       }
     >
       <p className="mb-5 text-sm leading-relaxed text-zinc-400">
         {role === 'renter'
-          ? 'Log leaks, broken appliances and anything else that goes wrong, with photos and the date you told your landlord. At move-out it shows the problem was reported, not caused by neglect.'
-          : 'Log repair requests from the tenant, with photos, the date reported and the date fixed. At move-out it shows what was already known and repaired.'}
+          ? t('Log leaks, broken appliances and anything else that goes wrong, with photos and the date you told your landlord. At move-out it shows the problem was reported, not caused by neglect.')
+          : t('Log repair requests from the tenant, with photos, the date reported and the date fixed. At move-out it shows what was already known and repaired.')}
       </p>
       {!issues.length && (
-        <Empty icon={Wrench} title="Nothing logged">
-          Tap Log a problem when something breaks.
+        <Empty icon={Wrench} title={t('Nothing logged')}>
+          {t('Tap Log a problem when something breaks.')}
         </Empty>
       )}
-      {open.length > 0 && <Group title={`Open · ${open.length}`}>{list(open)}</Group>}
-      {fixed.length > 0 && <Group title={`Fixed · ${fixed.length}`}>{list(fixed)}</Group>}
+      {open.length > 0 && <Group title={t('Open · {n}', { n: open.length })}>{list(open)}</Group>}
+      {fixed.length > 0 && <Group title={t('Fixed · {n}', { n: fixed.length })}>{list(fixed)}</Group>}
       {editing && (
         <IssueSheet
           key={editing.id}
@@ -120,43 +121,43 @@ function IssueSheet({ role, rec, initial, isNew, onClose, onSave, onDelete, onPh
     <BottomSheet
       open
       onClose={cancel}
-      title={isNew ? 'Log a problem' : f.title}
-      subtitle={isNew ? address : 'Problem during the lease'}
+      title={isNew ? t('Log a problem') : f.title}
+      subtitle={isNew ? address : t('Problem during the lease')}
       footer={
         <>
           {!isNew && (
             <Btn variant="secondary" onClick={() => onDelete(f)}>
-              Delete
+              {t('Delete')}
             </Btn>
           )}
           <Btn className="flex-1" disabled={!valid} onClick={() => onSave({ ...f, title: f.title.trim() })}>
-            Save
+            {t('Save')}
           </Btn>
         </>
       }
     >
       <div className="space-y-4">
-        <Field label="What’s wrong" placeholder="e.g. Kitchen faucet leaking under the sink" value={f.title} onChange={set('title')} autoFocus={isNew} />
+        <Field label={t('What’s wrong')} placeholder={t('e.g. Kitchen faucet leaking under the sink')} value={f.title} onChange={set('title')} autoFocus={isNew} />
         {rec.rooms?.length > 0 && (
           <div>
-            <span className="mb-1.5 block text-[13px] font-medium text-zinc-400">Room</span>
+            <span className="mb-1.5 block text-[13px] font-medium text-zinc-400">{t('Room')}</span>
             <div className="flex flex-wrap gap-1.5">
               {rec.rooms.map((r) => (
                 <Chip key={r.id} active={f.room === r.name} onClick={() => setF((x) => ({ ...x, room: x.room === r.name ? '' : r.name }))}>
-                  {r.name}
+                  {t(r.name)}
                 </Chip>
               ))}
             </div>
           </div>
         )}
-        <VoiceNote value={f.details} onChange={set('details')} placeholder="Details: when it started, how bad it is" />
+        <VoiceNote value={f.details} onChange={set('details')} placeholder={t('Details: when it started, how bad it is')} />
         <div>
-          <span className="mb-1.5 block text-[13px] font-medium text-zinc-400">Photos</span>
+          <span className="mb-1.5 block text-[13px] font-medium text-zinc-400">{t('Photos')}</span>
           <div className="flex flex-wrap gap-2">
             {f.photos.map((p) => (
               <Photo key={p.id} id={p.id} className="h-16 w-20" onClick={() => onPhoto(p.id)} />
             ))}
-            <button onClick={() => cam.current?.open()} className="press grid h-16 w-20 place-items-center rounded-xl text-zinc-400 ring-1 ring-inset ring-white/10" aria-label="Add photo">
+            <button onClick={() => cam.current?.open()} className="press grid h-16 w-20 place-items-center rounded-xl text-zinc-400 ring-1 ring-inset ring-white/10" aria-label={t('Add photo')}>
               <Camera size={20} />
             </button>
           </div>
@@ -167,15 +168,17 @@ function IssueSheet({ role, rec, initial, isNew, onClose, onSave, onDelete, onPh
             onCaptured={(shots) => setF((x) => ({ ...x, photos: [...x.photos, ...shots.map(({ id, ts, hash }) => ({ id, ts, hash }))] }))}
           />
         </div>
-        <Field label="First noticed" type="date" value={f.noticedOn} onChange={set('noticedOn')} />
+        <Field label={t('First noticed')} type="date" value={f.noticedOn} onChange={set('noticedOn')} />
         <div className="grid grid-cols-2 gap-3">
-          <Field label={role === 'renter' ? 'Told landlord on' : 'Tenant reported on'} type="date" value={f.reportedOn} onChange={set('reportedOn')} />
+          <Field label={role === 'renter' ? t('Told landlord on') : t('Tenant reported on')} type="date" value={f.reportedOn} onChange={set('reportedOn')} />
           <label className="block">
-            <span className="mb-1.5 block text-[13px] font-medium text-zinc-400">How</span>
+            <span className="mb-1.5 block text-[13px] font-medium text-zinc-400">{t('How')}</span>
             <select value={f.reportedHow} onChange={set('reportedHow')} className="h-12 w-full rounded-xl bg-zinc-900 px-3 text-base text-zinc-50 ring-1 ring-inset ring-white/10">
               <option value="">—</option>
               {HOW.map((h) => (
-                <option key={h}>{h}</option>
+                <option key={h} value={h}>
+                  {t(h)}
+                </option>
               ))}
             </select>
           </label>
@@ -186,12 +189,12 @@ function IssueSheet({ role, rec, initial, isNew, onClose, onSave, onDelete, onPh
             onClick={() => !f.reportedOn && setF((x) => ({ ...x, reportedOn: todayISO(), reportedHow: x.reportedHow || 'Email' }))}
             className="press flex min-h-12 items-center justify-center gap-2 rounded-2xl text-sm font-medium text-[var(--brand)] ring-1 ring-inset ring-white/10"
           >
-            <Mail size={16} /> {role === 'renter' ? 'Email landlord about it' : 'Email tenant that it’s logged'}
+            <Mail size={16} /> {role === 'renter' ? t('Email landlord about it') : t('Email tenant that it’s logged')}
           </a>
         )}
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Fixed on" type="date" value={f.fixedOn} onChange={set('fixedOn')} />
-          <Field label="Repair note" placeholder="Who fixed it" value={f.fixNote} onChange={set('fixNote')} />
+          <Field label={t('Fixed on')} type="date" value={f.fixedOn} onChange={set('fixedOn')} />
+          <Field label={t('Repair note')} placeholder={t('Who fixed it')} value={f.fixNote} onChange={set('fixNote')} />
         </div>
       </div>
     </BottomSheet>

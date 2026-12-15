@@ -118,7 +118,7 @@ export async function verifyReply(reply, unit, company) {
 }
 
 /** The deduction packet the tenant is asked to answer, charge by charge. Deterministic for a given unit state and request time. */
-export function packetSummary(unit, company, interest, requestedAt) {
+function packetSummary(unit, company, interest, requestedAt) {
   const items = unit.rooms.flatMap((r) =>
     r.items
       .filter((i) => i.moveOut.status === 'damaged' || i.moveOut.status === 'missing')

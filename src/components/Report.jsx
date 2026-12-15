@@ -7,6 +7,7 @@ import { fmtStamp } from '../lib/templates';
 import { proofStatus } from '../lib/proof';
 import Explain from './Explain';
 import { MarkupOverlay } from './Markup';
+import { t } from '../lib/i18n';
 
 /** Screen wrapper for reports: real PDF export (share sheet or download), print, and an email draft. */
 export function ReportScreen({ title, heading, subtitle, back, reportId, email, emailSubject, emailBody, children, extraActions, help }) {
@@ -22,9 +23,9 @@ export function ReportScreen({ title, heading, subtitle, back, reportId, email, 
       const blob = await buildPdf(reportId, { title });
       const file = new File([blob], `${slug(title)}.pdf`, { type: 'application/pdf' });
       const r = await shareOrDownloadFile(file, title);
-      setMsg(r === 'downloaded' ? `PDF saved (${Math.max(1, Math.round(file.size / 1024))} KB). Attach it to your email.` : r === 'shared' ? 'PDF shared.' : '');
+      setMsg(r === 'downloaded' ? t('PDF saved ({kb} KB). Attach it to your email.', { kb: Math.max(1, Math.round(file.size / 1024)) }) : r === 'shared' ? t('PDF shared.') : '');
     } catch (e) {
-      setMsg(`Couldn’t build the PDF: ${e?.message || e}. Try Print → Save as PDF instead.`);
+      setMsg(t('Couldn’t build the PDF: {error}. Try Print → Save as PDF instead.', { error: e?.message || e }));
     } finally {
       setBusy(false);
     }
@@ -40,15 +41,15 @@ export function ReportScreen({ title, heading, subtitle, back, reportId, email, 
       footer={
         <>
           <Btn className="flex-1" icon={busy ? Loader2 : canShareFiles ? Share : FileDown} onClick={exportPdf} disabled={busy} aria-busy={busy}>
-            {busy ? 'Building PDF…' : canShareFiles ? 'Share PDF' : 'Download PDF'}
+            {busy ? t('Building PDF…') : canShareFiles ? t('Share PDF') : t('Download PDF')}
           </Btn>
-          <Btn variant="secondary" className="w-14 shrink-0 px-0" onClick={printReport} aria-label="Print">
+          <Btn variant="secondary" className="w-14 shrink-0 px-0" onClick={printReport} aria-label={t('Print')}>
             <Printer size={18} />
           </Btn>
           {email !== undefined && (
             <a
               href={mailto(email, emailSubject, emailBody)}
-              aria-label="Email draft"
+              aria-label={t('Email draft')}
               className="inline-flex min-h-12 w-14 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-zinc-100 ring-1 ring-inset ring-white/10 active:bg-zinc-800"
             >
               <Mail size={18} />
@@ -65,8 +66,9 @@ export function ReportScreen({ title, heading, subtitle, back, reportId, email, 
           </p>
         )}
         <p className="text-xs leading-relaxed text-zinc-500">
-          {canShareFiles ? 'Share PDF opens your share sheet — pick Mail to send it as an attachment.' : 'Download the PDF, then attach it to the email draft.'} The email
-          button opens a pre-written message.
+          {canShareFiles
+            ? t('Share PDF opens your share sheet — pick Mail to send it as an attachment. The email button opens a pre-written message.')
+            : t('Download the PDF, then attach it to the email draft. The email button opens a pre-written message.')}
         </p>
       </div>
       <div id={reportId} className="report-root">

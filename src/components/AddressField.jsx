@@ -3,6 +3,7 @@ import { CircleAlert, CircleCheck, History, Loader2, MapPin } from 'lucide-react
 import { useStore } from '../lib/store';
 import { checkAddress, localMatches, mapSuggestions, tidyAddress, verifyOnMap } from '../lib/address';
 import { cx } from './ui';
+import { t } from '../lib/i18n';
 
 /**
  * Address input with suggestions as you type and a check of what was entered.
@@ -42,14 +43,14 @@ export default function AddressField({ label, value, onChange, onPick, expectSta
     }
     const ctrl = new AbortController();
     setLoading(true);
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       mapSuggestions(q, { signal: ctrl.signal })
         .then((r) => setRemote(r))
         .catch(() => setRemote([]))
         .finally(() => !ctrl.signal.aborted && setLoading(false));
     }, 280);
     return () => {
-      clearTimeout(t);
+      clearTimeout(timer);
       ctrl.abort();
     };
   }, [q, focused, lookup, online]);
@@ -121,13 +122,13 @@ export default function AddressField({ label, value, onChange, onPick, expectSta
 
   const msgs = [];
   if (showCheck) {
-    check.errors.forEach((m) => msgs.push(['error', m]));
-    check.warnings.forEach((m) => msgs.push(['warn', m]));
+    check.errors.forEach((m) => msgs.push(['error', t(m)]));
+    check.warnings.forEach((m) => msgs.push(['warn', t(m)]));
     if (!check.errors.length) {
-      if (map === 'checking') msgs.push(['info', 'Checking the map…']);
-      else if (map === 'found') msgs.push(['ok', 'Found on the map.']);
-      else if (map === 'street') msgs.push(['warn', 'The street is on the map, but not this building number. That’s common for newer buildings; just double-check it.']);
-      else if (map === 'notfound') msgs.push(['warn', 'Couldn’t find this address on the map. Check the spelling, city and ZIP.']);
+      if (map === 'checking') msgs.push(['info', t('Checking the map…')]);
+      else if (map === 'found') msgs.push(['ok', t('Found on the map.')]);
+      else if (map === 'street') msgs.push(['warn', t('The street is on the map, but not this building number. That’s common for newer buildings; just double-check it.')]);
+      else if (map === 'notfound') msgs.push(['warn', t('Couldn’t find this address on the map. Check the spelling, city and ZIP.')]);
     }
   }
 
@@ -191,7 +192,7 @@ export default function AddressField({ label, value, onChange, onPick, expectSta
         <ul
           id={listId}
           role="listbox"
-          aria-label="Address suggestions"
+          aria-label={t('Address suggestions')}
           className="fade-in absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-2xl bg-zinc-900 shadow-2xl ring-1 ring-white/10"
         >
           {options.map((s, i) => (
@@ -213,16 +214,16 @@ export default function AddressField({ label, value, onChange, onPick, expectSta
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-zinc-100">{s.address}</span>
                 {s.source === 'saved' ? (
-                  <span className="text-xs text-zinc-500">Saved in this app</span>
+                  <span className="text-xs text-zinc-500">{t('Saved in this app')}</span>
                 ) : !s.exact ? (
-                  <span className="text-xs text-zinc-500">Street match · check the building number</span>
+                  <span className="text-xs text-zinc-500">{t('Street match · check the building number')}</span>
                 ) : null}
               </span>
             </li>
           ))}
           {remote.length > 0 && (
             <li role="presentation" className="border-t border-white/[0.06] px-3.5 py-1.5 text-[11px] text-zinc-500">
-              Map results © OpenStreetMap contributors, via Photon
+              {t('Map results © OpenStreetMap contributors, via Photon')}
             </li>
           )}
         </ul>
@@ -230,7 +231,7 @@ export default function AddressField({ label, value, onChange, onPick, expectSta
 
       {showCheck && didYouMean.length > 0 && (
         <div className="fade-in mt-2 overflow-hidden rounded-2xl bg-[color-mix(in_oklab,var(--brand)_10%,transparent)] ring-1 ring-inset ring-[color-mix(in_oklab,var(--brand)_25%,transparent)]">
-          <div className="px-3.5 pt-2.5 text-xs font-medium text-zinc-400">Did you mean</div>
+          <div className="px-3.5 pt-2.5 text-xs font-medium text-zinc-400">{t('Did you mean')}</div>
           {didYouMean.map((s) => (
             <button
               key={s.address}
@@ -240,7 +241,7 @@ export default function AddressField({ label, value, onChange, onPick, expectSta
             >
               <MapPin size={16} className="shrink-0 text-[var(--brand)]" />
               <span className="min-w-0 flex-1">{s.address}</span>
-              <span className="shrink-0 text-xs font-semibold text-[var(--brand)]">Use</span>
+              <span className="shrink-0 text-xs font-semibold text-[var(--brand)]">{t('Use')}</span>
             </button>
           ))}
         </div>

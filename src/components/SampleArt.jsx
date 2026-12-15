@@ -3,6 +3,7 @@
 // the rest are SVG drawings with the problem circled in red, the same way photo markup works.
 import { SAMPLE_CREDITS } from '../lib/sampleCredits';
 import { cx } from './ui';
+import { t } from '../lib/i18n';
 
 const RED = '#ff3b30';
 
@@ -712,7 +713,7 @@ export const samplePhoto = (kind, bad) => {
 export default function SampleArt({ kind, bad = false, className, title }) {
   const scene = SCENES[kind];
   if (!scene) return null;
-  const label = title ?? SAMPLE_CAPTIONS[kind]?.[bad ? 1 : 0] ?? '';
+  const label = title ?? t(SAMPLE_CAPTIONS[kind]?.[bad ? 1 : 0] ?? '');
   const photo = samplePhoto(kind, bad);
   if (photo) return <img src={photo.src} alt={label} loading="lazy" decoding="async" className={cx('bg-zinc-800 object-cover', className)} />;
   return (

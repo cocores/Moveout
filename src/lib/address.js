@@ -1,6 +1,7 @@
 // US address checks (offline) and type-ahead suggestions.
 // Suggestions come from addresses already saved in the app and, when allowed and online, from Photon
 // (photon.komoot.io), a free OpenStreetMap search service. Only the text typed in an address field is sent.
+import { t } from './i18n';
 import { STATE_LAWS, lawFor } from './stateLaws';
 
 const STATE_BY_NAME = Object.fromEntries(STATE_LAWS.map((s) => [s.name.toLowerCase(), s.code]));
@@ -88,18 +89,18 @@ export function checkAddress(raw = '', { expectState } = {}) {
   const errors = [];
   const warnings = [];
   if (!String(raw).trim()) return { errors, warnings, parts };
-  if (!parts.number) errors.push('Start with the building number, like “418 Linden Ave”.');
-  else if (!parts.street) errors.push('Add the street name after the number.');
-  if (parts.state && !lawFor(parts.state)) errors.push(`“${parts.state}” isn’t a US state abbreviation.`);
-  if (parts.zip && !/^\d{5}(-\d{4})?$/.test(parts.zip)) errors.push('ZIP codes are 5 digits, like 97214 (or ZIP+4, like 97214-1234).');
+  if (!parts.number) errors.push(t('Start with the building number, like “418 Linden Ave”.'));
+  else if (!parts.street) errors.push(t('Add the street name after the number.'));
+  if (parts.state && !lawFor(parts.state)) errors.push(t('“{state}” isn’t a US state abbreviation.', { state: parts.state }));
+  if (parts.zip && !/^\d{5}(-\d{4})?$/.test(parts.zip)) errors.push(t('ZIP codes are 5 digits, like 97214 (or ZIP+4, like 97214-1234).'));
   if (!errors.length) {
-    if (!parts.city || !parts.state) warnings.push('Add the city and state, separated by commas: “418 Linden Ave, Portland, OR 97214”.');
-    else if (!parts.zip) warnings.push('Add the ZIP code so letters and reports have the full address.');
+    if (!parts.city || !parts.state) warnings.push(t('Add the city and state, separated by commas: “418 Linden Ave, Portland, OR 97214”.'));
+    else if (!parts.zip) warnings.push(t('Add the ZIP code so letters and reports have the full address.'));
     const zipState = parts.zip && stateForZip(parts.zip);
     if (zipState && parts.state && lawFor(parts.state) && zipState !== parts.state)
-      warnings.push(`ZIP ${parts.zip.slice(0, 5)} is in ${lawFor(zipState).name}, not ${lawFor(parts.state).name}. Check the ZIP or the state.`);
+      warnings.push(t('ZIP {zip} is in {a}, not {b}. Check the ZIP or the state.', { zip: parts.zip.slice(0, 5), a: lawFor(zipState).name, b: lawFor(parts.state).name }));
     if (expectState && parts.state && lawFor(parts.state) && parts.state !== expectState)
-      warnings.push(`This address is in ${lawFor(parts.state).name}, but the state below is set to ${lawFor(expectState)?.name || expectState}.`);
+      warnings.push(t('This address is in {a}, but the state below is set to {b}.', { a: lawFor(parts.state).name, b: lawFor(expectState)?.name || expectState }));
   }
   return { errors, warnings, parts };
 }

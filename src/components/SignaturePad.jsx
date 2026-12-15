@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Eraser } from 'lucide-react';
+import { t } from '../lib/i18n';
 
 /** Finger/stylus signature capture. Calls onChange(dataUrl | null). */
 export default function SignaturePad({ onChange, height = 180 }) {
@@ -62,17 +63,17 @@ export default function SignaturePad({ onChange, height = 180 }) {
           onPointerMove={move}
           onPointerUp={up}
           onPointerCancel={up}
-          aria-label="Signature area"
+          aria-label={t('Signature area')}
         />
         {empty && (
           <div className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-zinc-400">
-            Sign with your finger
+            {t('Sign with your finger')}
           </div>
         )}
         <div className="pointer-events-none absolute inset-x-6 bottom-8 border-b border-zinc-300" />
       </div>
       <button type="button" onClick={clear} className="mt-1 inline-flex min-h-12 items-center gap-2 rounded-xl px-1 text-sm text-zinc-400 active:text-zinc-200">
-        <Eraser size={16} /> Clear
+        <Eraser size={16} /> {t('Clear')}
       </button>
     </div>
   );
