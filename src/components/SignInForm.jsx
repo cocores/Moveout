@@ -54,6 +54,10 @@ export default function SignInForm({ onFallback }) {
   };
 
   const finish = (sessionId) => setActive({ session: sessionId });
+  const handOver = (r) => {
+    console.warn('Sign-in: handing over to Clerk’s form at', r?.status, { missing: r?.missingFields, unverified: r?.unverifiedFields });
+    onFallback();
+  };
 
   const askCode = (kind, strategy, sentTo) => {
     setFactor({ kind, strategy });
@@ -84,7 +88,7 @@ export default function SignInForm({ onFallback }) {
       }
     }
     if (r.status === 'needs_new_password') return setStep('newPassword');
-    onFallback();
+    handOver(r);
   }
 
   // Moves a sign-up to its next step.
@@ -97,7 +101,7 @@ export default function SignInForm({ onFallback }) {
       await r.prepareEmailAddressVerification({ strategy: 'email_code' });
       return askCode('signup', 'email_code', email);
     }
-    onFallback();
+    handOver(r);
   }
 
   const submit = async (e) => {
