@@ -63,7 +63,7 @@ function Login({ role, touched, onRole, onContinue }) {
     if (!isSignedIn || !user) return void (synced.current = false);
     const saved = user.unsafeMetadata?.role;
     if (!synced.current && saved && !touched) onRole(saved);
-    else if (saved !== role) user.update({ unsafeMetadata: { ...user.unsafeMetadata, role } }).catch(() => {});
+    else if (saved !== role) user.updateMetadata({ unsafeMetadata: { role } }).catch(() => {});
     synced.current = true;
   }, [isSignedIn, user, role, touched, onRole]);
 
@@ -104,8 +104,11 @@ function Account() {
     if (isLoaded) setSession({ email: isSignedIn ? email || ' ' : '' });
   }, [isLoaded, isSignedIn, email]);
 
+  // Clerk passes a new getToken on each render; read the latest through a ref so linking runs once per sign-in.
+  const tokenRef = useRef(getToken);
+  tokenRef.current = getToken;
   useEffect(() => {
-    setAccountSession(isSignedIn ? () => getToken() : null);
+    setAccountSession(isSignedIn ? () => tokenRef.current() : null);
     if (!isSignedIn) return setRemote(null);
     let live = true;
     (async () => {
@@ -120,12 +123,18 @@ function Account() {
       live = false;
       setAccountSession(null);
     };
-  }, [isSignedIn, getToken]);
+  }, [isSignedIn]);
 
   // A backup turned on (or off) elsewhere in Settings updates the account; mirror it here.
   useEffect(() => {
     if (remote && !remote.key && s.key) setRemote((r) => ({ ...r, key: s.key }));
   }, [s.key, remote]);
+  const hadKey = useRef(s.key);
+  useEffect(() => {
+    // Turned off (and maybe deleted) here: ask the account what it holds now.
+    if (hadKey.current && !s.key && isSignedIn) accountKeys().then(setRemote, () => {});
+    hadKey.current = s.key;
+  }, [s.key, isSignedIn]);
 
   const run = (label, fn) => async () => {
     setBusy(label);

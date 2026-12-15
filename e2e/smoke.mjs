@@ -561,6 +561,11 @@ try {
     await b.click('button:has-text("Restore my backup")');
     await b.waitForSelector('text=Restored. Cloud backup is on and linked to your account.', { timeout: 30000 });
     assert.equal(await b.evaluate(() => JSON.parse(localStorage.getItem('move-proof-cloud')).key), key);
+    // Turning backup off and deleting it also clears it from the account.
+    await b.click('button:has-text("Turn off")');
+    await b.waitForSelector('text=Turn on cloud backup below');
+    const { unseal } = await import('../server/account.js');
+    assert.deepEqual(unseal('e2e-secret', 'user_e2e', mem.get([...mem.keys()].find((k) => k.startsWith('accounts/')))).key, undefined, 'the account no longer holds the key');
     await b.click('button:has-text("Sign out")');
     await b.waitForSelector('text=Sign in or create account');
     await b.context().close();

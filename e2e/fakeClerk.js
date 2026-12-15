@@ -8,8 +8,8 @@
   const user = {
     id: 'user_e2e',
     unsafeMetadata: {},
-    async update({ unsafeMetadata }) {
-      user.unsafeMetadata = unsafeMetadata;
+    async updateMetadata({ unsafeMetadata }) {
+      user.unsafeMetadata = { ...user.unsafeMetadata, ...unsafeMetadata };
       window.__clerkRole = unsafeMetadata.role;
     },     primaryEmailAddress: { emailAddress: 'tester@example.test' },
     emailAddresses: [],
