@@ -31,4 +31,6 @@ export default {
   'Continue as renter without an account': 'Continuar como inquilino sin cuenta',
   'Continue as landlord': 'Continuar como arrendador',
   'Continue as renter': 'Continuar como inquilino',
+  'Keep the places and photos already on this phone with this account? Cancel starts the account fresh.':
+    '¿Guardar con esta cuenta los lugares y fotos que ya hay en este teléfono? Cancelar empieza la cuenta desde cero.',
 };

@@ -33,7 +33,7 @@ let clerkOn = false;
 const apis = {
   backup: backupHandlers(memStore, () => true, () => true, () => (clerkOn ? { clerk: CLERK_PK } : {})),
   reminders: reminderHandlers(memStore, () => URL),
-  account: accountHandlers(memStore, async (req) => (req.headers.get('authorization') === 'Bearer e2e-session-token' ? 'user_e2e' : null), () => 'e2e-secret'),
+  account: accountHandlers(memStore, async (req) => (req.headers.get('authorization') || '').match(/^Bearer e2e-token-(\w+)$/)?.[1].replace(/^/, 'user_') || null, () => 'e2e-secret'),
 };
 async function serveApi(route) {
   const r = route.request();
@@ -532,6 +532,52 @@ try {
     await c.goto(URL);
     await c.waitForSelector('[aria-label="Account"]', { timeout: 30000 });
     await c.context().close();
+    clerkOn = false;
+  });
+
+  await step('each account keeps its own places and addresses on a shared phone', async () => {
+    clerkOn = true;
+    const ph = await phone();
+    const signIn = async (who) => {
+      await ph.evaluate((w) => sessionStorage.setItem('fake-clerk-user', w), who);
+      await ph.goto(URL + '#/settings');
+      await ph.click('button:has-text("Sign in or create account")', { timeout: 30000 });
+      await ph.waitForSelector(`text=Signed in as ${who}@example.test`, { timeout: 30000 });
+    };
+    const signOut = async () => {
+      await ph.click('button:has-text("Sign out")');
+      await ph.waitForSelector('button:has-text("Sign in or create account")', { timeout: 30000 });
+    };
+    const places = async () => {
+      await ph.goto(URL + '#/renter');
+      await ph.waitForSelector('main', { timeout: 30000 });
+      await ph.waitForTimeout(500);
+      return ph.locator('main').innerText();
+    };
+    await ph.goto(URL);
+    await ph.waitForSelector('text=I’m a…', { timeout: 30000 });
+    // Alice is the first account here and keeps the phone's places (the prompt is accepted), then adds her own.
+    await signIn('alice');
+    await ph.evaluate(() => {
+      const k = 'deposit-shield-state-v1';
+      const s = JSON.parse(localStorage.getItem(k));
+      Object.assign(s.renter.apartments[0], { nickname: 'Alice home', address: '77 Alice Way, Austin, TX 78701' });
+      localStorage.setItem(k, JSON.stringify(s));
+    });
+    await ph.reload();
+    assert.match(await places(), /Alice home/);
+    await ph.goto(URL + '#/settings');
+    await signOut();
+    assert.doesNotMatch(await places(), /Alice home/, 'signed out sees none of Alice’s places');
+    await signIn('bob');
+    assert.doesNotMatch(await places(), /Alice home/, 'Bob sees none of Alice’s places');
+    await ph.goto(URL + '#/settings');
+    await signOut();
+    await signIn('alice');
+    assert.match(await places(), /Alice home/, 'Alice gets her places back');
+    await ph.goto(URL + '#/settings');
+    await signOut();
+    await ph.context().close();
     clerkOn = false;
   });
 

@@ -1,5 +1,6 @@
 // Small local flags for the login screen: whether it was shown, the last role picked, and who is signed in (so the
-// home screen can show it without loading Clerk).
+// home screen can show it without loading Clerk). Also which account's space this phone is showing: each account
+// keeps its own places, photos and backup settings, apart from other accounts and from use without an account.
 import { useSyncExternalStore } from 'react';
 
 const KEY = 'move-proof-session';
@@ -30,3 +31,11 @@ const sub = (fn) => {
   };
 };
 export const useSession = () => useSyncExternalStore(sub, () => snap);
+
+/**
+ * Suffix for this space's storage keys. `space` is the signed-in Clerk user id, or 'guest'. Data saved before
+ * accounts existed has no suffix; it belongs to `owner` (the guest, until the first account on this phone keeps it).
+ */
+export function storageSuffix({ space = 'guest', owner = 'guest' } = read()) {
+  return space === owner ? '' : `:${space.replace(/[^\w-]/g, '')}`;
+}

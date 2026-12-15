@@ -10,7 +10,7 @@ import { useStore } from '../lib/store';
 import { restoreBackup } from '../lib/backup';
 import { fmtStamp } from '../lib/templates';
 import { getLang, t } from '../lib/i18n';
-import { setSession } from '../lib/session';
+import { session, setSession } from '../lib/session';
 import { accountKeys, adoptReminderKey, cloudSettings, enableCloud, fetchCloudBackup, saveToAccount, setAccountSession } from '../lib/cloud';
 
 // Clerk moves between its steps and back to the app by URL. Same-page addresses differ only after the #, which the
@@ -104,12 +104,28 @@ function Account() {
     if (isLoaded) setSession({ email: isSignedIn ? email || ' ' : '' });
   }, [isLoaded, isSignedIn, email]);
 
+  // Each account has its own space on this phone (places, photos, backup settings); signed out is the guest space.
+  // The first account to sign in here may keep what's already on the phone. Storage is chosen at startup, so reload.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!isLoaded || (isSignedIn && !userId)) return;
+    const want = isSignedIn ? userId : 'guest';
+    const now = session();
+    if (want === (now.space || 'guest')) return;
+    const patch = { space: want };
+    if (want !== 'guest' && !now.owner) patch.owner = confirm(t('Keep the places and photos already on this phone with this account? Cancel starts the account fresh.')) ? want : 'guest';
+    setSession(patch);
+    location.reload();
+  }, [isLoaded, isSignedIn, userId]);
+
   // Clerk passes a new getToken on each render; read the latest through a ref so linking runs once per sign-in.
   const tokenRef = useRef(getToken);
   tokenRef.current = getToken;
   useEffect(() => {
-    setAccountSession(isSignedIn ? () => tokenRef.current() : null);
-    if (!isSignedIn) return setRemote(null);
+    // Until this phone has switched to the account's own space (a reload away), link nothing.
+    const inSpace = isSignedIn && userId && session().space === userId;
+    setAccountSession(inSpace ? () => tokenRef.current() : null);
+    if (!inSpace) return setRemote(null);
     let live = true;
     (async () => {
       const keys = await accountKeys();
@@ -123,7 +139,7 @@ function Account() {
       live = false;
       setAccountSession(null);
     };
-  }, [isSignedIn]);
+  }, [isSignedIn, userId]);
 
   // A backup turned on (or off) elsewhere in Settings updates the account; mirror it here.
   useEffect(() => {

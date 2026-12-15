@@ -1,8 +1,9 @@
 // Photo pipeline: capture -> downscale -> burn-in timestamp/address stamp -> SHA-256 fingerprint -> IndexedDB.
 import { useEffect, useState } from 'react';
 import { uid } from './templates';
+import { storageSuffix } from './session';
 
-const DB_NAME = 'deposit-shield';
+const DB_NAME = 'deposit-shield' + storageSuffix(); // per account (see session.js)
 const STORE = 'photos';
 let dbPromise;
 

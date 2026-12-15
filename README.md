@@ -72,6 +72,8 @@ All app data autosaves to `localStorage`, and photos are kept in IndexedDB on th
 
 **Login screen** (`#/login`, shown on first launch and from **Sign in** on the home screen) picks Renter or Landlord, then signs in with Clerk's form, or continues on that side without an account. The role is saved with the account (Clerk user metadata), so a new phone opens on the same side.
 
+**Separate per account.** Each signed-in account has its own space on the phone: places, units, addresses (and the address suggestions drawn from them), photos and cloud backup settings. Signing out shows the space for use without an account. The first account to sign in on a phone is asked whether to keep what's already there; other accounts start fresh and can restore their own backup. Data saved before accounts existed stays under its original storage keys (see `src/lib/session.js`).
+
 **Account (optional sign-in)** (Settings, shown once Clerk is set up) signs in with an email code, Google or Apple. While signed in, the cloud backup key is also saved with the account, so a new phone only has to sign in and tap **Restore my backup**; the recovery code still works too. The app works the same without signing in. Backups stay encrypted with the phone's key. The saved key is stored apart from the backups, sealed with a server secret (`ACCOUNT_SECRET`) and a per-user subkey, and is only handed to that signed-in user. The trade-off: with sign-in on, the server (not just the phone) can unlock a backup, where with the recovery code alone it never can.
 
 ## Server setup (Vercel)

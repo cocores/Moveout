@@ -6,8 +6,9 @@ import { buildBackup, readBackup } from './backup';
 import { buildReminders } from './reminders';
 import { getAllPhotos } from './photos';
 import { getLang, t } from './i18n';
+import { storageSuffix } from './session';
 
-const KEY = 'move-proof-cloud';
+const KEY = 'move-proof-cloud' + storageSuffix(); // per account (see session.js)
 const PART = 4_000_000; // stays under the server's 4 MiB part limit
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // Crockford base32: no I, L, O, U
 const AUTO_EVERY_MS = 6 * 60 * 60 * 1000;

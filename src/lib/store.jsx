@@ -2,8 +2,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { buildSeed } from './seed';
 import { clearPhotos } from './photos';
+import { storageSuffix } from './session';
 
-const KEY = 'deposit-shield-state-v1';
+const KEY = 'deposit-shield-state-v1' + storageSuffix(); // per account (see session.js)
 const Ctx = createContext(null);
 
 function load() {
