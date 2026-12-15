@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import { go } from '../lib/store';
 import { useApt } from './hooks';
 import { Badge, Empty, Field, Group, Photo, Row, Screen } from '../components/ui';
-import { DocHeader, DocSection, Fingerprint, Page, ReportPhoto, ReportScreen, SignatureLine, useFingerprint } from '../components/Report';
+import { BeforeAfter, DocHeader, DocSection, Fingerprint, Page, ReportPhoto, ReportScreen, SignatureLine, useFingerprint } from '../components/Report';
 import { EXIT_SHOTS, fmtDate, fmtStamp, money, todayISO, uid } from '../lib/templates';
 import { LAW_DISCLAIMER, lawFor, stateDeadline } from '../lib/stateLaws';
 import { stateFromAddress } from '../lib/address';
@@ -57,7 +57,7 @@ export default function DisputeGenerator({ apt, itemId }) {
   const item = room?.items.find((i) => i.id === itemId);
   const dispute = apt.disputes.find((d) => d.itemId === itemId) || { amount: '', claim: '', noticeDate: '' };
   const generatedAt = useMemo(() => Date.now(), [itemId]); // eslint-disable-line react-hooks/exhaustive-deps
-  const fp = useFingerprint({ itemId, amount: dispute.amount, claim: dispute.claim, photos: item?.photos.map((p) => p.hash) });
+  const fp = useFingerprint({ itemId, amount: dispute.amount, claim: dispute.claim, photos: item?.photos.map((p) => p.hash), after: item?.moveOutPhotos?.map((p) => p.hash) });
 
   if (!item) return <Picker apt={apt} />;
 
@@ -82,7 +82,7 @@ export default function DisputeGenerator({ apt, itemId }) {
   const lawSentence = law
     ? `Under ${law.statute}, a landlord must return the deposit or send an itemized statement within ${law.days} ${law.business ? 'business ' : ''}days of move-out${
         legalDeadline ? ` (here, by ${fmtDate(legalDeadline)})` : ''
-      }, and wrongful withholding can make the landlord liable for ${law.penalty.charAt(0).toLowerCase() + law.penalty.slice(1)}.${
+      }. In ${law.name}, the penalty for wrongfully withholding a deposit is: ${law.penalty}.${
         late ? ` Your deduction notice is dated ${fmtDate(dispute.noticeDate)}, after that deadline.` : ''
       }`
     : '';
@@ -168,13 +168,20 @@ ${apt.tenantName || ''}`}
         </p>
         {item.note && <p className="mt-3 border-l-2 border-zinc-300 pl-3 text-zinc-600">Move-in note: {item.note}</p>}
 
-        <DocSection title="Exhibit A — Move-in photo">
-          <div className={`grid gap-4 ${item.photos.length > 1 ? 'grid-cols-2' : 'grid-cols-1 sm:w-2/3'}`}>
-            {item.photos.slice(0, 2).map((p) => (
-              <ReportPhoto key={p.id} id={p.id} />
-            ))}
-          </div>
-        </DocSection>
+        {item.moveOutPhotos?.length ? (
+          <DocSection title="Exhibit A — The same spot at move-in and at move-out">
+            <BeforeAfter before={item.photos[0]} after={item.moveOutPhotos.at(-1)} />
+            <p className="mt-2 text-[11px] text-zinc-500">The condition is unchanged: it was there on the first day of the tenancy.</p>
+          </DocSection>
+        ) : (
+          <DocSection title="Exhibit A — Move-in photo">
+            <div className={`grid gap-4 ${item.photos.length > 1 ? 'grid-cols-2' : 'grid-cols-1 sm:w-2/3'}`}>
+              {item.photos.slice(0, 2).map((p) => (
+                <ReportPhoto key={p.id} id={p.id} />
+              ))}
+            </div>
+          </DocSection>
+        )}
 
         {exitPhotos.length > 0 && (
           <DocSection title="Exhibit B — Same room at move-out">

@@ -54,7 +54,7 @@ export default function ApartmentDashboard({ apt }) {
 
   const remove = async () => {
     if (!confirm(`Delete ${apt.nickname} and all of its photos from this device?`)) return;
-    for (const r of apt.rooms) for (const i of r.items) for (const p of i.photos) await deletePhoto(p.id);
+    for (const r of apt.rooms) for (const i of r.items) for (const p of [...i.photos, ...(i.moveOutPhotos || [])]) await deletePhoto(p.id);
     for (const arr of Object.values(apt.moveOut.shots || {})) for (const p of arr) await deletePhoto(p.id);
     for (const i of apt.issues || []) for (const p of i.photos) await deletePhoto(p.id);
     update((s) => (s.renter.apartments = s.renter.apartments.filter((a) => a.id !== apt.id)));

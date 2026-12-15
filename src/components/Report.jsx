@@ -161,6 +161,23 @@ export function ReportPhoto({ id, label, className = '' }) {
 }
 
 /** Computes a fingerprint of the report content so later edits are detectable. */
+/** The same thing at move-in and at move-out, side by side. */
+export function BeforeAfter({ before, after, beforeLabel = 'Move-in', afterLabel = 'Move-out' }) {
+  return (
+    <div className="grid grid-cols-2 gap-4">
+      {[
+        [beforeLabel, before],
+        [afterLabel, after],
+      ].map(([lbl, ph]) => (
+        <div key={lbl}>
+          <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">{lbl}</div>
+          {ph ? <ReportPhoto id={ph.id} /> : <div className="grid aspect-[4/3] place-items-center rounded-[3px] bg-zinc-50 text-[11px] text-zinc-400">No photo</div>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function useFingerprint(data) {
   const [fp, setFp] = useState('');
   const json = JSON.stringify(data);

@@ -312,6 +312,18 @@ try {
     await p.waitForSelector('text=Problems reported during the lease');
     await p.waitForSelector('.report-page >> text=Dishwasher leaking');
   });
+
+  await step('renters photograph flagged items at move-out and see them side by side', async () => {
+    await p.goto(URL + '#/renter');
+    const id = await p.evaluate(() => JSON.parse(localStorage.getItem('deposit-shield-state-v1')).renter.apartments[0].id);
+    await p.goto(URL + `#/renter/${id}/moveout`);
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.locator('button[aria-label^="Take a move-out photo of"]').first().click()]);
+    await chooser.setFiles({ name: 'after.png', mimeType: 'image/png', buffer: png });
+    await p.waitForFunction(() => JSON.parse(localStorage.getItem('deposit-shield-state-v1')).renter.apartments[0].rooms.some((r) => r.items.some((i) => i.moveOutPhotos?.length)));
+    await p.goto(URL + `#/renter/${id}/report/moveout`);
+    await p.waitForSelector('.report-page div:text-is("Move-out")');
+  });
 } finally {
   await browser.close();
   await server.close();

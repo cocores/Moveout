@@ -13,7 +13,7 @@ import {
   renterRoomFromPreset,
 } from '../lib/templates';
 
-const itemPhotos = (mode, it) => (mode === 'renter' ? it.photos : [...it.moveIn.photos, ...it.moveOut.photos]);
+const itemPhotos = (mode, it) => (mode === 'renter' ? [...it.photos, ...(it.moveOutPhotos || [])] : [...it.moveIn.photos, ...it.moveOut.photos, ...(it.moveOut.receipts || [])]);
 const LOCKED_MSG = 'This has photos in a signed or sent move-in record, so it can’t be deleted. Existing proof stays as it was.';
 const roomPhotos = (mode, r) => r.items.flatMap((it) => itemPhotos(mode, it));
 

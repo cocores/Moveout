@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 import { renterStats } from '../lib/store';
 import { useApt } from './hooks';
 import { Btn } from '../components/ui';
-import { DocHeader, DocSection, Fingerprint, KV, Page, ReportPhoto, ReportScreen, SignatureLine, useFingerprint } from '../components/Report';
+import { BeforeAfter, DocHeader, DocSection, Fingerprint, KV, Page, ReportPhoto, ReportScreen, SignatureLine, useFingerprint } from '../components/Report';
 import { EXIT_SHOTS, fmtDate, fmtStamp, money } from '../lib/templates';
 import { lawFor, stateDeadline } from '../lib/stateLaws';
 import { stateFromAddress } from '../lib/address';
@@ -18,7 +18,7 @@ export default function ConditionReport({ apt, kind }) {
   const fp = useFingerprint({
     kind,
     address: apt.fullAddress,
-    items: apt.rooms.flatMap((r) => r.items.map((i) => [r.name, i.name, i.status, i.tags, i.note, i.photos.map((p) => p.hash)])),
+    items: apt.rooms.flatMap((r) => r.items.map((i) => [r.name, i.name, i.status, i.tags, i.note, i.photos.map((p) => p.hash), isIn ? null : (i.moveOutPhotos || []).map((p) => p.hash)])),
     exit: isIn ? null : exitShots.map((s) => [s.key, s.photos.map((p) => p.hash)]),
     issues: isIn ? null : (apt.issues || []).map((i) => [i.title, i.reportedOn, i.fixedOn, i.photos.map((p) => p.hash)]),
   });
@@ -156,11 +156,17 @@ ${apt.tenantName || ''}`;
                       <div className="text-[11px] text-zinc-500">{i.tags.join(' · ')}</div>
                     </div>
                     {i.note && <p className="mt-1 text-zinc-600">{i.note}</p>}
-                    <div className="mt-3 grid grid-cols-3 gap-3">
-                      {i.photos.map((p) => (
-                        <ReportPhoto key={p.id} id={p.id} />
-                      ))}
-                    </div>
+                    {!isIn && i.moveOutPhotos?.length ? (
+                      <div className="mt-3">
+                        <BeforeAfter before={i.photos[0]} after={i.moveOutPhotos.at(-1)} />
+                      </div>
+                    ) : (
+                      <div className="mt-3 grid grid-cols-3 gap-3">
+                        {i.photos.map((p) => (
+                          <ReportPhoto key={p.id} id={p.id} />
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ))
             )}

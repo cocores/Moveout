@@ -56,6 +56,11 @@ export default function MoveOutMode({ apt }) {
         onCaptured={(photos) => {
           const s = slot.current;
           if (!s) return;
+          if (s.itemId)
+            return upd((a) => {
+              const it = a.rooms.flatMap((r) => r.items).find((i) => i.id === s.itemId);
+              it.moveOutPhotos = [...(it.moveOutPhotos || []), ...photos.map(({ id, ts, hash }) => ({ id, ts, hash }))].slice(-3);
+            });
           upd((a) => {
             a.moveOut.shots = a.moveOut.shots || {};
             a.moveOut.shots[s.key] = [...(a.moveOut.shots[s.key] || []), ...photos].slice(0, 3);
@@ -67,7 +72,7 @@ export default function MoveOutMode({ apt }) {
       <section className="mb-10">
         <SectionTitle meta={`${Object.values(ack).filter(Boolean).length}/${issues.length} reviewed`}>Leave these alone</SectionTitle>
         <p className="-mt-1 mb-4 text-sm leading-relaxed text-zinc-400">
-          You documented these at move-in. Don’t repair them yourself. Fixing them can erase your proof, and you aren’t responsible for them.
+          You documented these at move-in. Don’t repair them yourself. Fixing them can erase your proof, and you aren’t responsible for them. Take a move-out photo of each from the same angle, so your report shows them side by side.
         </p>
         {issues.length === 0 ? (
           <div className="rounded-2xl px-4 py-6 text-center text-sm text-zinc-500 ring-1 ring-inset ring-white/[0.06]">Nothing was flagged at move-in.</div>
@@ -79,6 +84,17 @@ export default function MoveOutMode({ apt }) {
                   <Photo id={it.photos[0].id} className="h-16 w-16 shrink-0" onClick={() => setLightbox(it.photos[0].id)} />
                 ) : (
                   <div className="h-16 w-16 shrink-0 rounded-xl bg-white/[0.04]" />
+                )}
+                {it.moveOutPhotos?.length ? (
+                  <Photo id={it.moveOutPhotos.at(-1).id} className="h-16 w-16 shrink-0" onClick={() => setLightbox(it.moveOutPhotos.at(-1).id)} />
+                ) : (
+                  <button
+                    onClick={() => snap({ itemId: it.id, label: it.name })}
+                    className="press grid h-16 w-16 shrink-0 place-items-center rounded-xl border border-dashed border-white/20 text-zinc-400"
+                    aria-label={`Take a move-out photo of ${it.name}`}
+                  >
+                    <Camera size={18} />
+                  </button>
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="text-xs text-zinc-500">{roomOf(it.id)?.name}</div>
