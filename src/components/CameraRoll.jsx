@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { Images, Loader2, X } from 'lucide-react';
 import { discardQueued, pendingForRoll, photoFile, saveFilesToRoll, saveQueued } from '../lib/cameraRoll';
 import { tn, t } from '../lib/i18n';
+import { ActionRow } from './ui';
 
 const sub = (fn) => (window.addEventListener('ds:camera-roll', fn), () => window.removeEventListener('ds:camera-roll', fn));
 
@@ -27,7 +28,7 @@ export default function CameraRollPrompt() {
  * Saves every photo of an apartment or unit to the camera roll. Two taps: the first prepares the files, the second
  * opens the share sheet (it has to be opened straight from a tap).
  */
-export function SaveAllPhotos({ ids, className }) {
+export function SaveAllPhotos({ ids }) {
   const [files, setFiles] = useState(null);
   const [busy, setBusy] = useState(false);
   if (!ids.length) return null;
@@ -36,14 +37,15 @@ export function SaveAllPhotos({ ids, className }) {
     setFiles((await Promise.all(ids.map(photoFile))).filter(Boolean));
     setBusy(false);
   };
+  // Two taps: preparing the files takes a moment, and the share sheet only opens straight from a tap.
   return (
-    <button
-      onClick={files ? () => saveFilesToRoll(files).then(() => setFiles(null)) : prepare}
+    <ActionRow
+      icon={busy ? Loader2 : Images}
+      spin={busy}
       disabled={busy}
-      className={className || 'inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200'}
-    >
-      {busy ? <Loader2 size={15} className="animate-spin" /> : <Images size={15} />}
-      {busy ? t('Preparing {n} photos…', { n: ids.length }) : files ? tn(files.length, 'Save {n} to camera roll', 'Save {n} to camera roll') : t('Save all photos to camera roll')}
-    </button>
+      onClick={files ? () => saveFilesToRoll(files).then(() => setFiles(null)) : prepare}
+      label={busy ? t('Preparing {n} photos…', { n: ids.length }) : files ? tn(files.length, 'Save {n} to camera roll', 'Save {n} to camera roll') : t('Save all photos to camera roll')}
+      sub={files ? t('Ready. Tap to open the share sheet.') : tn(ids.length, '{n} photo, with its date and address stamp', '{n} photos, with their date and address stamps')}
+    />
   );
 }

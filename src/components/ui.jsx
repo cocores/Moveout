@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { ChevronLeft, Download, FileCheck2, Loader2, Mic, PenLine, Square, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, FileCheck2, Loader2, Mic, PenLine, Square, X } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { captureFromFile, usePhoto } from '../lib/photos';
 import { offerToRoll, recordFile, saveFilesToRoll } from '../lib/cameraRoll';
@@ -190,6 +190,22 @@ export function Row({ onClick, children, className, ...p }) {
     <Tag {...p} onClick={onClick} className={cx('flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left', onClick && 'transition-colors active:bg-white/[0.05] active:scale-[0.99] duration-150', className)}>
       {children}
     </Tag>
+  );
+}
+
+/** A row in a list of actions: icon tile, label, optional one-line description, chevron. `danger` for destructive ones. */
+export function ActionRow({ icon: Icon, label, sub, onClick, danger, disabled, spin }) {
+  return (
+    <Row onClick={onClick} disabled={disabled} className="disabled:opacity-50">
+      <span className={cx('grid size-9 shrink-0 place-items-center rounded-xl', danger ? 'bg-red-500/10 text-red-400' : 'bg-white/[0.06] text-zinc-300')}>
+        <Icon size={18} className={spin ? 'animate-spin' : undefined} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className={cx('block text-[15px] font-medium tracking-tight', danger ? 'text-red-400' : 'text-zinc-100')}>{label}</span>
+        {sub && <span className="mt-0.5 block text-[13px] leading-snug text-zinc-500">{sub}</span>}
+      </span>
+      {!danger && <ChevronRight size={18} className="shrink-0 text-zinc-600" />}
+    </Row>
   );
 }
 

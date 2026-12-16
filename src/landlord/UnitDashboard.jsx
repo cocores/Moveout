@@ -1,6 +1,6 @@
 import { Check, ChevronRight, FileText, LayoutList, Pencil, RotateCcw, Trash2, BookOpen } from 'lucide-react';
 import { go, landlordStats, useStore } from '../lib/store';
-import { Badge, Group, IconButton, Row, Screen, cx } from '../components/ui';
+import { ActionRow, Badge, Group, IconButton, Row, Screen, cx } from '../components/ui';
 import { UNIT_TEMPLATES, emptyMoveOut, fmtDate, fmtStamp, money } from '../lib/templates';
 import { landlordDeadline } from '../lib/reminders';
 import { deletePhoto } from '../lib/photos';
@@ -150,26 +150,20 @@ export default function UnitDashboard({ unit }) {
         onChange={(v) => updUnit((u) => (u.videos = v))}
       />
 
-      <div className="flex flex-wrap gap-x-6">
-        <button onClick={() => go(`landlord/${unit.id}/rooms`)} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200">
-          <LayoutList size={14} /> {t('Edit rooms and items')}
-        </button>
-        <button
+      <Group title={t('Tools')} className="mt-8">
+        <ActionRow icon={LayoutList} label={t('Edit rooms and items')} sub={t('Add, rename or remove rooms and checklist items')} onClick={() => go(`landlord/${unit.id}/rooms`)} />
+        <ActionRow
+          icon={BookOpen}
+          label={t('Resources')}
+          sub={t('Your state’s deposit rules and guides')}
           onClick={() => go(`resources/landlord/${unit.state || stateFromAddress(unit.address) || '_'}/${unit.id}`)}
-          className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200"
-        >
-          <BookOpen size={14} /> {t('Resources')}
-        </button>
+        />
         <SaveAllPhotos ids={[...unit.rooms.flatMap((r) => r.items.flatMap((i) => [...i.moveIn.photos, ...i.moveOut.photos])), ...(unit.issues || []).flatMap((i) => i.photos)].map((p) => p.id)} />
-        {unit.moveOut.startedAt && (
-          <button onClick={resetMoveOut} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-500 active:text-zinc-300">
-            <RotateCcw size={14} /> {t('Reset move-out')}
-          </button>
-        )}
-        <button onClick={remove} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-500 active:text-red-400">
-          <Trash2 size={14} /> {t('Delete unit')}
-        </button>
-      </div>
+      </Group>
+      <Group>
+        {unit.moveOut.startedAt && <ActionRow icon={RotateCcw} danger label={t('Reset move-out')} sub={t('Clears the move-out inspection. The move-in baseline is kept.')} onClick={resetMoveOut} />}
+        <ActionRow icon={Trash2} danger label={t('Delete unit')} sub={t('Removes it, its photos and lease files from this phone')} onClick={remove} />
+      </Group>
     </Screen>
   );
 }

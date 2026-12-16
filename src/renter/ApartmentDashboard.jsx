@@ -3,7 +3,7 @@ import { Check, ChevronRight, LayoutList, Pencil, Trash2, BookOpen, ScanText, Us
 import LeaseTermsSheet from '../components/LeaseTerms';
 import { SaveAllPhotos } from '../components/CameraRoll';
 import { go, renterStats, useStore } from '../lib/store';
-import { IconButton, Progress, Screen, cx } from '../components/ui';
+import { ActionRow, Group, IconButton, Progress, Screen, cx } from '../components/ui';
 import { fmtDate, fmtStamp, money } from '../lib/templates';
 import { deletePhoto } from '../lib/photos';
 import { stateFromAddress } from '../lib/address';
@@ -158,22 +158,16 @@ export default function ApartmentDashboard({ apt }) {
         />
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-x-6">
-        <button onClick={() => go(`renter/${apt.id}/rooms`)} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200">
-          <LayoutList size={15} /> {t('Edit rooms and items')}
-        </button>
-        <button
+      <Group title={t('Tools')} className="mt-8">
+        <ActionRow icon={LayoutList} label={t('Edit rooms and items')} sub={t('Add, rename or remove rooms and checklist items')} onClick={() => go(`renter/${apt.id}/rooms`)} />
+        <ActionRow
+          icon={BookOpen}
+          label={t('Resources')}
+          sub={t('Your state’s deposit law, guides and a demand letter')}
           onClick={() => go(`resources/renter/${apt.state || stateFromAddress(apt.address) || '_'}/${apt.id}`)}
-          className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200"
-        >
-          <BookOpen size={15} /> {t('Resources')}
-        </button>
-        <button onClick={() => go(`renter/${apt.id}/split`)} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200">
-          <Users size={15} /> {t('Split with roommates')}
-        </button>
-        <button onClick={() => leaseInput.current?.click()} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-400 active:text-zinc-200">
-          <ScanText size={15} /> {t('Read my lease')}
-        </button>
+        />
+        <ActionRow icon={Users} label={t('Split with roommates')} sub={t('Work out who gets what back from the deposit')} onClick={() => go(`renter/${apt.id}/split`)} />
+        <ActionRow icon={ScanText} label={t('Read my lease')} sub={t('Pick your lease PDF to fill in the deposit and start date')} onClick={() => leaseInput.current?.click()} />
         <SaveAllPhotos
           ids={[
             ...apt.rooms.flatMap((r) => r.items.flatMap((i) => [...i.photos, ...(i.moveOutPhotos || [])])),
@@ -181,6 +175,7 @@ export default function ApartmentDashboard({ apt }) {
             ...(apt.issues || []).flatMap((i) => i.photos),
           ].map((p) => p.id)}
         />
+      </Group>
         <input
           ref={leaseInput}
           type="file"
@@ -203,10 +198,9 @@ export default function ApartmentDashboard({ apt }) {
             setLease(null);
           }}
         />
-      <button onClick={remove} className="inline-flex min-h-12 items-center gap-2 text-sm text-zinc-500 active:text-red-400">
-        <Trash2 size={15} /> {t('Delete apartment')}
-      </button>
-      </div>
+      <Group>
+        <ActionRow icon={Trash2} danger label={t('Delete apartment')} sub={t('Removes it and its photos from this phone')} onClick={remove} />
+      </Group>
     </Screen>
   );
 }
