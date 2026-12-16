@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, FileCheck2, Loader2, Mic, PenLine, Square, X } from 'lucide-react';
 import { useStore } from '../lib/store';
+import { BRAND_GREEN, BRAND_NAVY, BRAND_PAPER, MARK_GREEN, MARK_NAVY, MARK_VIEWBOX } from '../lib/logo';
 import { captureFromFile, usePhoto } from '../lib/photos';
 import { offerToRoll, recordFile, saveFilesToRoll } from '../lib/cameraRoll';
 import { otsFile } from '../lib/ots';
@@ -17,25 +18,25 @@ export const cx = (...c) => c.filter(Boolean).join(' ');
 /* Brand                                                               */
 /* ------------------------------------------------------------------ */
 
-/** Move Proof mark: stacked moving boxes with a check badge in the brand accent. */
-function Logo({ size = 28, accent = true }) {
+/** Move Proof mark: the brand logo's open box, shield and check, on its paper-colored tile (as on the app icon). */
+function Logo({ size = 34 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="3.5" y="16" width="21" height="12" rx="2.5" />
-      <path d="M3.5 20.5h21M14 16v4.5" />
-      <path d="M19 16V9.5A2.5 2.5 0 0 0 16.5 7h-6A2.5 2.5 0 0 0 8 9.5V16" />
-      <path d="M13.5 7v3.5" />
-      <circle cx="24.5" cy="8.5" r="5.5" fill={accent ? 'var(--brand)' : 'currentColor'} stroke="none" />
-      <path d="M22 8.6l1.7 1.7 3.2-3.4" stroke={accent ? 'var(--brand-ink)' : 'var(--color-zinc-950)'} strokeWidth="2" />
-    </svg>
+    <span className="grid shrink-0 place-items-center rounded-[28%] shadow-sm ring-1 ring-black/10" style={{ width: size, height: size, background: BRAND_PAPER }} aria-hidden="true">
+      <svg width={size * 0.8} height={size * 0.8 * (316 / 392)} viewBox={MARK_VIEWBOX} fillRule="evenodd">
+        <path fill={BRAND_NAVY} d={MARK_NAVY} />
+        <path fill={BRAND_GREEN} d={MARK_GREEN} />
+      </svg>
+    </span>
   );
 }
 
-export function Wordmark({ size = 24 }) {
+export function Wordmark({ size = 34 }) {
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="inline-flex items-center gap-2.5">
       <Logo size={size} />
-      <span className="text-[17px] font-semibold tracking-[-0.03em]">Move Proof</span>
+      <span className="text-[18px] font-bold tracking-[-0.03em]">
+        Move <span className="text-[var(--logo-green)]">Proof</span>
+      </span>
     </span>
   );
 }

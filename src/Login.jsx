@@ -69,7 +69,7 @@ export default function Login() {
         </div>
 
         <div className="pb-5 pt-4">
-          <Wordmark size={26} />
+          <Wordmark />
           <h1 className="mt-5 text-[30px] font-semibold leading-tight tracking-[-0.03em]">{t('Welcome')}</h1>
           <p className="mt-1.5 text-[15px] leading-relaxed text-zinc-400">{t('Sign in to keep your places, photos and backups with your account.')}</p>
         </div>

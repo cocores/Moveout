@@ -154,7 +154,7 @@ function Home() {
     <main className="min-h-dvh bg-zinc-950 px-5 pb-12 pt-[max(1.25rem,env(safe-area-inset-top))] text-zinc-100">
       <div className="mx-auto max-w-xl">
         <div className="flex h-12 items-center justify-between">
-          <Wordmark size={26} />
+          <Wordmark />
           <div className="flex items-center gap-2">
             <button
               onClick={() => setLang(lang === 'es' ? 'en' : 'es')}

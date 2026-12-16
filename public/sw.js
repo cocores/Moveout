@@ -1,5 +1,5 @@
 // Offline app shell: network-first for pages, cache-first for built assets. /api/ always goes to the network.
-const CACHE = 'move-proof-v4';
+const CACHE = 'move-proof-v5';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './icon.svg', './manifest.webmanifest'])));
   self.skipWaiting();
