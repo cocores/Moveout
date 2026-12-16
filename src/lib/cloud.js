@@ -86,11 +86,17 @@ async function api(path, { method = 'GET', body, tok, type } = {}) {
   return res;
 }
 
+// The server's answer is kept for the session, but a failed check isn't: a dropped connection at startup would
+// otherwise hide sign-in and cloud backup until the app is reloaded. A failed check is retried once.
 let status = null;
+const fetchStatus = () => api('backup?status').then((r) => r.json());
 const serverStatus = () =>
-  (status ??= api('backup?status')
-    .then((r) => r.json())
-    .catch(() => ({})));
+  (status ??= fetchStatus()
+    .catch(() => new Promise((r) => setTimeout(r, 1500)).then(fetchStatus))
+    .catch(() => {
+      status = null;
+      return { unreachable: true };
+    }));
 
 /** Whether this deployment has cloud storage set up. */
 export const cloudAvailable = async () => (await serverStatus()).configured === true;
@@ -100,6 +106,12 @@ export const remindersAvailable = async () => (await serverStatus()).reminders =
 
 /** Clerk's publishable key when this deployment offers sign-in, else ''. */
 export const accountsKey = async () => (await serverStatus()).clerk || '';
+
+/** Sign-in for the login screen: { key } when offered, { key: '' } when not set up, { unreachable } when unknown. */
+export const accountsStatus = async () => {
+  const s = await serverStatus();
+  return s.unreachable ? { unreachable: true } : { key: s.clerk || '' };
+};
 
 /** Turns cloud backup on with a new key (or an existing one from a recovery code). Returns the recovery code. */
 export function enableCloud(keyBytes = crypto.getRandomValues(new Uint8Array(32))) {

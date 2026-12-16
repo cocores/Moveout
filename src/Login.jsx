@@ -1,8 +1,9 @@
 // Login screen: pick Renter or Landlord, then sign in (when this deployment has Clerk) or continue without an account.
 import { Component, lazy, Suspense, useEffect, useState } from 'react';
 import { ArrowLeft, Building2, KeyRound, Loader2 } from 'lucide-react';
+import SignInUnavailable from './components/SignInUnavailable';
 import { go } from './lib/store';
-import { accountsKey } from './lib/cloud';
+import { accountsStatus } from './lib/cloud';
 import { session, setSession, useSession } from './lib/session';
 import { setLang, t, useLang } from './lib/i18n';
 import { Btn, Wordmark, cx } from './components/ui';
@@ -14,6 +15,7 @@ class HideOnError extends Component {
   static getDerivedStateFromError = () => ({ failed: true });
   render = () => (this.state.failed ? this.props.fallback : this.props.children);
 }
+
 
 const ROLES = [
   { id: 'renter', icon: KeyRound, title: 'Renter' },
@@ -29,10 +31,15 @@ export default function Login() {
   const lang = useLang();
   const [role, setRole] = useState(session().role === 'landlord' ? 'landlord' : 'renter');
   const [touched, setTouched] = useState(false);
-  const [clerkKey, setClerkKey] = useState(null);
+  const [auth, setAuth] = useState(null); // null while checking, then { key } or { unreachable }
+  const clerkKey = auth?.key || '';
   const signedIn = !!useSession().email;
+  const check = () => {
+    setAuth(null);
+    accountsStatus().then(setAuth);
+  };
   useEffect(() => {
-    accountsKey().then(setClerkKey);
+    accountsStatus().then(setAuth);
     open = true;
     return () => {
       open = false;
@@ -93,12 +100,13 @@ export default function Login() {
         </div>
 
         <div className="mt-5 space-y-4">
-          {clerkKey === null ? (
+          {auth === null ? (
             <p className="flex justify-center py-6 text-zinc-500">
               <Loader2 size={18} className="animate-spin" />
             </p>
           ) : clerkKey ? (
-            <HideOnError fallback={guest}>
+            // Clerk's code failing to load (blocked or offline) reloads the page to try again: it can't restart in place.
+            <HideOnError fallback={<SignInUnavailable onRetry={() => location.reload()} />}>
               <Suspense
                 fallback={
                   <p className="flex justify-center py-6 text-zinc-500">
@@ -109,6 +117,8 @@ export default function Login() {
                 <LoginPanel publishableKey={clerkKey} role={role} touched={touched} onRole={setRole} onContinue={enter} />
               </Suspense>
             </HideOnError>
+          ) : auth.unreachable ? (
+            <SignInUnavailable onRetry={check} />
           ) : (
             guest
           )}

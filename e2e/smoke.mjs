@@ -544,6 +544,35 @@ try {
     clerkOn = false;
   });
 
+  await step('sign-in survives a dropped status check and explains when it can’t load', async () => {
+    clerkOn = true;
+    // One dropped check is retried quietly.
+    const a = await phone({ fresh: true });
+    let drops = 1;
+    await a.route('**/api/backup?status', (r) => (drops-- > 0 ? r.abort('connectionreset') : r.fallback()));
+    await a.goto(URL);
+    await a.waitForSelector('input[name=email]', { timeout: 30000 });
+    await a.context().close();
+    // No connection to the server: an honest message, and Try again works once it's back.
+    const b = await phone({ fresh: true });
+    let down = true;
+    await b.route('**/api/backup?status', (r) => (down ? r.abort('connectionreset') : r.fallback()));
+    await b.goto(URL);
+    await b.waitForSelector('text=Couldn’t load sign-in', { timeout: 30000 });
+    assert.equal(await b.getByText('Sign-in isn’t set up').count(), 0);
+    down = false;
+    await b.click('button:has-text("Try again")');
+    await b.waitForSelector('input[name=email]', { timeout: 30000 });
+    await b.context().close();
+    // Clerk's own code blocked: the same message instead of a spinner or "not set up".
+    const c = await phone({ fresh: true });
+    await c.route('https://clerk.e2e.test/**', (r) => r.abort('blockedbyclient'));
+    await c.goto(URL);
+    await c.waitForSelector('text=Couldn’t load sign-in', { timeout: 30000 });
+    await c.context().close();
+    clerkOn = false;
+  });
+
   await step('about page opens from home and settings', async () => {
     const d = await phone();
     await d.goto(URL);

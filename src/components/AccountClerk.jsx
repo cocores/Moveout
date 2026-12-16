@@ -1,7 +1,8 @@
 // Optional sign-in with Clerk (loaded only when this deployment offers it). While signed in, the cloud backup key is
 // kept with the account, so a new phone can sign in and restore without typing the recovery code.
 import { useEffect, useRef, useState } from 'react';
-import { AuthenticateWithRedirectCallback, ClerkProvider, SignIn, useAuth, useClerk, useUser } from '@clerk/react';
+import { AuthenticateWithRedirectCallback, ClerkFailed, ClerkLoading, ClerkProvider, SignIn, useAuth, useClerk, useUser } from '@clerk/react';
+import SignInUnavailable from './SignInUnavailable';
 import SignInForm from './SignInForm';
 import { esES } from '@clerk/localizations';
 import { ArrowRight, Cloud, Loader2, LogIn, LogOut, UserRound } from 'lucide-react';
@@ -61,6 +62,12 @@ function Login({ role, touched, onRole, onContinue }) {
   const { user } = useUser();
   const synced = useRef(false);
   const [fallback, setFallback] = useState(false); // Clerk asked for a step SignInForm doesn't handle
+  const [slow, setSlow] = useState(false); // Clerk still hasn't loaded after 15 seconds
+  useEffect(() => {
+    if (isLoaded) return setSlow(false);
+    const id = setTimeout(() => setSlow(true), 15000);
+    return () => clearTimeout(id);
+  }, [isLoaded]);
 
   // The role is kept with the account: a new phone opens on the same side. Picking the other side updates it.
   useEffect(() => {
@@ -71,11 +78,22 @@ function Login({ role, touched, onRole, onContinue }) {
     synced.current = true;
   }, [isSignedIn, user, role, touched, onRole]);
 
+  // Clerk's code comes from Clerk's servers. If it fails to load, or hangs (a blocker can stall it), say so
+  // instead of spinning forever. It can't restart in place, so trying again reloads the page.
   if (!isLoaded)
-    return (
-      <p className="flex justify-center py-6 text-zinc-500">
-        <Loader2 size={18} className="animate-spin" />
-      </p>
+    return slow ? (
+      <SignInUnavailable onRetry={() => location.reload()} />
+    ) : (
+      <>
+        <ClerkLoading>
+          <p className="flex justify-center py-6 text-zinc-500">
+            <Loader2 size={18} className="animate-spin" />
+          </p>
+        </ClerkLoading>
+        <ClerkFailed>
+          <SignInUnavailable onRetry={() => location.reload()} />
+        </ClerkFailed>
+      </>
     );
   // Back from Google or Apple: Clerk finishes the sign-in, then returns to the login screen.
   if (location.hash.startsWith('#/sso-callback')) return <AuthenticateWithRedirectCallback signInForceRedirectUrl={loginUrl()} signUpForceRedirectUrl={loginUrl()} />;
