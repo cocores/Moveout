@@ -38,13 +38,14 @@ export default function SampleBanner({ role, record }) {
           </p>
         </div>
       </div>
-      <div className="mt-3 flex gap-2">
+      {/* Stacked, full width: side by side, each label got half the row and wrapped onto two lines. */}
+      <div className="mt-3 grid gap-2">
         {!record && (
-          <Btn className="flex-1" icon={Plus} onClick={() => go(`${role}/new`)}>
+          <Btn className="w-full whitespace-nowrap" icon={Plus} onClick={() => go(`${role}/new`)}>
             {role === 'renter' ? t('Add my apartment') : t('Add my unit')}
           </Btn>
         )}
-        <Btn variant="secondary" className={record ? 'w-full' : 'flex-1'} icon={Trash2} onClick={remove}>
+        <Btn variant="secondary" className="w-full whitespace-nowrap" icon={Trash2} onClick={remove}>
           {t('Remove samples')}
         </Btn>
       </div>
