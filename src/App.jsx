@@ -2,10 +2,11 @@ import { useEffect, useRef } from 'react';
 import Explain from './components/Explain';
 import { buildReminders, notifyDue } from './lib/reminders';
 import { fmtDate } from './lib/templates';
-import { ArrowUpRight, BookOpen, Building2, Camera, ChevronRight, CircleHelp, Fingerprint, KeyRound, Loader2, ShieldCheck, Stamp, UserRound } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Building2, Camera, ChevronRight, CircleHelp, Fingerprint, Info, KeyRound, Loader2, ShieldCheck, Stamp, UserRound } from 'lucide-react';
 import { useStore, useRoute, go } from './lib/store';
 import { Badge, Btn, Dot, SaveBadge, Wordmark, cx } from './components/ui';
 import Settings from './Settings';
+import About from './About';
 import Login, { loginOpen } from './Login';
 import { useSession } from './lib/session';
 import Resources from './Resources';
@@ -217,6 +218,7 @@ function Home() {
             meta={backupDue ? <Badge tone="issue">{t('Backup due')}</Badge> : ''}
             onClick={() => go('settings')}
           />
+          <ModeRow icon={Info} title={t('About')} desc={t('How the proof works, your data, credits.')} meta="" onClick={() => go('about')} />
         </div>
 
         <div className="mt-6 px-1">
@@ -292,6 +294,7 @@ function Routes() {
   if (!mode) return welcomed ? <Home /> : <Login />;
   if (mode === 'login' || CLERK_STEPS.has(mode)) return <Login />;
   if (mode === 'settings') return <Settings />;
+  if (mode === 'about') return <About />;
   if (mode === 'resources') return <Resources key={c || 'general'} role={a} stateParam={b} contextId={c} />;
   if (mode === 'sign' && a) return <SignRequestScreen data={a} />;
   if (mode === 'signed' && a) return <SignedReplyScreen data={a} />;

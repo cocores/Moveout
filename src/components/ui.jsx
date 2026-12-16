@@ -19,7 +19,7 @@ export const cx = (...c) => c.filter(Boolean).join(' ');
 /* ------------------------------------------------------------------ */
 
 /** Move Proof mark: the brand logo's open box, shield and check, on its paper-colored tile (as on the app icon). */
-function Logo({ size = 34 }) {
+export function Logo({ size = 34 }) {
   return (
     <span className="grid shrink-0 place-items-center rounded-[28%] shadow-sm ring-1 ring-black/10" style={{ width: size, height: size, background: BRAND_PAPER }} aria-hidden="true">
       <svg width={size * 0.8} height={size * 0.8 * (316 / 392)} viewBox={MARK_VIEWBOX} fillRule="evenodd">

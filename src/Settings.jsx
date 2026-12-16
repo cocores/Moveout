@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, CalendarPlus, Download, HardDrive, Images, Loader2, Monitor, Moon, RefreshCw, RotateCcw, Sun, Upload } from 'lucide-react';
-import { useStore } from './lib/store';
-import { Badge, Btn, Group, Row, Screen, Segmented, cx } from './components/ui';
+import { Bell, CalendarPlus, Download, HardDrive, Images, Info, Loader2, Monitor, Moon, RefreshCw, RotateCcw, Sun, Upload } from 'lucide-react';
+import { go, useStore } from './lib/store';
+import { ActionRow, Badge, Btn, Group, Row, Screen, Segmented, cx } from './components/ui';
+import { version } from '../package.json';
 import { getThemePref, setThemePref } from './lib/theme';
 import { setLang, t, tn, useLang } from './lib/i18n';
 import { AccountGroup, CloudBackupGroup, EmailRemindersGroup } from './components/CloudSettings';
@@ -399,6 +400,10 @@ export default function Settings() {
           </Row>
         </Group>
       )}
+
+      <Group>
+        <ActionRow icon={Info} label={t('About Move Proof')} sub={t('Version {v}', { v: version })} onClick={() => go('about')} />
+      </Group>
 
       <button
         onClick={() => confirm(t('Erase all data on this device and reload the sample apartments?')) && resetDemo().then(refresh)}

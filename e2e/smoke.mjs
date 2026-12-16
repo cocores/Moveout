@@ -544,6 +544,20 @@ try {
     clerkOn = false;
   });
 
+  await step('about page opens from home and settings', async () => {
+    const d = await phone();
+    await d.goto(URL);
+    await d.waitForSelector('text=I’m a…', { timeout: 30000 });
+    await d.click('text=How the proof works, your data, credits.');
+    await d.waitForSelector('text=How the proof works');
+    await d.waitForSelector('text=Not legal advice');
+    await d.waitForSelector('text=Example photos, openly licensed:');
+    await d.goto(URL + '#/settings');
+    await d.click('text=About Move Proof');
+    await d.waitForSelector('text=Your data');
+    await d.context().close();
+  });
+
   await step('sample content is marked as sample and can be removed', async () => {
     const d = await phone();
     await d.goto(URL);
