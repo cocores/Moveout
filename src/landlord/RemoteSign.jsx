@@ -13,7 +13,7 @@ import { t, tn } from '../lib/i18n';
 
 export async function shareLink({ url, title, text, email, subject }) {
   const r = await shareData({ title, text, url });
-  if (r) return r;
+  if (r && r !== 'failed') return r;
   try {
     await navigator.clipboard.writeText(url);
   } catch {

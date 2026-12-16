@@ -20,6 +20,20 @@ const errCode = (e) => e?.errors?.[0]?.code || '';
 // No answer from Clerk at all (Safari: "Load failed"): a dropped connection, or a blocker/VPN stopping the request.
 const isNetworkError = (e) => !e?.errors?.length && /network error|load failed|failed to fetch|networkerror/i.test(e?.message || '');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Clerk retries reads itself but not sign-in steps, so one dropped request would end the attempt. Starting a
+// sign-in or sign-up again is harmless (nothing is sent yet), so only those get one more try. Steps that email a
+// code, and passwords and codes, never repeat: a second email would make the first code stale.
+async function retryOnce(start) {
+  try {
+    const r = await start();
+    if (!r?.status) throw new Error('Network error: no answer from Clerk');
+    return r;
+  } catch (err) {
+    if (!isNetworkError(err)) throw err;
+    await sleep(1200);
+    return start();
+  }
+}
 
 // Clerk Protect can ask for a bot check mid-flow (sign-up: missing "protect_check"; sign-in: "needs_protect_check").
 // Clerk's own React components resolve it with this clerk-js function; returns the updated resource, or null.
@@ -134,9 +148,9 @@ export default function SignInForm({ onFallback }) {
     setBusy(true);
     setError('');
     const run = async () => {
-      if (mode === 'signin' && step === 'email') await next(await signIn.create({ identifier: email.trim() }));
+      if (mode === 'signin' && step === 'email') await next(await retryOnce(() => signIn.create({ identifier: email.trim() })));
       else if (mode === 'signin' && step === 'password') await next(await signIn.attemptFirstFactor({ strategy: 'password', password }));
-      else if (mode === 'signup' && step === 'email') await nextSignUp(await signUp.create({ emailAddress: email.trim() }));
+      else if (mode === 'signup' && step === 'email') await nextSignUp(await retryOnce(() => signUp.create({ emailAddress: email.trim() })));
       else if (mode === 'signup' && step === 'password') await nextSignUp(await signUp.update({ password }));
       else if (mode === 'reset' && step === 'email') {
         await signIn.create({ strategy: 'reset_password_email_code', identifier: email.trim() });
@@ -156,15 +170,7 @@ export default function SignInForm({ onFallback }) {
       }
     };
     try {
-      // Clerk retries reads itself but not these steps, so one dropped request would end the attempt. Starting a
-      // sign-in, sign-up or reset again is harmless, so those get one more try; codes and passwords don't repeat.
-      try {
-        await run();
-      } catch (err) {
-        if (!(isNetworkError(err) && step === 'email')) throw err;
-        await sleep(1200);
-        await run();
-      }
+      await run();
     } catch (err) {
       const c = errCode(err);
       if (mode === 'signin' && c === 'form_identifier_not_found') {

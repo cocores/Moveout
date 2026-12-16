@@ -62,7 +62,7 @@ export default function Explain({ term, title, children, label, className, size 
             ? className
             : cx(
                 'press inline-flex shrink-0 items-center gap-1 rounded-full align-middle text-zinc-500 hover:text-zinc-300',
-                label ? 'min-h-10 px-1 text-[13px] font-medium' : 'h-8 w-8 justify-center',
+                label ? 'min-h-10 px-1 text-[13px] font-medium' : "relative h-8 w-8 justify-center after:absolute after:-inset-1.5 after:content-['']", // 44px to tap, 32px in the layout
                 className
               )
         }

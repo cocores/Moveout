@@ -1,6 +1,7 @@
 // Web vs. the native iPhone app (Capacitor). In the app the page is served from capacitor://localhost, so the API
 // and any link meant for other people must point at the public site instead.
 import { Capacitor } from '@capacitor/core';
+import { t } from './i18n';
 
 export const isNative = Capacitor.isNativePlatform();
 export const PUBLIC_URL = (import.meta.env.VITE_PUBLIC_URL || 'https://moveout-inky.vercel.app').replace(/\/$/, '');
@@ -27,8 +28,10 @@ async function shareInApp({ title, text, url, files }) {
   if (files?.length) {
     await Filesystem.rmdir({ path: 'share', directory: Directory.Cache, recursive: true }).catch(() => {});
     uris = [];
-    for (const f of files) {
-      const res = await Filesystem.writeFile({ path: `share/${f.name}`, data: await toBase64(f), directory: Directory.Cache, recursive: true });
+    // Each file in its own folder: phones often give picked files the same name (image.jpg), and the share
+    // sheet shows the file's real name.
+    for (const [i, f] of files.entries()) {
+      const res = await Filesystem.writeFile({ path: `share/${i}/${f.name || 'file'}`, data: await toBase64(f), directory: Directory.Cache, recursive: true });
       uris.push(res.uri);
     }
   }
@@ -41,13 +44,18 @@ async function shareInApp({ title, text, url, files }) {
   }
 }
 
-/** Opens the share sheet. Returns 'shared' | 'cancelled', or null where sharing this isn't possible (fall back). */
+export const shareFailedText = () => t('Couldn’t open the share sheet. Try again, or free up some space on this phone.');
+
+/**
+ * Opens the share sheet. Returns 'shared' | 'cancelled'; on the web, null where sharing this isn't possible (fall
+ * back to a download). In the app there is no download to fall back to, so a failure returns 'failed'.
+ */
 export async function shareData(data) {
   if (isNative) {
     try {
       return await shareInApp(data);
     } catch {
-      return null;
+      return 'failed';
     }
   }
   const ok = data.files ? navigator.canShare?.({ files: data.files }) : !!navigator.share;

@@ -230,7 +230,7 @@ export default function Resources({ role: roleParam, stateParam, contextId }) {
                   {t('{court}: up to', { court: res.claimsCourt || t('Small claims') })} <span className="tabular">{money(res.smallClaimsMax).replace('.00', '')}</span>
                 </div>
                 <div className="text-sm leading-snug text-zinc-500">
-                  {res.claimsNote || (role === 'renter' ? t('Enough for most deposit disputes. You don’t need a lawyer.') : t('Where most deposit disputes are heard.'))}
+                  {(res.claimsNote && t(res.claimsNote)) || (role === 'renter' ? t('Enough for most deposit disputes. You don’t need a lawyer.') : t('Where most deposit disputes are heard.'))}
                   {res.verify ? ` ${t('Confirm the current limit with the court.')}` : ''}
                 </div>
               </div>

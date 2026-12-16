@@ -35,13 +35,15 @@ export default function PriceBook() {
       <Example className="mb-6">{t('A tenant left a hole in the wall. “Wall Patch & Paint” costs $150 and paint lasts 4 years. The walls were painted 1 year ago, so 75% of the life is left and the charge is $112.50.')}</Example>
       <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-zinc-900/70 ring-1 ring-inset ring-white/[0.06]">
         {book.map((p) => (
-          <div key={p.id} className="flex items-center gap-1 py-1 pl-2 pr-1">
+          // On narrow phones the price and life wrap under the name instead of squeezing it.
+          <div key={p.id} className="flex flex-wrap items-center gap-x-1 py-1 pl-2 pr-1">
             <input
               value={p.label}
               onChange={(e) => edit(p.id, 'label', e.target.value)}
-              className="h-12 min-w-0 flex-1 rounded-lg bg-transparent px-2 text-[15px] text-zinc-100 focus:bg-white/[0.04] focus:outline-none"
+              className="h-12 min-w-[10rem] flex-1 rounded-lg bg-transparent px-2 text-[15px] text-zinc-100 focus:bg-white/[0.04] focus:outline-none"
               aria-label={t('Repair item name')}
             />
+            <div className="ml-auto flex shrink-0 items-center gap-1">
             <div className="flex h-12 w-24 items-center rounded-lg px-2 focus-within:bg-white/[0.04]">
               <span className="text-zinc-500">$</span>
               <input
@@ -50,7 +52,7 @@ export default function PriceBook() {
                 min="0"
                 value={p.cost}
                 onChange={(e) => edit(p.id, 'cost', e.target.value === '' ? '' : Number(e.target.value))}
-                className="tabular w-full bg-transparent px-1 text-right text-[15px] font-medium text-zinc-50 focus:outline-none"
+                className="tabular h-full w-full bg-transparent px-1 text-right text-[15px] font-medium text-zinc-50 focus:outline-none"
                 aria-label={t('{label} cost', { label: t(p.label) })}
               />
             </div>
@@ -62,7 +64,7 @@ export default function PriceBook() {
                 placeholder="—"
                 value={lifeOf(p) ?? ''}
                 onChange={(e) => edit(p.id, 'life', e.target.value === '' ? null : Number(e.target.value))}
-                className="tabular w-full bg-transparent text-right text-[15px] text-zinc-300 placeholder:text-zinc-600 focus:outline-none"
+                className="tabular h-full w-full bg-transparent text-right text-[15px] text-zinc-300 placeholder:text-zinc-600 focus:outline-none"
                 aria-label={t('{label} useful life in years', { label: t(p.label) })}
               />
               <span className="pl-1 text-xs text-zinc-500">{t('yr')}</span>
@@ -70,6 +72,7 @@ export default function PriceBook() {
             <IconButton label={t('Delete {label}', { label: t(p.label) })} className="text-zinc-600" onClick={() => update((s) => (s.landlord.priceBook = s.landlord.priceBook.filter((x) => x.id !== p.id)))}>
               <X size={16} />
             </IconButton>
+            </div>
           </div>
         ))}
       </div>

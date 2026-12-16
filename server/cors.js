@@ -1,6 +1,6 @@
 // The iPhone app (Capacitor) serves its page from capacitor://localhost, so its calls to /api are cross-origin.
 // Only the app's own origins are allowed; every endpoint still requires its own key or sign-in token.
-export const NATIVE_ORIGINS = ['capacitor://localhost', 'https://localhost'];
+export const NATIVE_ORIGINS = ['capacitor://localhost'];
 
 function withHeaders(req, res, preflight = false) {
   const origin = req.headers.get('origin');

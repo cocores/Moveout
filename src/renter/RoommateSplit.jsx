@@ -50,7 +50,8 @@ export default function RoommateSplit({ apt }) {
     .join('\n');
 
   const share = async () => {
-    if (await shareData({ title: t('Deposit split'), text: summary })) return;
+    const r = await shareData({ title: t('Deposit split'), text: summary });
+    if (r && r !== 'failed') return;
     await navigator.clipboard?.writeText(summary);
     setCopied(true);
   };

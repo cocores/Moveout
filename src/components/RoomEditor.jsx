@@ -134,8 +134,10 @@ export default function RoomEditor({ mode, title, back, rooms, updRooms, book = 
             {room.items.map((it) => {
               const n = itemPhotos(mode, it).length;
               return (
-                <div key={it.id} className="flex items-center gap-1 py-1 pl-2 pr-1">
-                  <NameInput value={it.name} label={t('Item name')} className="text-[15px]" onChange={(v) => editItem(room.id, it.id, (x) => (x.name = v))} />
+                // On narrow phones the controls wrap under the name instead of squeezing it to a few letters.
+                <div key={it.id} className="flex flex-wrap items-center gap-x-1 py-1 pl-2 pr-1">
+                  <NameInput value={it.name} label={t('Item name')} className="min-w-[10rem] text-[15px]" onChange={(v) => editItem(room.id, it.id, (x) => (x.name = v))} />
+                  <div className="ml-auto flex shrink-0 items-center gap-1">
                   {n > 0 && <span className="tabular shrink-0 px-1 text-xs text-zinc-500">{tn(n, '{n} photo', '{n} photos')}</span>}
                   {mode === 'renter' ? (
                     <button
@@ -167,6 +169,7 @@ export default function RoomEditor({ mode, title, back, rooms, updRooms, book = 
                   <IconButton label={t('Delete {name}', { name: t(it.name) })} className="text-zinc-600" onClick={() => removeItem(room, it)}>
                     <X size={16} />
                   </IconButton>
+                  </div>
                 </div>
               );
             })}

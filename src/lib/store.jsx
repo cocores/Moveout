@@ -59,7 +59,7 @@ export function StoreProvider({ children }) {
 
   const replaceState = useCallback((next) => {
     seeding.current = true;
-    setState(next);
+    setState(markSamples(next)); // a backup from before samples were flagged still shows them as samples
   }, []);
 
   return <Ctx.Provider value={{ state, update, savedAt, saveError, resetDemo, replaceState }}>{children}</Ctx.Provider>;

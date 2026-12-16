@@ -4,7 +4,7 @@ import { getPhoto, putPhoto, deletePhoto } from './photos';
 import { downloadFile, shareOrDownloadFile } from './exporter';
 import { uid } from './templates';
 import { t } from './i18n';
-import { isNative, shareData } from './platform';
+import { isNative, shareData, shareFailedText } from './platform';
 
 /** Store kinds that are documents rather than inspection photos. */
 export const DOC_KINDS = ['lease', 'receipt', 'video'];
@@ -55,12 +55,12 @@ export async function openDoc(doc) {
   const blob = await docBlob(doc.id);
   if (!blob) return win?.close();
   if (win) win.location.href = URL.createObjectURL(blob);
-  else shareOrDownloadFile(new File([blob], doc.name, { type: doc.type }), doc.name);
+  else shareOrDownloadFile(new File([blob], doc.name, { type: doc.type }), doc.name).catch((e) => alert(e.message));
 }
 
 export async function shareDoc(doc) {
   const blob = await docBlob(doc.id);
-  if (blob) shareOrDownloadFile(new File([blob], doc.name, { type: doc.type }), doc.name);
+  if (blob) shareOrDownloadFile(new File([blob], doc.name, { type: doc.type }), doc.name).catch((e) => alert(e.message));
 }
 
 /** Shares several documents in one share sheet, or downloads each where sharing files isn't supported. */
@@ -70,7 +70,9 @@ export async function shareDocs(docs, title) {
     const blob = await docBlob(d.id);
     if (blob) files.push(new File([blob], d.name, { type: d.type }));
   }
-  if (!files.length || (await shareData({ files, title }))) return;
+  const r = files.length ? await shareData({ files, title }) : 'none';
+  if (r === 'failed') alert(shareFailedText());
+  if (r) return;
   files.forEach(downloadFile);
 }
 
